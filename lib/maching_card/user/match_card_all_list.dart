@@ -178,7 +178,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     // ✅ 3일(72시간) 경과 시 전체 리셋
     bool shouldFullReset = false;
-    if (cycleStart == null || now.difference(cycleStart) >= kCycleResetDuration) {
+    if (cycleStart == null ||
+        now.difference(cycleStart) >= kCycleResetDuration) {
       debugPrint('[USER MATCH]    🔄 3일 경과 - 전체 리셋 진행');
       shouldFullReset = true;
     }
@@ -206,7 +207,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     // ✅ 조건4: 보여줄 기업이 6개 미만이면 전체 리셋
     if (availableCards.length < 6 && !shouldFullReset) {
-      debugPrint('[USER MATCH]    ⚠️ 남은 기업 부족 (${availableCards.length}개) - 전체 리셋');
+      debugPrint(
+          '[USER MATCH]    ⚠️ 남은 기업 부족 (${availableCards.length}개) - 전체 리셋');
       shouldFullReset = true;
       shownCards.clear();
     }
@@ -261,7 +263,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
     }
 
-    debugPrint('[USER MATCH]    ✅ Selected ${selectedCards.length} cards (top3 + bottom3)');
+    debugPrint(
+        '[USER MATCH]    ✅ Selected ${selectedCards.length} cards (top3 + bottom3)');
 
     // ✅ 선택된 카드를 보여진 목록에 추가
     for (var card in selectedCards) {
@@ -276,8 +279,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     _cachedRecommendedList = selectedCards;
 
     _prefs.setString('shown_cards_${widget.userId}', jsonEncode(shownCards));
-    _prefs.setInt('cache_time_${widget.userId}', _cacheTime!.millisecondsSinceEpoch);
-    _prefs.setString('cache_list_${widget.userId}', jsonEncode(_cachedRecommendedList));
+    _prefs.setInt(
+        'cache_time_${widget.userId}', _cacheTime!.millisecondsSinceEpoch);
+    _prefs.setString(
+        'cache_list_${widget.userId}', jsonEncode(_cachedRecommendedList));
 
     return _cachedRecommendedList;
   }
@@ -442,7 +447,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           borderRadius: BorderRadius.circular(16.r),
         ),
         title: Text(
-          '카드 섞기',
+          '다시 뽑기',
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.bold,
@@ -466,7 +471,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             Text(
               '보유 씨앗: $balance',
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 16.sp,
                 fontFamily: 'NotoSansKR',
                 color: Color(0xFFEAB349),
                 fontWeight: FontWeight.w600,
@@ -498,7 +503,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               ),
             ),
             child: Text(
-              '카드섞기',
+              '다시 뽑기',
               style: TextStyle(
                 fontSize: 14.sp,
                 fontFamily: 'NotoSansKR',
@@ -917,7 +922,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 16),
-              child: AdSliderDb(horizontalPadding: 10),
+              child: AdSliderDb(horizontalPadding: 0),
             ),
           ),
           SliverToBoxAdapter(
@@ -964,60 +969,62 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SizedBox(height: 16.h),
         // 버튼 Row
         LayoutBuilder(
-      builder: (context, constraints) {
-        final screenW = MediaQuery.of(context).size.width;
-        const hPad = 10;
-        const spacing = 10;
-        const ratio = 0.50;
-        final cardWidth = (screenW - hPad * 2 - spacing) / 2;
-        final cardHeight = cardWidth / ratio;
-        final buttonH = cardHeight * 0.5;
+          builder: (context, constraints) {
+            final screenW = MediaQuery.of(context).size.width;
+            const hPad = 10;
+            const spacing = 10;
+            const ratio = 0.50;
+            final cardWidth = (screenW - hPad * 2 - spacing) / 2;
+            final cardHeight = cardWidth / ratio;
+            final buttonH = cardHeight * 0.5;
 
-        return Row(
-          children: [
+            return Row(
+              children: [
                 // 주변 검색 버튼 (노란색-초록색 그라데이션)
-            Expanded(
+                Expanded(
                   child: _LiquidGlassButton(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SearchMainPage(
-                      currentUserType: 'user',
-                      initialTabIndex: 0,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SearchMainPage(
+                          currentUserType: 'user',
+                          initialTabIndex: 0,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
                     gradientColors: [
                       const Color(0xFFEAB349), // 노란색
                       const Color(0xFF4CAF50), // 초록색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/daily/near_map.png', fit: BoxFit.contain),
+                    icon: Image.asset('assets/daily/near_map.png',
+                        fit: BoxFit.contain),
                     label: '주변 기업 검색',
                   ),
                 ),
                 SizedBox(width: 10.w),
                 // 직잡 검색 버튼 (파란색-보라색 그라데이션)
-            Expanded(
+                Expanded(
                   child: _LiquidGlassButton(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => JobPostListPage(
-                      currentUserType: 'user',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => JobPostListPage(
+                          currentUserType: 'user',
+                        ),
+                      ),
                     ),
-                  ),
-                ),
                     gradientColors: [
                       const Color(0xFF2196F3), // 파란색
                       const Color(0xFF9C27B0), // 보라색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/icon_img/gicjob/with.png', fit: BoxFit.contain),
+                    icon: Image.asset('assets/icon_img/gicjob/with.png',
+                        fit: BoxFit.contain),
                     label: '직잡 검색',
-                          ),
-                        ),
-                      ],
+                  ),
+                ),
+              ],
             );
           },
         ),
@@ -2393,14 +2400,16 @@ class _ShuffleIconButtonState extends State<_ShuffleIconButton>
               border: widget.isShuffling
                   ? null
                   : Border.all(
-                      color: const Color(0xFFEAB349).withOpacity(highlightOpacity),
+                      color:
+                          const Color(0xFFEAB349).withOpacity(highlightOpacity),
                       width: borderWidth,
                     ),
               boxShadow: widget.isShuffling
                   ? null
                   : [
                       BoxShadow(
-                        color: const Color(0xFFEAB349).withOpacity(highlightOpacity * 0.5),
+                        color: const Color(0xFFEAB349)
+                            .withOpacity(highlightOpacity * 0.5),
                         blurRadius: widget.isLarge ? 10 : 6,
                         spreadRadius: widget.isLarge ? 1 : 0,
                       ),

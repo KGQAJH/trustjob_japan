@@ -674,6 +674,8 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
             child: TopNavigationBarNomalForm(
               title: '기업 기본 정보',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              currentStep: 4,
+              totalSteps: 9,
             ),
           ),
 

@@ -72,7 +72,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   List<String> facePhotoPaths = [];
   List<String> facePhotoPaths2 = [];
   List<String> facePhotoPaths3 = [];
-  
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false; // 스크롤 상태
   int _previewIndex = 0;
@@ -209,7 +209,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       );
 
       debugPrint('[INFO] 백엔드로 이미지 전송 중...');
-      final response = await request.send().timeout(const Duration(seconds: 15));
+      final response =
+          await request.send().timeout(const Duration(seconds: 15));
       final responseBody = await response.stream.bytesToString();
 
       debugPrint('[INFO] 백엔드 응답 코드: ${response.statusCode}');
@@ -238,9 +239,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -323,9 +323,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
       try {
         // main 이미지 확인
-        final mainCheckResponse = await http.get(
-          Uri.parse('$serverUrl/checkImage/$userId/main'),
-        ).timeout(const Duration(seconds: 10));
+        final mainCheckResponse = await http
+            .get(
+              Uri.parse('$serverUrl/checkImage/$userId/main'),
+            )
+            .timeout(const Duration(seconds: 10));
 
         if (mainCheckResponse.statusCode == 200) {
           final mainData = jsonDecode(mainCheckResponse.body);
@@ -334,9 +336,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         }
 
         // sub 이미지 확인
-        final subCheckResponse = await http.get(
-          Uri.parse('$serverUrl/checkImage/$userId/sub'),
-        ).timeout(const Duration(seconds: 10));
+        final subCheckResponse = await http
+            .get(
+              Uri.parse('$serverUrl/checkImage/$userId/sub'),
+            )
+            .timeout(const Duration(seconds: 10));
 
         if (subCheckResponse.statusCode == 200) {
           final subData = jsonDecode(subCheckResponse.body);
@@ -359,13 +363,13 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       if (!subImageExists) {
         if (optionalPhoto1Path != null && optionalPhoto1Path!.isNotEmpty) {
           debugPrint('[INFO] 선택 이미지1 업로드 시작');
-          await _uploadImageWithType(
-              optionalPhoto1Path!, userId, optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
+          await _uploadImageWithType(optionalPhoto1Path!, userId,
+              optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
         }
         if (optionalPhoto2Path != null && optionalPhoto2Path!.isNotEmpty) {
           debugPrint('[INFO] 선택 이미지2 업로드 시작');
-          await _uploadImageWithType(
-              optionalPhoto2Path!, userId, optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
+          await _uploadImageWithType(optionalPhoto2Path!, userId,
+              optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
         }
       } else {
         debugPrint('[INFO] 선택 이미지 이미 DB에 존재 - 업로드 건너뜀');
@@ -391,7 +395,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       } else {
         debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
       }
-
 
       // fileUploadOnly 모드일 때는 profile_user.dart로 이동
       if (widget.fileUploadOnly) {
@@ -435,10 +438,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   /// 단일 이미지 업로드 (photo_type 포함)
-  Future<void> _uploadImageWithType(
-      String imagePath, String userId, String fileType, String photoType) async {
+  Future<void> _uploadImageWithType(String imagePath, String userId,
+      String fileType, String photoType) async {
     try {
-      debugPrint('[INFO] $fileType 이미지 업로드 시작: $imagePath (photoType: $photoType)');
+      debugPrint(
+          '[INFO] $fileType 이미지 업로드 시작: $imagePath (photoType: $photoType)');
 
       final file = File(imagePath);
       if (!await file.exists()) {
@@ -454,7 +458,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       request.fields['userId'] = userId;
       request.fields['fileType'] = fileType;
       request.fields['photoType'] = photoType; // ✅ photo_type 추가
-      request.fields['imageType'] = fileType == 'id' ? 'main' : 'sub'; // ✅ type: main 또는 sub
+      request.fields['imageType'] =
+          fileType == 'id' ? 'main' : 'sub'; // ✅ type: main 또는 sub
 
       final filename = imagePath.split('/').last;
       final ext = filename.toLowerCase();
@@ -608,9 +613,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       _showSaveError(e);
     } finally {
       if (mounted) {
-      setState(() {
-        _isSaving = false;
-      });
+        setState(() {
+          _isSaving = false;
+        });
       }
     }
   }
@@ -802,10 +807,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     double? customHeight,
   }) {
     final bool hasImage = imagePath?.isNotEmpty ?? false;
-    final double targetWidth =
-        customWidth ?? (hasImage ? 210.w : 180.w);
-    final double targetHeight =
-        customHeight ?? (hasImage ? 270.h : 230.h);
+    final double targetWidth = customWidth ?? (hasImage ? 210.w : 180.w);
+    final double targetHeight = customHeight ?? (hasImage ? 270.h : 230.h);
     final Color tagColor =
         isRequired ? Colors.red.withOpacity(0.9) : Colors.blue.withOpacity(0.9);
 
@@ -868,7 +871,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       ))
                 : Image.asset(
                     defaultAsset,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.fitWidth,
+                    alignment: Alignment.topCenter,
                     width: double.infinity,
                     height: double.infinity,
                   ),
@@ -947,7 +951,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 context: context,
                 builder: (_) => AlertDialog(
                   title: const Text("정면 사진이 아닙니다"),
-                  content: const Text("필수 사진은 얼굴이 정면을 향하고 있는 증명사진 형태의 사진이어야 합니다. 다시 선택해주세요."),
+                  content: const Text(
+                      "필수 사진은 얼굴이 정면을 향하고 있는 증명사진 형태의 사진이어야 합니다. 다시 선택해주세요."),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
@@ -969,7 +974,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               context: context,
               builder: (_) => AlertDialog(
                 title: const Text("검증 오류"),
-                content: Text("얼굴 검증 중 오류가 발생했습니다.\n계속 진행하시겠습니까?\n\n오류: ${e.toString()}"),
+                content: Text(
+                    "얼굴 검증 중 오류가 발생했습니다.\n계속 진행하시겠습니까?\n\n오류: ${e.toString()}"),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
@@ -1018,9 +1024,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         debugPrint('[INFO] DB 이미지 삭제 시작 - type: $imageType');
 
         try {
-          final deleteResponse = await http.delete(
-            Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
-          ).timeout(const Duration(seconds: 10));
+          final deleteResponse = await http
+              .delete(
+                Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
+              )
+              .timeout(const Duration(seconds: 10));
 
           debugPrint('[INFO] DB 이미지 삭제 응답: ${deleteResponse.statusCode}');
 
@@ -1061,9 +1069,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
     try {
       debugPrint('[INFO] 서버에서 기존 숏폼 체크 시작 - userId: $userId');
-      final response = await http.get(
-        Uri.parse('$serverUrl/checkShortform/$userId'),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .get(
+            Uri.parse('$serverUrl/checkShortform/$userId'),
+          )
+          .timeout(const Duration(seconds: 10));
 
       debugPrint('[INFO] 숏폼 체크 응답 코드: ${response.statusCode}');
 
@@ -1099,9 +1109,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         return;
       }
 
-      final response = await http.delete(
-        Uri.parse('$serverUrl/deleteShortform/$userId'),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .delete(
+            Uri.parse('$serverUrl/deleteShortform/$userId'),
+          )
+          .timeout(const Duration(seconds: 10));
 
       debugPrint('[INFO] 숏폼 삭제 응답 코드: ${response.statusCode}');
 
@@ -1232,9 +1244,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     // 학력 입력 진행 상태 확인
     final schoolProgress = prefs.getString('school_input_progress_$userId');
     // 자기소개 입력 진행 상태 확인
-    final selfintroProgress = prefs.getString('selfintro_input_progress_$userId');
+    final selfintroProgress =
+        prefs.getString('selfintro_input_progress_$userId');
     // 추가정보 입력 진행 상태 확인
-    final additionalProgress = prefs.getString('additional_input_progress_$userId');
+    final additionalProgress =
+        prefs.getString('additional_input_progress_$userId');
 
     debugPrint('📍 [0_upload_shape] 저장된 진행 상태 확인:');
     debugPrint('   - careerProgress: $careerProgress');
@@ -1303,7 +1317,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       Navigator.of(context).pop();
       return;
     }
-    
+
     if (_currentStep == CareerInputStep.shortform) {
       setState(() {
         _currentStep = CareerInputStep.images;
@@ -1319,7 +1333,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       Navigator.of(context).maybePop();
     }
   }
-
 
   List<Widget> _buildImageStepWidgets() {
     return [
@@ -1597,30 +1610,33 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               child: SizedBox(
                 height: 52.h,
                 child: ElevatedButton(
-                          onPressed: _isPrimaryButtonEnabled
-                              ? () async {
-                                  await saveDataToServer();
-                                }
-                              : null,
-                          style: ButtonStyle(
-                            elevation: MaterialStateProperty.all(0),
-                            shape: MaterialStateProperty.all(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                            backgroundColor:
-                                MaterialStateProperty.resolveWith((states) {
-                              if (states.contains(MaterialState.disabled)) {
-                                return Colors.grey.shade700;
-                              }
-                              return const Color(0xFFEAB349);
-                            }),
-                          ),
+                  onPressed: _isPrimaryButtonEnabled
+                      ? () async {
+                          await saveDataToServer();
+                        }
+                      : null,
+                  style: ButtonStyle(
+                    elevation: MaterialStateProperty.all(0),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
+                      if (states.contains(MaterialState.disabled)) {
+                        return Colors.grey.shade700;
+                      }
+                      return const Color(0xFFEAB349);
+                    }),
+                  ),
                   child: Text(
-                    widget.fileUploadOnly && _currentStep == CareerInputStep.shortform
+                    widget.fileUploadOnly &&
+                            _currentStep == CareerInputStep.shortform
                         ? "저장"
-                        : (_currentStep == CareerInputStep.images ? "다음" : "다음"),
+                        : (_currentStep == CareerInputStep.images
+                            ? "다음"
+                            : "다음"),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -1643,11 +1659,13 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
+        preferredSize: Size.fromHeight(80.0 + navBottomPadding),
         child: TopNavigationBarNomalForm(
           title: '프로필 정보',
           isScrolled: _isScrolled,
           bottomPadding: navBottomPadding,
+          currentStep: 1,
+          totalSteps: 8,
         ),
       ),
       body: Stack(

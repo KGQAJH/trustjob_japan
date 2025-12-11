@@ -1150,6 +1150,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
             child: TopNavigationBarNomalForm(
               title: _headerTitle,
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              currentStep: 5,
+              totalSteps: 9,
             ),
           ),
 

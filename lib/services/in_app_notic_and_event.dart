@@ -164,9 +164,11 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
               controller: _tabController,
               children: [
                 // 공지사항 탭
-                _buildListView(notices, '등록된 공지사항이 없습니다.'),
+                _buildListView(notices, '등록된 공지사항이 없습니다.',
+                    'assets/daily/notice.svg'),
                 // 이벤트 탭
-                _buildListView(events, '등록된 이벤트가 없습니다.'),
+                _buildListView(events, '등록된 이벤트가 없습니다.',
+                    'assets/daily/event.svg'),
               ],
             ),
           ),
@@ -181,7 +183,7 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
 
   // 공지사항/이벤트 목록 위젯
   Widget _buildListView(
-      List<Map<String, dynamic>> items, String emptyMessage) {
+      List<Map<String, dynamic>> items, String emptyMessage, String iconPath) {
     if (items.isEmpty) {
       return Center(
         child: Text(
@@ -210,7 +212,7 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
           children: [
             _buildMenuItem(
               context,
-              'assets/icon_img/info/info_option.svg',
+              iconPath,
               item['title'] ?? '제목 없음',
               subtitle,
               onTap: () async {
@@ -271,17 +273,20 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
         child: Row(
           children: [
             Container(
-              width: 40.w,
-              height: 40.h,
-              padding: EdgeInsets.all(8.w),
+              width: 48.w,
+              height: 48.h,
               decoration: BoxDecoration(
                 color: const Color.fromARGB(255, 245, 245, 245),
                 borderRadius: BorderRadius.all(Radius.circular(12.r)),
               ),
-              child: SvgPicture.asset(
-                svgAssetPath,
-                width: 24.w,
-                height: 24.h,
+              child: ClipRRect(
+                borderRadius: BorderRadius.all(Radius.circular(12.r)),
+                child: SvgPicture.asset(
+                  svgAssetPath,
+                  width: 48.w,
+                  height: 48.h,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             SizedBox(width: 16.w),

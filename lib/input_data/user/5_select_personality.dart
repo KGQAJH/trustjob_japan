@@ -1076,6 +1076,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 6,
+              totalSteps: 8,
             ),
           ),
         ],

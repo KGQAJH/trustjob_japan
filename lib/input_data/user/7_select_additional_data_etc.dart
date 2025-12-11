@@ -803,6 +803,8 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 8,
+              totalSteps: 8,
             ),
           ),
         ],

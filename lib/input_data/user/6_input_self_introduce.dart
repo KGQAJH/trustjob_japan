@@ -514,7 +514,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
             // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
             final prefs = await SharedPreferences.getInstance();
             await prefs.remove('selfintro_input_progress_$userId');
-            debugPrint('🗑️ 자기소개 진행 상태 삭제');
+            await prefs.remove('career_input_progress_$userId'); // ✅ 경력 입력 진행 상태도 삭제
+            debugPrint('🗑️ 자기소개/경력 입력 진행 상태 삭제');
 
             if (mounted) {
               Navigator.of(context).pushAndRemoveUntil(
@@ -715,7 +716,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                         // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
                                         final prefs = await SharedPreferences.getInstance();
                                         await prefs.remove('selfintro_input_progress_$userId');
-                                        debugPrint('🗑️ 자기소개 진행 상태 삭제');
+                                        await prefs.remove('career_input_progress_$userId'); // ✅ 경력 입력 진행 상태도 삭제
+                                        debugPrint('🗑️ 자기소개/경력 입력 진행 상태 삭제');
 
                                         if (mounted) {
                                           Navigator.of(context)
@@ -876,6 +878,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 7,
+              totalSteps: 8,
             ),
           ),
         ],

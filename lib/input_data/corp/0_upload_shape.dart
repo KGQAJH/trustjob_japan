@@ -1210,6 +1210,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             child: TopNavigationBarNomalForm(
               title: '기업 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              currentStep: 1,
+              totalSteps: 9,
             ),
           ),
 

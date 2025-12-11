@@ -384,69 +384,70 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
       case 5:
         focusLabel.value = '사업자 등록증을\n첨부해주세요! 📝';
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (pickedFile != null)
-              Container(
-                height: 300.h,
-                width: double.infinity,
-                padding: EdgeInsets.all(8.w),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade400),
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // 왼쪽 썸네일 / 아이콘
-                    if (['jpg', 'jpeg', 'png']
-                        .contains(pickedFile!.extension?.toLowerCase()))
-                      Image.file(
-                        File(pickedFile!.path!),
-                        height: 280.h,
-                        width: 180.w,
-                        fit: BoxFit.cover,
-                      )
-                    else
-                      Icon(Icons.insert_drive_file,
-                          size: 180.w, color: Colors.grey),
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (pickedFile != null)
+                Container(
+                  height: 300.h,
+                  width: double.infinity,
+                  padding: EdgeInsets.all(8.w),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade400),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // 왼쪽 썸네일 / 아이콘
+                      if (['jpg', 'jpeg', 'png']
+                          .contains(pickedFile!.extension?.toLowerCase()))
+                        Image.file(
+                          File(pickedFile!.path!),
+                          height: 280.h,
+                          width: 180.w,
+                          fit: BoxFit.cover,
+                        )
+                      else
+                        Icon(Icons.insert_drive_file,
+                            size: 180.w, color: Colors.grey),
 
-                    SizedBox(width: 12.w),
+                      SizedBox(width: 12.w),
 
-                    // 오른쪽 텍스트
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            "${pickedFile!.name} (${(pickedFile!.size / 1024).toStringAsFixed(1)} KB)",
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontFamily: 'NotoSansKR',
-                              fontWeight: FontWeight.w500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          SizedBox(height: 4.h),
-                          if (uploadedAt != null)
+                      // 오른쪽 텍스트
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
                             Text(
-                              "업로드: ${uploadedAt!.year}-${uploadedAt!.month.toString().padLeft(2, '0')}-${uploadedAt!.day.toString().padLeft(2, '0')} "
-                              "${uploadedAt!.hour.toString().padLeft(2, '0')}:${uploadedAt!.minute.toString().padLeft(2, '0')}:${uploadedAt!.second.toString().padLeft(2, '0')}",
+                              "${pickedFile!.name} (${(pickedFile!.size / 1024).toStringAsFixed(1)} KB)",
                               style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 14.sp,
                                 fontFamily: 'NotoSansKR',
-                                color: Colors.grey,
+                                fontWeight: FontWeight.w500,
                               ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                        ],
+                            SizedBox(height: 4.h),
+                            if (uploadedAt != null)
+                              Text(
+                                "업로드: ${uploadedAt!.year}-${uploadedAt!.month.toString().padLeft(2, '0')}-${uploadedAt!.day.toString().padLeft(2, '0')} "
+                                "${uploadedAt!.hour.toString().padLeft(2, '0')}:${uploadedAt!.minute.toString().padLeft(2, '0')}:${uploadedAt!.second.toString().padLeft(2, '0')}",
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.grey,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -556,7 +557,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                         decoration: TextDecoration.underline)),
               ),
             ),
-          ],
+            ],
+          ),
         );
 
       default:

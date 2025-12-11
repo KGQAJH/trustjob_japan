@@ -1936,11 +1936,13 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
+        preferredSize: Size.fromHeight(80.0 + navBottomPadding),
         child: TopNavigationBarNomalForm(
           title: '프로필 정보',
           isScrolled: _isScrolled,
           bottomPadding: navBottomPadding,
+          currentStep: 2,
+          totalSteps: 8,
         ),
       ),
       body: Stack(

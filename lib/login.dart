@@ -111,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             SizedBox(height: 25.h),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-                              child: AdSlider3(horizontalPadding: 10),
+                              child: AdSlider3(horizontalPadding: 0),
                             ),
                             SizedBox(height: 5.h),
                             MemberTypeSelector(

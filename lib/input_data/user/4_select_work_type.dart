@@ -814,6 +814,8 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 5,
+              totalSteps: 8,
             ),
           ),
         ],

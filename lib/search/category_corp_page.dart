@@ -219,7 +219,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-              child: AdSlider2(horizontalPadding: 10),
+              child: AdSlider2(horizontalPadding: 0),
             ),
           ),
         ],

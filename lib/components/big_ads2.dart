@@ -122,40 +122,37 @@ class _AdSlider2State extends State<AdSlider2> {
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10.r),
-        child: SizedBox(
-          height: h,
-          child: Stack(
-            children: [
-              PageView.builder(
-                controller: _pageController,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemCount: _ads.length,
-                itemBuilder: (_, i) => _AdPage(
-                  item: _ads[i],
-                  height: h,
-                  horizontalPadding: widget.horizontalPadding,
+      child: SizedBox(
+        height: h,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pageController,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemCount: _ads.length,
+              itemBuilder: (_, i) => _AdPage(
+                item: _ads[i],
+                height: h,
+                horizontalPadding: widget.horizontalPadding,
+              ),
+            ),
+            Positioned(
+              right: 8.w,
+              bottom: 8.h,
+              child: Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Text(
+                  '${_index + 1} / ${_ads.length}',
+                  style: TextStyle(color: Colors.white, fontSize: 14.sp),
                 ),
               ),
-              Positioned(
-                right: 8.w,
-                bottom: 8.h,
-                child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  child: Text(
-                    '${_index + 1} / ${_ads.length}',
-                    style: TextStyle(color: Colors.white, fontSize: 14.sp),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -203,69 +200,66 @@ class _AdPage extends StatelessWidget {
     final hasTitle = item.title.trim().isNotEmpty;
     final hasSummary = item.summary != null && item.summary!.trim().isNotEmpty;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10.r),
-      child: SizedBox(
-        height: h,
-        child: Stack(
-          children: [
-            Positioned.fill(child: image),
-            // 하단 텍스트 패널 - 제목이나 요약이 있을 때만 표시
-            if (hasTitle || hasSummary)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  width: double.infinity,
-                  margin: EdgeInsets.all(10.w),
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                  decoration: BoxDecoration(
-                    color: item.fontBgColor.withValues(alpha: item.fontBgOpacity),
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (hasTitle)
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: item.titleColor,
-                            fontSize: item.titleFontSize.sp,
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
-                            shadows: item.textShadow ? _kTextShadows(Colors.black) : null,
-                          ),
+    return SizedBox(
+      height: h,
+      child: Stack(
+        children: [
+          Positioned.fill(child: image),
+          // 하단 텍스트 패널 - 제목이나 요약이 있을 때만 표시
+          if (hasTitle || hasSummary)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                width: double.infinity,
+                margin: EdgeInsets.all(10.w),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  color: item.fontBgColor.withValues(alpha: item.fontBgOpacity),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasTitle)
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: item.titleColor,
+                          fontSize: item.titleFontSize.sp,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                          shadows: item.textShadow ? _kTextShadows(Colors.black) : null,
                         ),
-                      if (hasTitle && hasSummary) SizedBox(height: 4.h),
-                      if (hasSummary)
-                        Text(
-                          item.summary!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: item.summaryColor,
-                            fontSize: item.summaryFontSize.sp,
-                            fontWeight: FontWeight.w500,
-                            height: 1.35,
-                            shadows: item.textShadow ? _kTextShadows(Colors.black) : null,
-                          ),
+                      ),
+                    if (hasTitle && hasSummary) SizedBox(height: 4.h),
+                    if (hasSummary)
+                      Text(
+                        item.summary!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: item.summaryColor,
+                          fontSize: item.summaryFontSize.sp,
+                          fontWeight: FontWeight.w500,
+                          height: 1.35,
+                          shadows: item.textShadow ? _kTextShadows(Colors.black) : null,
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
-            // 탭 액션
-            Positioned.fill(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(onTap: () => _runAdAction(context, item)),
-              ),
             ),
-          ],
-        ),
+          // 탭 액션
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(onTap: () => _runAdAction(context, item)),
+            ),
+          ),
+        ],
       ),
     );
   }
