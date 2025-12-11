@@ -65,13 +65,13 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
   
   void _checkAndStartAnimation() {
     if (_hasAnimated || _isLoading) return;
-    
+
     // Scrollable 위젯 찾기
     final scrollable = Scrollable.maybeOf(context);
     if (scrollable != null && scrollable.position.pixels.isFinite) {
       final scrollOffset = scrollable.position.pixels;
       print('📜 [CommunityPostsCorp] Current scroll offset: $scrollOffset');
-      
+
       if (scrollOffset >= _triggerScrollOffset) {
         print('✅ [CommunityPostsCorp] Scroll offset reached, starting animation');
         _hasAnimated = true;
@@ -469,7 +469,10 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                   final textHeight = textPainter.size.height;
                   final topPadding = currentCircleSize / 2 + 16.r;
                   final bottomPadding = 16.r;
-                  final grayBoxHeight = textHeight + topPadding + bottomPadding;
+                  final calculatedGrayBoxHeight = textHeight + topPadding + bottomPadding;
+                  // 회색 박스 최대 높이 설정 (내용에 맞게 자동 조절, 최대값 제한)
+                  final maxGrayBoxHeight = 600.h;
+                  final grayBoxHeight = calculatedGrayBoxHeight < maxGrayBoxHeight ? calculatedGrayBoxHeight : maxGrayBoxHeight;
                   
                   // 전체 카드 높이 = 회색 박스 시작 위치 + 회색 박스 높이
                   final totalCardHeight = tipRectangleMiddle + grayBoxHeight;

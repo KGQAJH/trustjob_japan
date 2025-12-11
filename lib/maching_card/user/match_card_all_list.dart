@@ -27,7 +27,8 @@ import '../../components/ads_company.dart';
 import '../../widgets/report_dialog.dart';
 import '../../cash/SubscriptionPageUser.dart'; // ✅ 구독 페이지 import
 import '../../widgets/skeleton_loading.dart'; // ✅ 스켈레톤 UI import
-import '../../components/notice_event_button.dart'; // ✅ 공지사항/이벤트 버튼
+import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
+import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 const Duration kCacheDuration = Duration(hours: 12);
@@ -1633,6 +1634,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             child: NoticeEventButton(
               currentUserType: 'user',
               tabIndex: _tabController.index, // 탭 인덱스 전달
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: 8.h)),
+        // ✅ 공지사항 버튼 (블루 컬러)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: NoticeNotificationButton(
+              currentUserType: 'user',
+              tabIndex: _tabController.index,
             ),
           ),
         ),

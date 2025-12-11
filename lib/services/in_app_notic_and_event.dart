@@ -14,10 +14,12 @@ String get baseUrl => AppConfig.apiBaseUrl;
 
 class InAppNoticAndEvent extends StatefulWidget {
   final String currentUserType;
+  final int initialTabIndex; // 초기 탭 인덱스 (0: 공지사항, 1: 이벤트)
 
   const InAppNoticAndEvent({
     super.key,
     required this.currentUserType,
+    this.initialTabIndex = 0, // 기본값: 공지사항 탭
   });
 
   @override
@@ -41,7 +43,11 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex,
+    );
     _initializeUserType();
   }
 

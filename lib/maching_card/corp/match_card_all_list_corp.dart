@@ -29,7 +29,8 @@ import '../../widgets/safe_network_image.dart';
 import '../../widgets/report_dialog.dart';
 import '../../cash/SubscriptionPage.dart'; // ✅ 구독 페이지 import
 import '../../widgets/skeleton_loading.dart'; // ✅ 스켈레톤 UI import
-import '../../components/notice_event_button.dart'; // ✅ 공지사항/이벤트 버튼
+import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
+import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 const Duration kCacheDuration = Duration(hours: 12);
@@ -940,6 +941,17 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               ),
             ),
           ),
+          SliverToBoxAdapter(child: SizedBox(height: 8.h)),
+          // ✅ 공지사항 버튼 (블루 컬러)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              child: NoticeNotificationButton(
+                currentUserType: 'corp',
+                tabIndex: _tabController.index,
+              ),
+            ),
+          ),
           SliverToBoxAdapter(child: SizedBox(height: 16.h)),
           SliverToBoxAdapter(
             child: Padding(
@@ -1029,6 +1041,17 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               ),
             ),
           ),
+        SliverToBoxAdapter(child: SizedBox(height: 8.h)),
+        // ✅ 공지사항 버튼 (블루 컬러)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+            child: NoticeNotificationButton(
+              currentUserType: 'corp',
+              tabIndex: _tabController.index,
+            ),
+          ),
+        ),
         SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         SliverToBoxAdapter(
           child: Padding(

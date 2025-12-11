@@ -596,17 +596,35 @@
 
             <!-- 미리보기 -->
             <div class="form-group">
-              <label>📱 미리보기 (앱과 동일 - 370px)</label>
-              <div id="community-preview" style="
-                background: white;
-                padding: 16px;
-                border-radius: 12px;
-                border: 2px solid #EAB349;
-                min-height: 100px;
-                max-width: 370px;
-              ">
-                <div id="preview-title" style="font-size: 15px; font-weight: 600; color: #000; margin-bottom: 8px;"></div>
-                <div id="preview-snippet" style="font-size: 13px; color: rgba(0,0,0,0.87); white-space: pre-wrap; line-height: 1.5;"></div>
+              <label>📱 미리보기 (앱과 동일 - 370px, 회색 박스 최대 높이 600px)</label>
+              <div style="max-width: 370px;">
+                <!-- 상단 타이틀 영역 (흰색 박스) -->
+                <div id="preview-title-box" style="
+                  background: white;
+                  padding: 16px;
+                  border-radius: 12px;
+                  border: 2px solid #EAB349;
+                  margin-bottom: 0;
+                  position: relative;
+                  z-index: 2;
+                ">
+                  <div id="preview-title" style="font-size: 16px; font-weight: bold; color: #000;"></div>
+                </div>
+                <!-- 하단 본문 영역 (회색 박스 - 최대 600px) -->
+                <div id="community-preview" style="
+                  background: #E5E5E5;
+                  padding: 56px 16px 16px 16px;
+                  border-radius: 12px;
+                  margin-top: -40px;
+                  max-height: 600px;
+                  overflow-y: auto;
+                ">
+                  <div id="preview-snippet" style="font-size: 13px; color: rgba(0,0,0,0.87); white-space: pre-wrap; line-height: 1.4;"></div>
+                </div>
+                <!-- 글자수 안내 -->
+                <div style="margin-top: 8px; font-size: 12px; color: #666;">
+                  💡 회색 박스 최대 높이: 600px (내용이 적으면 자동 축소)
+                </div>
               </div>
             </div>
 
