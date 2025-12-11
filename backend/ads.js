@@ -121,6 +121,8 @@ router.get("/active", async (req, res) => {
           cm.business_name                  AS corpName,
           cm.address                        AS corpAdrees,
           ci.category                       AS category,
+          ci.employee                       AS employee,
+          ci.employee                       AS corpemployee,
           ct.career                         AS careerNoPref,
           ct.gender                         AS genderNoPref,
           ct.nationality                    AS nationalityNoPref,

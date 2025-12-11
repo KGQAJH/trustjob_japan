@@ -28,9 +28,14 @@ class CategoryCorpPage extends StatefulWidget {
 }
 
 class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _FilterHeaderDelegate({required this.child, required this.height});
+  _FilterHeaderDelegate({
+    required this.child, 
+    required this.height,
+    required this.isScrolled,
+  });
   final Widget child;
   final double height;
+  final bool isScrolled;
 
   @override
   double get minExtent => height;
@@ -45,14 +50,47 @@ class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
       child: Material(
         color: Colors.white,
         elevation: overlapsContent ? 2 : 0,
-        child: child,
+        clipBehavior: Clip.none,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // 필터 칩 컨텐츠
+            Positioned.fill(
+              child: child,
+            ),
+            // 그라데이션 오버레이 (필터칩 프레임 하단에서 아래로)
+            if (isScrolled)
+              Positioned(
+                bottom: -50, // 필터칩 프레임 하단에서 아래로
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFEAB349).withOpacity(0.15),
+                          Colors.white.withOpacity(0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   bool shouldRebuild(covariant _FilterHeaderDelegate oldDelegate) {
-    return oldDelegate.child != child || oldDelegate.height != height;
+    return oldDelegate.child != child || 
+           oldDelegate.height != height ||
+           oldDelegate.isScrolled != isScrolled;
   }
 }
 
@@ -100,9 +138,19 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
-      // 최하단 근처에 도달하면 다음 항목 로드
+    // 배너형 광고까지 스크롤이 내려가면 추가로 5개를 더 보여줌
+    // 광고는 5개째 아래에 있으므로, 광고 위치까지 스크롤하면 추가 로드
+    final filtered = _getFilteredCompanyList();
+    final hasAd = filtered.length >= 5;
+    final adPosition = hasAd ? 5 : -1;
+    
+    // 광고가 있는 경우: 광고 위치 + 약간의 여유 공간까지 스크롤하면 추가 로드
+    // 광고가 없는 경우: 최하단 근처에 도달하면 추가 로드
+    final threshold = hasAd 
+        ? (_scrollController.position.maxScrollExtent * 0.7) // 광고 위치 근처
+        : (_scrollController.position.maxScrollExtent - 200); // 최하단 근처
+    
+    if (_scrollController.position.pixels >= threshold) {
       _loadMoreCompanies();
     }
   }
@@ -118,8 +166,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       _isLoading = true;
     });
     
-    // 0.5초 후 다음 5개 표시 (로딩 UI 표시를 위한 딜레이)
-    Future.delayed(Duration(milliseconds: 500), () {
+    // 1초 후 다음 5개 표시 (로딩 UI 표시 및 과부하 방지를 위한 딜레이)
+    Future.delayed(Duration(milliseconds: 1000), () {
       if (mounted) {
         setState(() {
           _displayedCount = (_displayedCount + 5).clamp(0, filtered.length);
@@ -136,6 +184,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     });
   }
 
+  String? _corpId; // corpId 변수 추가
+
   Future<void> _fetchCompanies() async {
     try {
       final response =
@@ -146,8 +196,16 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         final List<dynamic> data = jsonResponse['data'];
+        // 랜덤으로 섞기
+        final shuffled = List<Map<String, dynamic>>.from(data.cast<Map<String, dynamic>>());
+        shuffled.shuffle();
         setState(() {
-          _companyList = data.cast<Map<String, dynamic>>();
+          _companyList = shuffled;
+          // 최초 진입 시에도 목록이 있으면 검색 상태로 전환
+          if (!_hasSearched && shuffled.isNotEmpty) {
+            _hasSearched = true;
+            _displayedCount = 5; // 초기 5개 표시
+          }
         });
       } else {
         throw Exception('서버 응답 실패: ${response.statusCode}');
@@ -164,94 +222,47 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   Widget _buildScrollView() {
-    // 검색 전: 빈 화면 + 안내 문구
-    if (!_hasSearched) {
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: const AdComponentSearch(corpId: '', userId: ''),
-            ),
-          ),
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverFillRemaining(
-            child: Center(
-              child: Text(
-                '검색을 진행해 주세요',
-                style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-              child: AdSlider2(horizontalPadding: 0),
-            ),
-          ),
-        ],
-      );
-    }
-
+    // 필터링된 회사 목록 가져오기
     final filtered = _getFilteredCompanyList();
     final displayedList = filtered.take(_displayedCount).toList();
     final hasMore = _displayedCount < filtered.length;
-    final adIndex = displayedList.length >= 5 ? 5 : -1; // 5번째 항목 아래 노출
+    // 5개째 항목 아래에 배너형 광고 배치
+    final adIndex = displayedList.length >= 5 ? 5 : -1;
     final totalCount = displayedList.length + (adIndex != -1 ? 1 : 0);
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        // 수직 스크롤만 감지 (CustomScrollView의 스크롤만)
-        if (notification.metrics.axis == Axis.vertical) {
-          final isScrolled = notification.metrics.pixels > 10;
-          if (_isScrolled != isScrolled) {
-            setState(() {
-              _isScrolled = isScrolled;
-            });
-          }
-        }
-        return false; // 이벤트 전파 허용
-      },
-      child: CustomScrollView(
-      controller: _scrollController,
-      slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          floating: false,
-          delegate: _FilterHeaderDelegate(
-            child: SizedBox(height: 56, child: _buildSortChips()),
-            height: 56,
-          ),
-        ),
-        // 스크롤 감지 그라데이션 (필터 칩 프레임 아래에 노출)
-        SliverToBoxAdapter(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: _isScrolled ? 8 : 0,
-            decoration: BoxDecoration(
-              gradient: _isScrolled
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.08), // 프레임 바로 아래에서 시작
-                        Colors.transparent,
-                      ],
-                    )
-                  : null,
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            // 수직 스크롤만 감지 (CustomScrollView의 스크롤만)
+            if (notification.metrics.axis == Axis.vertical) {
+              final isScrolled = notification.metrics.pixels > 10;
+              if (_isScrolled != isScrolled) {
+                setState(() {
+                  _isScrolled = isScrolled;
+                });
+              }
+            }
+            return false; // 이벤트 전파 허용
+          },
+          child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverPersistentHeader(
+              pinned: true,
+              floating: false,
+              delegate: _FilterHeaderDelegate(
+                child: SizedBox(height: 56, child: _buildSortChips()),
+                height: 56,
+                isScrolled: _isScrolled,
+              ),
             ),
-          ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: 10)),
+            SliverToBoxAdapter(child: SizedBox(height: 10)),
+        // 슬롯형 광고 (상단)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: const AdComponentSearch(corpId: '', userId: ''),
+            child: AdComponentSearch(corpId: _corpId ?? '', userId: _userId ?? ''),
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
@@ -261,8 +272,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 if (adIndex != -1 && index == adIndex) {
-                  // 광고 슬롯 (광고 없으면 내부에서 shrink)
-                  return const AdSlider2();
+                  // 배너형 광고 (5개째 항목 아래)
+                  return const AdSlider2(horizontalPadding: 0);
                 }
                 final dataIndex =
                     (adIndex != -1 && index > adIndex) ? index - 1 : index;
@@ -270,53 +281,57 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               },
               childCount: totalCount,
             ),
+          )
+        else if (_hasSearched && filtered.isEmpty)
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              alignment: Alignment.center,
+              child: Text(
+                '검색 결과가 없습니다',
+                style: TextStyle(
+                    color: Colors.black54,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500),
+              ),
+            ),
           ),
         // 로딩 UI (더 불러올 항목이 있을 때만 표시)
         if (_isLoading && hasMore)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 30),
               child: Center(
-                child: SizedBox(
-                  width: 100,
-                  height: 100,
-                  child: Lottie.asset(
-                    'assets/lottie/loading_ui.json',
-                    fit: BoxFit.contain,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 100,
+                      height: 100,
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      '추가 목록을 불러오는 중...',
+                      style: TextStyle(
+                        color: Colors.black54,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        // 검색 전 상태 안내 (필터가 없고 회사 목록이 비어있을 때)
-        if (!_hasSearched && _companyList.isEmpty && _selectedFilters.isEmpty)
-          SliverFillRemaining(
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 100,
-                    height: 100,
-                    child: Lottie.asset(
-                      'assets/lottie/loading_ui.json',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    '회사 목록을 불러오는 중...',
-                    style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        SliverToBoxAdapter(child: SizedBox(height: 20)),
       ],
       ),
+        ),
+      ],
     );
   }
 

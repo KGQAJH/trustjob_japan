@@ -1058,264 +1058,117 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
     );
   }
 
-  // 직종 필터 (계층 구조)
+  // 직종 필터 (2단계 구조: 상위 > 하위)
   Widget _buildJobFilter() {
     final jobData = PopupSelectJob.categorizedItems;
     final categories = jobData.keys.toList();
     String? expandedCategory;
-    String? expandedSubCategory;
 
     return StatefulBuilder(
       builder: (context, setStateLocal) {
-        // 확장된 대분류의 인덱스 찾기
-        final expandedIndex = expandedCategory != null 
-            ? categories.indexOf(expandedCategory!) 
-            : -1;
         final subCategories = expandedCategory != null 
             ? (jobData[expandedCategory] ?? {}) 
             : <String, List<String>>{};
-        final subCategoryKeys = subCategories.keys.toList();
-        
-        // 확장된 중분류의 인덱스 찾기
-        final expandedSubIndex = expandedSubCategory != null 
-            ? subCategoryKeys.indexOf(expandedSubCategory!) 
-            : -1;
-        final items = expandedSubCategory != null 
-            ? (subCategories[expandedSubCategory] ?? []) 
-            : <String>[];
+        // 중분류를 평탄화하여 하위 항목으로 표시
+        final allSubItems = <String>[];
+        subCategories.forEach((key, value) {
+          allSubItems.addAll(value);
+        });
 
         return SingleChildScrollView(
           padding: EdgeInsets.only(top: 16, bottom: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 대분류 항목들 (확장된 항목까지 포함)
+              // 상위 항목들 (대분류)
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: expandedCategory == null ? 8 : 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-                  children: categories.sublist(0, expandedIndex >= 0 ? expandedIndex + 1 : categories.length).map((category) {
-                final isExpanded = expandedCategory == category;
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: categories.map((category) {
+                    final isExpanded = expandedCategory == category;
                     return GestureDetector(
-                    onTap: () {
-                      setStateLocal(() {
-                        if (expandedCategory == category) {
-                          expandedCategory = null;
-                          expandedSubCategory = null;
-                        } else {
-                          expandedCategory = category;
-                          expandedSubCategory = null;
-                        }
-                      });
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color: isExpanded ? Color(0xFFEAB349) : Colors.grey[300]!,
-                          width: isExpanded ? 2 : 1,
+                      onTap: () {
+                        setStateLocal(() {
+                          if (expandedCategory == category) {
+                            expandedCategory = null;
+                          } else {
+                            expandedCategory = category;
+                          }
+                        });
+                      },
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(
+                            color: isExpanded ? Color(0xFFEAB349) : Colors.grey[300]!,
+                            width: isExpanded ? 2 : 1,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        category,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: isExpanded ? Color(0xFFEAB349) : Colors.black,
+                        child: Text(
+                          category,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: isExpanded ? Color(0xFFEAB349) : Colors.black,
+                          ),
                         ),
                       ),
-                    ),
                     );
                   }).toList(),
                 ),
               ),
-              // 중분류 컨테이너 (전체 너비)
+              // 하위 항목 컨테이너 (전체 너비)
               if (expandedCategory != null) ...[
                 SizedBox(height: 8),
                 Container(
-                      width: double.infinity,
+                  width: double.infinity,
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          color: Colors.grey[200],
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                      // 중분류 항목들 (확장된 항목까지)
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                        children: subCategoryKeys.sublist(0, expandedSubIndex >= 0 ? expandedSubIndex + 1 : subCategoryKeys.length).map((subCategory) {
-                                final isSubExpanded = expandedSubCategory == subCategory;
-                          return GestureDetector(
-                                    onTap: () {
-                                      setStateLocal(() {
-                                        if (expandedSubCategory == subCategory) {
-                                          expandedSubCategory = null;
-                                        } else {
-                                          expandedSubCategory = subCategory;
-                                        }
-                                      });
-                                    },
-                                    child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        border: Border.all(
-                                          color: isSubExpanded ? Color(0xFFEAB349) : Colors.grey[300]!,
-                                          width: isSubExpanded ? 2 : 1,
-                                        ),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        subCategory,
-                                        style: TextStyle(
-                                  fontSize: 16,
-                                          fontWeight: FontWeight.w500,
-                                          color: isSubExpanded ? Color(0xFFEAB349) : Colors.black,
-                                        ),
-                                      ),
-                                    ),
-                          );
-                        }).toList(),
-                      ),
-                      // 소분류 컨테이너
-                      if (expandedSubCategory != null && items.isNotEmpty) ...[
-                        SizedBox(height: 8),
-                        Container(
-                                      width: double.infinity,
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                                          color: Colors.grey[100],
-                                        child: Wrap(
-                                          spacing: 8,
-                                          runSpacing: 8,
-                                          children: items.map((item) {
-                                            final isSelected = _selectedValues.contains(item);
-                                            return GestureDetector(
-                                              onTap: () {
-                                                setStateLocal(() {
-                                                  if (isSelected) {
-                                                    _selectedValues.remove(item);
-                                                  } else {
-                                                    if (_selectedValues.length < 3) {
-                                                      _selectedValues.add(item);
-                                                    }
-                                                  }
-                                                });
-                                                setState(() {});
-                                              },
-                                              child: Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                                decoration: BoxDecoration(
-                                                  color: isSelected ? Color(0xFFEAB349) : Colors.white,
-                                                  border: Border.all(
-                                                    color: isSelected ? Color(0xFFEAB349) : Colors.grey[300]!,
-                                                  ),
-                                                  borderRadius: BorderRadius.circular(20),
-                                                ),
-                                                child: Text(
-                                                  item,
-                                                  style: TextStyle(
-                                                    color: isSelected ? Colors.white : Colors.black,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                              ),
-                                            );
-                                          }).toList(),
-                                        ),
-                        ),
-                      ],
-                      // 중분류 항목들 (확장된 항목 이후)
-                      if (expandedSubIndex >= 0 && expandedSubIndex < subCategoryKeys.length - 1) ...[
-                        SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: subCategoryKeys.sublist(expandedSubIndex + 1).map((subCategory) {
-                            return GestureDetector(
-                              onTap: () {
-                                setStateLocal(() {
-                                  if (expandedSubCategory == subCategory) {
-                                    expandedSubCategory = null;
-                                  } else {
-                                    expandedSubCategory = subCategory;
-                                  }
-                                });
-                              },
-                              child: Container(
-                                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  border: Border.all(
-                                    color: Colors.grey[300]!,
-                                    width: 1,
-                                  ),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  subCategory,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.black,
-                                  ),
-            ),
-          ),
-        );
-                          }).toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                SizedBox(height: 8),
-              ],
-              // 대분류 항목들 (확장된 항목 이후)
-              if (expandedIndex >= 0 && expandedIndex < categories.length - 1)
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  color: Colors.grey[200],
                   child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-                    children: categories.sublist(expandedIndex + 1).map((category) {
-            return GestureDetector(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: allSubItems.map((item) {
+                      final isSelected = _selectedValues.contains(item);
+                      return GestureDetector(
                         onTap: () {
                           setStateLocal(() {
-                            if (expandedCategory == category) {
-                              expandedCategory = null;
-                              expandedSubCategory = null;
+                            if (isSelected) {
+                              _selectedValues.remove(item);
                             } else {
-                              expandedCategory = category;
-                              expandedSubCategory = null;
+                              if (_selectedValues.length < 3) {
+                                _selectedValues.add(item);
+                              }
                             }
                           });
+                          setState(() {});
                         },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                            color: Colors.white,
-                  border: Border.all(
-                              color: Colors.grey[300]!,
-                              width: 1,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                            category,
-                  style: TextStyle(
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: isSelected ? Color(0xFFEAB349) : Colors.white,
+                            border: Border.all(
+                              color: isSelected ? Color(0xFFEAB349) : Colors.grey[300]!,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            item,
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : Colors.black,
                               fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                              color: Colors.black,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
-              ),
-            );
-          }).toList(),
-        ),
-                ),
+              ],
             ],
           ),
         );

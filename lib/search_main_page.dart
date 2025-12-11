@@ -266,22 +266,22 @@ class _SearchMainPageState extends State<SearchMainPage>
             ),
           ),
 
-          // 그라데이션 오버레이 (스크롤 시에만 표시)
-          if (_isScrolled)
+          // 그라데이션 오버레이 (필터칩 프레임 하단에만 표시)
+          if (_isScrolled && _tabController.index == 1)
             Positioned(
-              top: navHeight + (_tabController.index == 1 ? searchBarHeight : 0),
+              top: navHeight + searchBarHeight + 56, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
               left: 0,
               right: 0,
               child: IgnorePointer(
                 child: Container(
-                  height: 50.h,
+                  height: 8.h,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Color(0xFFEAB349).withOpacity(0.15),
-                        Colors.white.withOpacity(0.0),
+                        Colors.black.withOpacity(0.08),
+                        Colors.transparent,
                       ],
                     ),
                   ),

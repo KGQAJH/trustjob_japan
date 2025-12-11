@@ -162,8 +162,12 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
       setState(() {
         ads = ordered;
         _currentCardIndex = 0;
+        _loading = false; // 로딩 완료
       });
-      debugPrint('▶ ads length = ${ads.length}');
+      debugPrint('▶ 슬롯형 광고 로드 완료: ads length = ${ads.length}');
+      if (ads.isEmpty) {
+        debugPrint('⚠️ 슬롯형 광고가 없습니다. SEARCH_A, SEARCH_B, SEARCH_C 타입의 활성화된 광고가 필요합니다.');
+      }
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
       _autoSlideTimer?.cancel();
@@ -286,6 +290,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     String _asText(dynamic v) {
       if (v == null) return '-';
       if (v is List) {
+        // 빈 문자열 필터링
         final filtered = v.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
         if (filtered.isEmpty) return '-';
         return filtered.join(', ');
@@ -316,8 +321,14 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
     String _scaleLabel(String raw) {
       if (raw.isEmpty || raw == '-') return '-';
+      
+      // 규모 값 치환 로직
       final trimmed = raw.trim();
+      
+      // 쉼표로 구분된 여러 값이 있을 수 있음
       final parts = trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      
+      // 각 부분을 확인하여 치환
       final has500 = parts.any((p) => p.contains('500명 이상'));
       final has300 = parts.any((p) => p.contains('300명 이상'));
       final has30 = parts.any((p) => p.contains('30명 이상'));
@@ -325,18 +336,41 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
       final has100 = parts.any((p) => p.contains('100명 이상') || p.contains('인원 수 100명 이상'));
       final has10Over = parts.any((p) => p.contains('10명 이상'));
       final has10Under = parts.any((p) => p.contains('10명 미만'));
-      if (has500) return '#대기업';
-      if (has300) return '#중견기업';
-      if (has30 || has50 || has100) return '#중소기업';
-      if (has10Over) return '#스타트업';
-      if (has10Under) return '#업체';
+      
+      // 우선순위: 대기업 > 중견기업 > 중소기업 > 스타트업 > 업체
+      if (has500) {
+        return '#대기업';
+      }
+      
+      if (has300) {
+        return '#중견기업';
+      }
+      
+      if (has30 || has50 || has100) {
+        return '#중소기업';
+      }
+      
+      if (has10Over) {
+        return '#스타트업';
+      }
+      
+      if (has10Under) {
+        return '#업체';
+      }
+      
+      // 매칭되지 않으면 원본 반환
       return raw;
     }
 
     String _jobFromTarget(Map<String, dynamic> data) {
+      // /allcorp API는 corpJobs 키로 직종을 반환
       final rawJobs = data['corpJobs'] ?? data['jobs'];
+      
       if (rawJobs == null) return '-';
+      
       List<String> jobList = [];
+      
+      // JSON 문자열인 경우 파싱
       if (rawJobs is String) {
         try {
           final decoded = jsonDecode(rawJobs);
@@ -346,22 +380,43 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
             jobList = [decoded.toString()];
           }
         } catch (_) {
+          // JSON 파싱 실패 시 쉼표로 구분된 문자열로 처리
           if (rawJobs.trim().isNotEmpty) {
             jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
           }
         }
       } else if (rawJobs is List) {
+        // 이미 List인 경우
         jobList = rawJobs.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
       } else if (rawJobs.toString().trim().isNotEmpty) {
         jobList = [rawJobs.toString()];
       }
+      
+      // 빈 리스트인 경우
       if (jobList.isEmpty) return '-';
+      
+      // 텍스트와 쉼표만으로 구성된 문자열 반환
       return jobList.join(', ');
     }
 
-    final rawScale = _asText(company["corpemployee"] ?? company["employee"] ?? company["corpEmp"] ?? company["scale"]);
+    // 규모 데이터 확인 (디버깅용)
+    final rawScaleValue = company["corpemployee"] ?? 
+                         company["employee"] ?? 
+                         company["corpEmp"] ?? 
+                         company["scale"] ??
+                         company["corp_employee"] ??
+                         company["corpEmployee"];
+    
+    debugPrint('🔍 슬롯형 광고 규모 데이터: rawScaleValue=$rawScaleValue, keys=${company.keys.toList()}');
+    
+    final rawScale = _asText(rawScaleValue);
+    debugPrint('🔍 슬롯형 광고 규모 처리 후: rawScale=$rawScale');
+    
     final scaleText = _scaleLabel(rawScale);
+    debugPrint('🔍 슬롯형 광고 규모 최종: scaleText=$scaleText');
+    
     final jobText = _jobFromTarget(company);
+    debugPrint('🔍 슬롯형 광고 직군: jobText=$jobText');
 
     String _salaryText(String raw) {
       if (raw.isEmpty || raw == '-') return '-';
@@ -440,13 +495,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
             margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              boxShadow: const [
-                  BoxShadow(
-                  color: Color.fromARGB(40, 0, 0, 0),
-                  blurRadius: 14,
-                  offset: Offset(0, 6),
-                ),
-              ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
@@ -704,8 +752,31 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
   @override
   Widget build(BuildContext context) {
-    // 광고가 없거나 로딩 중이면 아무것도 렌더링하지 않음
-    if (_loading || ads.isEmpty) return const SizedBox.shrink();
+    // 로딩 중일 때는 로딩 인디케이터 표시
+    if (_loading) {
+      return Container(
+        height: 480,
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: 100,
+          height: 100,
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    
+    // 광고가 없으면 플레이스홀더 표시 (디버깅용)
+    if (ads.isEmpty) {
+      debugPrint('⚠️ 슬롯형 광고가 없어서 플레이스홀더를 표시합니다.');
+      return Container(
+        height: 480,
+        alignment: Alignment.center,
+        child: _buildPlaceholderCard({
+          'slotName': '슬롯형 광고',
+          'slotDesc': '현재 등록된 슬롯형 광고가 없습니다.\nSEARCH_A, SEARCH_B, SEARCH_C 타입의 광고를 등록해주세요.',
+        }),
+      );
+    }
 
     // ★ PageView로 변경 + 자동 슬라이드
     return SizedBox(

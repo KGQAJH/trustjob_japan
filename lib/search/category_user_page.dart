@@ -15,6 +15,7 @@ import '../components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import '../maching_card/user/match_card_corp.dart';
 import '../components/popup/popup_sort.dart';
+import '../components/popup/popup_single_filter.dart';
 import 'dart:async';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
@@ -32,6 +33,73 @@ class CategoryUserPage extends StatefulWidget {
   _CategoryUserPageState createState() => _CategoryUserPageState();
 }
 
+class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _FilterHeaderDelegate({
+    required this.child, 
+    required this.height,
+    required this.isScrolled,
+  });
+  final Widget child;
+  final double height;
+  final bool isScrolled;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return SizedBox(
+      height: height,
+      child: Material(
+        color: Colors.white,
+        elevation: overlapsContent ? 2 : 0,
+        clipBehavior: Clip.none,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // 필터 칩 컨텐츠
+            Positioned.fill(
+              child: child,
+            ),
+            // 그라데이션 오버레이 (필터칩 프레임 하단에서 아래로)
+            if (isScrolled)
+              Positioned(
+                bottom: -50, // 필터칩 프레임 하단에서 아래로
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFEAB349).withOpacity(0.15),
+                          Colors.white.withOpacity(0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _FilterHeaderDelegate oldDelegate) {
+    return oldDelegate.child != child || 
+           oldDelegate.height != height ||
+           oldDelegate.isScrolled != isScrolled;
+  }
+}
+
 class _CategoryUserPageState extends State<CategoryUserPage>
     with SingleTickerProviderStateMixin {
   TextEditingController _searchController = TextEditingController();
@@ -40,6 +108,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   bool _hasSearched = false;
   // _selectedFilters: 드롭다운 및 간단한 칩에서 선택한 필터 조건을 저장 (예: {"지역": "서울", "업종": "요식업"})
   Map<String, dynamic> _selectedFilters = {};
+  bool _isScrolled = false; // 상/하 스크롤 감지
+  final ScrollController _scrollController = ScrollController();
 
   String _jobCategory = ''; // 대분류
   String _jobSubCategory = ''; // 중분류
@@ -124,12 +194,33 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     super.initState();
     //_fetchCompanies(); // 초기 데이터 불러오기
     _loadCorpId(); // ✅ userId 로드
+    
+    // 스크롤 리스너 추가
+    _scrollController.addListener(_onScroll);
 
     // 초기 검색어가 있으면 검색 실행
     if (widget.initialSearchKeyword != null &&
         widget.initialSearchKeyword!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         handleSearch(widget.initialSearchKeyword!);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  // 스크롤 감지
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    
+    final isScrolled = _scrollController.position.pixels > 10;
+    if (_isScrolled != isScrolled) {
+      setState(() {
+        _isScrolled = isScrolled;
       });
     }
   }
@@ -169,11 +260,92 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   }
 
   Widget _buildScrollView() {
-    // 검색 전: 빈 화면 + 안내 문구
+    // 검색 전: 빈 화면 + 안내 문구 (필터칩 포함)
     if (!_hasSearched) {
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
+      return NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.axis == Axis.vertical) {
+            final isScrolled = notification.metrics.pixels > 10;
+            if (_isScrolled != isScrolled) {
+              setState(() {
+                _isScrolled = isScrolled;
+              });
+            }
+          }
+          return false;
+        },
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverPersistentHeader(
+              pinned: true,
+              floating: false,
+              delegate: _FilterHeaderDelegate(
+                child: SizedBox(height: 56, child: _buildSortChips()),
+                height: 56,
+                isScrolled: _isScrolled,
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: 10)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: const AdComponentUserSearch(userId: '', corpId: ''),
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: 10)),
+            SliverFillRemaining(
+              child: Center(
+                child: Text(
+                  '검색을 진행해 주세요',
+                  style: TextStyle(
+                      color: Colors.black54,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: 10)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
+                child: AdSlider2(horizontalPadding: 0),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final filtered = _getFilteredUserList();
+
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification.metrics.axis == Axis.vertical) {
+              final isScrolled = notification.metrics.pixels > 10;
+              if (_isScrolled != isScrolled) {
+                setState(() {
+                  _isScrolled = isScrolled;
+                });
+              }
+            }
+            return false;
+          },
+          child: CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                floating: false,
+                delegate: _FilterHeaderDelegate(
+                  child: SizedBox(height: 56, child: _buildSortChips()),
+                  height: 56,
+                  isScrolled: _isScrolled,
+                ),
+              ),
+              SliverToBoxAdapter(child: SizedBox(height: 10)),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -181,54 +353,23 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverFillRemaining(
-            child: Center(
-              child: Text(
-                '검색을 진행해 주세요',
-                style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500),
-              ),
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _builduserCard(filtered[index], index),
+              childCount: filtered.length,
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: 10)),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-              child: AdSlider2(horizontalPadding: 0),
+              child: AdSlider2(horizontalPadding: 10),
             ),
           ),
+          SliverToBoxAdapter(child: SizedBox(height: 20)),
         ],
-      );
-    }
-
-    final filtered = _getFilteredUserList();
-
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(child: SizedBox(height: 10)),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: const AdComponentUserSearch(userId: '', corpId: ''),
           ),
         ),
-        SliverToBoxAdapter(child: SizedBox(height: 10)),
-        SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (context, index) => _builduserCard(filtered[index], index),
-            childCount: filtered.length,
-          ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: 10)),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-            child: AdSlider2(horizontalPadding: 10),
-          ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: 20)),
       ],
     );
   }
@@ -255,6 +396,399 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     if (widget.onSearchChanged != null) {
       widget.onSearchChanged!(keyword);
     }
+  }
+
+  // 선택된 필터 개수 계산 (한글 키만 카운트하여 중복 방지)
+  int get _selectedFilterCount {
+    int count = 0;
+    // 한글 키만 카운트 (영문 키는 중복이므로 제외)
+    final koreanKeys = ['업종', '지역', '나이', '성별', '경력', '국적', '근무형태', '최소근무', '출근날짜', '경험', '성격', '성격유형검사', '급여', '흡연', '음주', '종교', '특기'];
+    for (final key in koreanKeys) {
+      final value = _selectedFilters[key];
+      if (value != null) {
+        if (value is List) {
+          if (value.isNotEmpty) count++;
+        } else if (value.toString().isNotEmpty) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  Widget _buildSortChips() {
+    // 필터가 선택되면 '전체' 칩을 숨김
+    final bool hasSelectedFilters = _selectedFilterCount > 0;
+    
+    return Container(
+      color: Color(0xFFF5F5F5), // 연한 회색 배경
+      child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        children: [
+          // 필터 아이콘 (가장 좌측, 3D 뉴모피즘 스타일)
+          if (hasSelectedFilters)
+            Container(
+              margin: EdgeInsets.only(right: 8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      // 필터 아이콘 클릭 시 전체 필터 팝업 열기
+                      _showAllFiltersPopup();
+                    },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Color(0xFFE8E8E8),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          // 외곽 어두운 그림자 (오른쪽 아래)
+                          BoxShadow(
+                            color: Colors.grey.shade400,
+                            offset: Offset(4, 4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                          // 외곽 밝은 그림자 (왼쪽 위)
+                          BoxShadow(
+                            color: Colors.white,
+                            offset: Offset(-4, -4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.tune,
+                          color: Colors.grey[700],
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // 필터 개수 배지
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                        child: Text(
+                          '$_selectedFilterCount',
+                        textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                          fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  _buildDropdownChip('업종'),
+                  _buildDropdownChip('지역'),
+                  _buildDropdownChip('기본정보'),
+                  _buildDropdownChip('추가정보'),
+                ],
+              ),
+            ),
+          ),
+        ],
+        ),
+      ),
+    );
+  }
+
+  // 전체 필터 팝업 표시
+  void _showAllFiltersPopup() async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.transparent,
+      builder: (_) => PopupSingleFilter(
+        filterType: '전체 필터',
+        initialValues: _selectedFilters,
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    // 모두 초기화 처리
+    if (result.containsKey('_reset') && result['_reset'] == true) {
+      setState(() {
+        _selectedFilters.clear();
+        _hasSearched = false;
+      });
+      return;
+    }
+
+    // 필터 결과 처리
+    setState(() {
+      result.forEach((key, value) {
+        // 유저 검색 필터 키 매핑
+        switch (key) {
+          case 'job':
+            _selectedFilters['업종'] = value;
+            _selectedFilters['job'] = value;
+            break;
+          case 'city':
+            _selectedFilters['지역'] = value;
+            _selectedFilters['city'] = value;
+            break;
+          case 'age':
+            _selectedFilters['나이'] = value;
+            _selectedFilters['age'] = value;
+            break;
+          case 'gender':
+            _selectedFilters['성별'] = value;
+            _selectedFilters['gender'] = value;
+            break;
+          case 'career':
+            _selectedFilters['경력'] = value;
+            _selectedFilters['career'] = value;
+            break;
+          case 'nationality':
+            _selectedFilters['국적'] = value;
+            _selectedFilters['nationality'] = value;
+            break;
+          case 'workType':
+            _selectedFilters['근무형태'] = value;
+            _selectedFilters['workType'] = value;
+            break;
+          case 'minwork':
+            _selectedFilters['최소근무'] = value;
+            _selectedFilters['minwork'] = value;
+            break;
+          case 'jobExperience':
+            _selectedFilters['경험'] = value;
+            _selectedFilters['jobExperience'] = value;
+            break;
+          case 'appealStatus':
+            _selectedFilters['성격'] = value;
+            _selectedFilters['appealStatus'] = value;
+            break;
+          case 'mbti':
+            _selectedFilters['성격유형검사'] = value;
+            _selectedFilters['mbti'] = value;
+            break;
+          case 'salary':
+            _selectedFilters['급여'] = value;
+            _selectedFilters['salary'] = value;
+            break;
+          case 'smoke':
+            _selectedFilters['흡연'] = value;
+            _selectedFilters['smoke'] = value;
+            break;
+          case 'drunk':
+            _selectedFilters['음주'] = value;
+            _selectedFilters['drunk'] = value;
+            break;
+          case 'religion':
+            _selectedFilters['종교'] = value;
+            _selectedFilters['religion'] = value;
+            break;
+          case 'specialty':
+            _selectedFilters['특기'] = value;
+            _selectedFilters['specialty'] = value;
+            break;
+        }
+      });
+      _hasSearched = true;
+    });
+    _fetchCompanies();
+  }
+
+  // 필터가 선택되었는지 확인
+  bool _isFilterSelected(String label) {
+    switch (label) {
+      case '업종':
+        return _selectedFilters.containsKey('업종') || _selectedFilters.containsKey('job');
+      case '지역':
+        return _selectedFilters.containsKey('지역') || _selectedFilters.containsKey('city');
+      case '기본정보':
+        return _selectedFilters.containsKey('나이') || _selectedFilters.containsKey('age') ||
+               _selectedFilters.containsKey('성별') || _selectedFilters.containsKey('gender') ||
+               _selectedFilters.containsKey('경력') || _selectedFilters.containsKey('career') ||
+               _selectedFilters.containsKey('국적') || _selectedFilters.containsKey('nationality') ||
+               _selectedFilters.containsKey('근무형태') || _selectedFilters.containsKey('workType');
+      case '추가정보':
+        return _selectedFilters.containsKey('경험') || _selectedFilters.containsKey('jobExperience') ||
+               _selectedFilters.containsKey('성격') || _selectedFilters.containsKey('appealStatus') ||
+               _selectedFilters.containsKey('성격유형검사') || _selectedFilters.containsKey('mbti') ||
+               _selectedFilters.containsKey('급여') || _selectedFilters.containsKey('salary') ||
+               _selectedFilters.containsKey('흡연') || _selectedFilters.containsKey('smoke') ||
+               _selectedFilters.containsKey('음주') || _selectedFilters.containsKey('drunk') ||
+               _selectedFilters.containsKey('종교') || _selectedFilters.containsKey('religion') ||
+               _selectedFilters.containsKey('특기') || _selectedFilters.containsKey('specialty');
+      default:
+        return false;
+    }
+  }
+
+  Widget _buildDropdownChip(String label) {
+    final bool isSelected = _isFilterSelected(label);
+    
+    return GestureDetector(
+      onTap: () async {
+        await _handleChipTap(label);
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Color(0xFFE8E8E8),
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            // 외곽 어두운 그림자 (오른쪽 아래)
+            BoxShadow(
+              color: Colors.grey.shade400,
+              offset: Offset(3, 3),
+              blurRadius: 6,
+              spreadRadius: 1,
+            ),
+            // 외곽 밝은 그림자 (왼쪽 위)
+            BoxShadow(
+              color: Colors.white,
+              offset: Offset(-3, -3),
+              blurRadius: 6,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+        label,
+        style: TextStyle(
+                color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleChipTap(String label) async {
+        /* ───────────── 전체(초기화) 전용 처리 ───────────── */
+        if (label == '전체') {
+          setState(() {
+            _selectedFilters.clear(); // 모든 필터 해제
+            _hasSearched = false; // 검색 전 상태
+          });
+          return; // 팝업 열지 않고 종료
+        }
+        /* ───────────── 기본(필터) 처리 ───────────── */
+
+        // 1) 단일 필터 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
+        final result = await showDialog<Map<String, dynamic>>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => PopupSingleFilter(
+            filterType: label,
+            initialValues: _selectedFilters,
+          ),
+        );
+
+        // 2) 사용자가 '닫기'만 눌렀거나, 이미 페이지가 dispose 된 경우
+        if (result == null || !mounted) return;
+
+        // 3) 영문 키 → 한글 라벨 매핑 후 필터 저장
+        setState(() {
+          result.forEach((key, value) {
+            switch (key) {
+              case 'job':
+                _selectedFilters['업종'] = value;
+                _selectedFilters['job'] = value;
+                break;
+              case 'city':
+                _selectedFilters['지역'] = value;
+                _selectedFilters['city'] = value;
+                break;
+              case 'age':
+                _selectedFilters['나이'] = value;
+                _selectedFilters['age'] = value;
+                break;
+              case 'gender':
+                _selectedFilters['성별'] = value;
+                _selectedFilters['gender'] = value;
+                break;
+              case 'career':
+                _selectedFilters['경력'] = value;
+                _selectedFilters['career'] = value;
+                break;
+              case 'nationality':
+                _selectedFilters['국적'] = value;
+                _selectedFilters['nationality'] = value;
+                break;
+              case 'workType':
+                _selectedFilters['근무형태'] = value;
+                _selectedFilters['workType'] = value;
+                break;
+              case 'minwork':
+                _selectedFilters['최소근무'] = value;
+                _selectedFilters['minwork'] = value;
+                break;
+              case 'jobExperience':
+                _selectedFilters['경험'] = value;
+                _selectedFilters['jobExperience'] = value;
+                break;
+              case 'appealStatus':
+                _selectedFilters['성격'] = value;
+                _selectedFilters['appealStatus'] = value;
+                break;
+              case 'mbti':
+                _selectedFilters['성격유형검사'] = value;
+                _selectedFilters['mbti'] = value;
+                break;
+              case 'salary':
+                _selectedFilters['급여'] = value;
+                _selectedFilters['salary'] = value;
+                break;
+              case 'smoke':
+                _selectedFilters['흡연'] = value;
+                _selectedFilters['smoke'] = value;
+                break;
+              case 'drunk':
+                _selectedFilters['음주'] = value;
+                _selectedFilters['drunk'] = value;
+                break;
+              case 'religion':
+                _selectedFilters['종교'] = value;
+                _selectedFilters['religion'] = value;
+                break;
+              case 'specialty':
+                _selectedFilters['특기'] = value;
+                _selectedFilters['specialty'] = value;
+                break;
+            }
+          });
+        });
+        // 사용자가 필터를 적용했으므로 검색 상태로 전환하고 목록 로드
+        setState(() {
+          _hasSearched = true;
+        });
+        _fetchCompanies();
   }
 
   /// 회사(또는 유저) 목록 출력: 선택된 필터 조건에 따라 _userList를 필터링
