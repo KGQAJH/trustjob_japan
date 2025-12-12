@@ -19,6 +19,9 @@ class PopupSingleFilter extends StatefulWidget {
 class _PopupSingleFilterState extends State<PopupSingleFilter> {
   List<String> _selectedValues = [];
   
+  // 지역 필터용 (전체 필터에서 사용)
+  List<String> _selectedCity = [];
+  
   // 채용조건용 개별 선택값
   List<String> _selectedCareer = [];
   List<String> _selectedSalary = [];
@@ -84,6 +87,10 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
           if (jobValue != null) {
             _selectedValues = jobValue is List ? List<String>.from(jobValue) : [jobValue.toString()];
           }
+          final cityValue = widget.initialValues!['city'];
+          if (cityValue != null) {
+            _selectedCity = cityValue is List ? List<String>.from(cityValue) : [cityValue.toString()];
+          }
           final careerVal = widget.initialValues!['career'];
           if (careerVal != null) {
             _selectedCareer = careerVal is List ? List<String>.from(careerVal) : [careerVal.toString()];
@@ -114,28 +121,62 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
 
     switch (widget.filterType) {
       case '직종':
-        if (_selectedValues.isNotEmpty) result['job'] = _selectedValues;
+        if (_selectedValues.isNotEmpty) {
+          result['job'] = _selectedValues;
+        } else {
+          result['job'] = []; // 빈 리스트로 명시적으로 반환하여 필터 해제
+        }
         break;
       case '지역':
         if (_selectedValues.isNotEmpty) {
-        result['city'] = _selectedValues.map((c) {
-          if (c.contains(' ')) {
-            return c.split(' ')[0].substring(0, 2);
-          } else if (c.length >= 2) {
-            return c.substring(0, 2);
-          }
-          return c;
-        }).toList();
+          result['city'] = _selectedValues.map((c) {
+            if (c.contains(' ')) {
+              return c.split(' ')[0].substring(0, 2);
+            } else if (c.length >= 2) {
+              return c.substring(0, 2);
+            }
+            return c;
+          }).toList();
+        } else {
+          result['city'] = []; // 빈 리스트로 명시적으로 반환하여 필터 해제
         }
         break;
       case '채용조건':
         if (_selectedCareer.isNotEmpty) result['career'] = _selectedCareer;
+        else result['career'] = [];
         if (_selectedSalary.isNotEmpty) result['salary'] = _selectedSalary;
+        else result['salary'] = [];
         if (_selectedWorkType.isNotEmpty) result['workType'] = _selectedWorkType;
+        else result['workType'] = [];
         break;
       case '회사 정보':
         if (_selectedScale.isNotEmpty) result['employee'] = _selectedScale;
+        else result['employee'] = [];
         if (_selectedWelfare.isNotEmpty) result['benefits'] = _selectedWelfare;
+        else result['benefits'] = [];
+        break;
+      case '전체 필터':
+        // 전체 필터에서는 모든 필터 값을 반환 (빈 리스트도 명시적으로 반환)
+        if (_selectedValues.isNotEmpty) result['job'] = _selectedValues;
+        else result['job'] = [];
+        
+        if (_selectedCity.isNotEmpty) result['city'] = _selectedCity;
+        else result['city'] = [];
+        
+        if (_selectedCareer.isNotEmpty) result['career'] = _selectedCareer;
+        else result['career'] = [];
+        
+        if (_selectedSalary.isNotEmpty) result['salary'] = _selectedSalary;
+        else result['salary'] = [];
+        
+        if (_selectedWorkType.isNotEmpty) result['workType'] = _selectedWorkType;
+        else result['workType'] = [];
+        
+        if (_selectedScale.isNotEmpty) result['employee'] = _selectedScale;
+        else result['employee'] = [];
+        
+        if (_selectedWelfare.isNotEmpty) result['benefits'] = _selectedWelfare;
+        else result['benefits'] = [];
         break;
     }
 
@@ -145,6 +186,7 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
   void _resetAllFilters() {
     setState(() {
       _selectedValues.clear();
+      _selectedCity.clear();
       _selectedCareer.clear();
       _selectedSalary.clear();
       _selectedWorkType.clear();
@@ -154,7 +196,8 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
     
     // 전체 필터에서는 초기화 후 빈 결과 반환하여 필터 삭제
     if (widget.filterType == '전체 필터') {
-      Navigator.pop(context, <String, dynamic>{'_reset': true});
+      final emptyResult = _buildResult();
+      Navigator.pop(context, emptyResult);
     }
   }
   
@@ -165,6 +208,8 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
         return [..._selectedCareer, ..._selectedSalary, ..._selectedWorkType];
       case '회사 정보':
         return [..._selectedScale, ..._selectedWelfare];
+      case '전체 필터':
+        return [..._selectedValues, ..._selectedCity, ..._selectedCareer, ..._selectedSalary, ..._selectedWorkType, ..._selectedScale, ..._selectedWelfare];
       default:
         return _selectedValues;
     }
@@ -465,18 +510,15 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
           ],
           
           // 지역
-          if (widget.initialValues?.containsKey('city') == true) ...[
+          if (_selectedCity.isNotEmpty || widget.initialValues?.containsKey('city') == true) ...[
             _buildSectionTitle('지역'),
             _buildSelectedChips(
-              widget.initialValues!['city'] is List 
-                ? List<String>.from(widget.initialValues!['city']) 
-                : [widget.initialValues!['city'].toString()],
+              _selectedCity.isNotEmpty ? _selectedCity :
+                (widget.initialValues?['city'] is List 
+                  ? List<String>.from(widget.initialValues!['city']) 
+                  : widget.initialValues?['city'] != null ? [widget.initialValues!['city'].toString()] : []),
               (value) {
-                setState(() {
-                  if (widget.initialValues!['city'] is List) {
-                    (widget.initialValues!['city'] as List).remove(value);
-                  }
-                });
+                setState(() => _selectedCity.remove(value));
               },
             ),
             SizedBox(height: 16),
@@ -621,8 +663,8 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
   
   // 채용조건 필터 (경력 + 급여 + 근무형태 통합)
   Widget _buildRecruitmentConditionFilter() {
-    final careerOptions = ['신입', '경력 1~3년', '경력 3~5년', '경력 5년 이상', '경력 무관'];
-    final salaryOptions = ['협의', '최저시급 이상', '200만원 이상', '250만원 이상', '300만원 이상', '상관없음'];
+    final careerOptions = ['1년차', '2년차', '3년차 이상', '5년차 이상', '10년차 이상', '상관 없음'];
+    final salaryOptions = ['협의', '최저시급 이상', '상관없음'];
     final workTypeOptions = ['정규직', '계약직', '아르바이트', '프리랜서', '인턴'];
     
     return SingleChildScrollView(
@@ -1066,14 +1108,9 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
 
     return StatefulBuilder(
       builder: (context, setStateLocal) {
-        final subCategories = expandedCategory != null 
-            ? (jobData[expandedCategory] ?? {}) 
-            : <String, List<String>>{};
-        // 중분류를 평탄화하여 하위 항목으로 표시
-        final allSubItems = <String>[];
-        subCategories.forEach((key, value) {
-          allSubItems.addAll(value);
-        });
+        final subItems = expandedCategory != null 
+            ? (jobData[expandedCategory] ?? []) 
+            : <String>[];
 
         return SingleChildScrollView(
           padding: EdgeInsets.only(top: 16, bottom: 16),
@@ -1131,7 +1168,7 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: allSubItems.map((item) {
+                    children: subItems.map((item) {
                       final isSelected = _selectedValues.contains(item);
                       return GestureDetector(
                         onTap: () {

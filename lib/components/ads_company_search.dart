@@ -3,11 +3,102 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:ui';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
-import 'package:trustjob/components/watermarked_image.dart';
 import 'dart:async';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+
+// 스켈레톤 UI 위젯 (흰색 그라데이션 애니메이션)
+class ShimmerSkeleton extends StatefulWidget {
+  final double width;
+  final double height;
+  final BorderRadius? borderRadius;
+
+  const ShimmerSkeleton({
+    Key? key,
+    required this.width,
+    required this.height,
+    this.borderRadius,
+  }) : super(key: key);
+
+  @override
+  State<ShimmerSkeleton> createState() => _ShimmerSkeletonState();
+}
+
+class _ShimmerSkeletonState extends State<ShimmerSkeleton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
+          ),
+          child: ClipRRect(
+            borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
+            child: Stack(
+              children: [
+                // 배경 (회색)
+                Container(
+                  width: widget.width,
+                  height: widget.height,
+                  color: Colors.grey[300],
+                ),
+                // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
+                Positioned.fill(
+                  child: Transform.translate(
+                    offset: Offset(
+                      (widget.width * 2) * _controller.value - widget.width,
+                      0,
+                    ),
+                    child: Container(
+                      width: widget.width * 0.6,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withOpacity(0.6),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class AdComponentSearch extends StatefulWidget {
   final String corpId; // 미래 확장용
@@ -34,6 +125,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
   final Map<int, List<String>> _corpImages = {};
   final Set<int> _loadingCorpImages = {};
   final Map<int, int> _currentPage = {};
+  final Map<int, int> _bgImageIndex = {}; // 각 corp_id별 배경 이미지 인덱스 저장
   String? _userId;
 
 
@@ -69,6 +161,10 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
           .where((s) => s.isNotEmpty)
           .cast<String>()
           .toList();
+      debugPrint('📸 [광고 $corpId] 이미지 ${urls.length}개 로드:');
+      for (int i = 0; i < urls.length; i++) {
+        debugPrint('   [$i] ${urls[i]}');
+      }
       _corpImages[corpId] = urls;
       _currentPage.putIfAbsent(corpId, () => 0);
       return urls;
@@ -266,9 +362,35 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
       return _buildPlaceholderCard(ad);
     }
 
-    final images = (ad['corp_images'] as List?)?.cast<String>() ?? [];
+    final company = ad;
+    final corpId = int.tryParse('${company['corpId'] ?? company['corp_id'] ?? '0'}') ?? 0;
+
+    // FutureBuilder로 이미지 가져오기
+    return FutureBuilder<List<String>>(
+      future: _fetchCompanyImages(corpId),
+      builder: (context, snapshot) {
+        final images = snapshot.data ?? (ad['corp_images'] as List?)?.cast<String>() ?? [];
+        return _buildAdCardContent(ad, images, index);
+      },
+    );
+  }
+
+  Widget _buildAdCardContent(Map<String, dynamic> ad, List<String> images, int index) {
     final company = ad;
     final corpId = '${company['corpId'] ?? company['corp_id'] ?? ''}';
+    final corpIdInt = int.tryParse(corpId) ?? 0;
+
+    // 배경 이미지 인덱스 결정 (최초 1회만, 이후 캐시 사용)
+    if (!_bgImageIndex.containsKey(corpIdInt) && images.length >= 2) {
+      _bgImageIndex[corpIdInt] = Random().nextInt(2) + 1; // 1 또는 2
+      debugPrint('🎲 [슬롯형 광고 $corpId] 배경 이미지 인덱스 최초 선택: ${_bgImageIndex[corpIdInt]}');
+    }
+    final bgIndex = _bgImageIndex[corpIdInt] ?? 1; // 기본값 1
+
+    // 이미지 로드 상태 디버깅
+    debugPrint('🖼️ [슬롯형 광고 $corpId] 이미지 개수: ${images.length}');
+    debugPrint('   좌측(메인) 사용: images[0] = ${images.isNotEmpty ? images[0] : "없음"}');
+    debugPrint('   배경 사용: images[$bgIndex] = ${images.length > bgIndex ? images[bgIndex] : "없음"}');
 
     final adType = ad['adType'] ?? ''; // 'SEARCH_A', 'SEARCH_B', 'SEARCH_C'
 
@@ -318,6 +440,9 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
     final nameText = company["corpName"] ?? company["name"] ?? "회사명 없음";
     final addrText = company["corpAdrees"] ?? company["address"] ?? company["corpAddress"] ?? "-";
+    
+    // 위치 정보 (원본 주소 그대로 사용)
+    final locationText = (addrText != null && addrText != '-' && addrText.isNotEmpty) ? addrText : '';
 
     String _scaleLabel(String raw) {
       if (raw.isEmpty || raw == '-') return '-';
@@ -362,6 +487,51 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
       return raw;
     }
 
+    /// 쉼표로 구분된 문자열을 파싱하는 헬퍼 함수
+    /// "/" 문자가 포함된 직군명도 정확히 파싱 (예: "앱개발,프론트엔드/백엔드,IT기획/PM")
+    List<String> _parseCommaSeparatedString(String input) {
+      if (input.isEmpty) return [];
+      
+      final List<String> result = [];
+      final List<int> commaIndices = [];
+      
+      // 모든 쉼표의 위치를 찾기
+      for (int i = 0; i < input.length; i++) {
+        if (input[i] == ',') {
+          commaIndices.add(i);
+        }
+      }
+      
+      if (commaIndices.isEmpty) {
+        // 쉼표가 없으면 전체를 하나의 항목으로
+        final trimmed = input.trim();
+        if (trimmed.isNotEmpty) {
+          result.add(trimmed);
+        }
+        return result;
+      }
+      
+      // 첫 번째 항목 (시작부터 첫 번째 쉼표까지)
+      int start = 0;
+      for (final commaIndex in commaIndices) {
+        final item = input.substring(start, commaIndex).trim();
+        if (item.isNotEmpty) {
+          result.add(item);
+        }
+        start = commaIndex + 1;
+      }
+      
+      // 마지막 항목 (마지막 쉼표 이후)
+      if (start < input.length) {
+        final item = input.substring(start).trim();
+        if (item.isNotEmpty) {
+          result.add(item);
+        }
+      }
+      
+      return result;
+    }
+
     String _jobFromTarget(Map<String, dynamic> data) {
       // /allcorp API는 corpJobs 키로 직종을 반환
       final rawJobs = data['corpJobs'] ?? data['jobs'];
@@ -371,31 +541,37 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
       List<String> jobList = [];
       
       // JSON 문자열인 경우 파싱
+      // "/" 문자가 포함된 직군명도 정확히 파싱되도록 개선
       if (rawJobs is String) {
-        try {
-          final decoded = jsonDecode(rawJobs);
-          if (decoded is List) {
-            jobList = decoded.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
-          } else if (decoded.toString().trim().isNotEmpty) {
-            jobList = [decoded.toString()];
-          }
-        } catch (_) {
-          // JSON 파싱 실패 시 쉼표로 구분된 문자열로 처리
-          if (rawJobs.trim().isNotEmpty) {
-            jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        final trimmedRaw = rawJobs.trim();
+        if (trimmedRaw.isEmpty) {
+          jobList = [];
+        } else {
+          try {
+            // JSON 배열인지 확인 (예: ["앱개발","프론트엔드/백엔드","IT기획/PM"])
+            final decoded = jsonDecode(trimmedRaw);
+            if (decoded is List) {
+              jobList = decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+            } else {
+              // JSON 객체이거나 다른 형식인 경우, 쉼표로 구분된 문자열로 처리
+              jobList = _parseCommaSeparatedString(trimmedRaw);
+            }
+          } catch (_) {
+            // JSON 파싱 실패 시 쉼표로 구분된 문자열로 처리
+            jobList = _parseCommaSeparatedString(trimmedRaw);
           }
         }
       } else if (rawJobs is List) {
         // 이미 List인 경우
-        jobList = rawJobs.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+        jobList = rawJobs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
       } else if (rawJobs.toString().trim().isNotEmpty) {
-        jobList = [rawJobs.toString()];
+        jobList = _parseCommaSeparatedString(rawJobs.toString().trim());
       }
       
       // 빈 리스트인 경우
       if (jobList.isEmpty) return '-';
       
-      // 텍스트와 쉼표만으로 구성된 문자열 반환
+      // 원본 데이터 그대로 반환 (모든 직군 표시)
       return jobList.join(', ');
     }
 
@@ -448,6 +624,28 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     final salaryText = _salaryText(_asText(company["salary"] ?? company["corpSalary"] ?? company["workPay"]));
     final contractText = worktypeText.isNotEmpty ? worktypeText : "-";
 
+    // 복지 데이터 확인 (work_holidays, work_benefits 각각 null이 아니면 1건씩)
+    int welfareCount = 0;
+
+    // work_holidays 확인
+    final holidays = company["workHolidays"] ?? company["work_holidays"];
+    if (holidays != null && holidays.toString().trim().isNotEmpty &&
+        holidays.toString().toLowerCase() != 'null' && holidays.toString() != '[]') {
+      welfareCount++;
+      debugPrint('🎁 [슬롯형 광고 $corpId] work_holidays 있음: $holidays');
+    }
+
+    // work_benefits 확인
+    final benefits = company["workBenefits"] ?? company["work_benefits"];
+    if (benefits != null && benefits.toString().trim().isNotEmpty &&
+        benefits.toString().toLowerCase() != 'null' && benefits.toString() != '[]') {
+      welfareCount++;
+      debugPrint('🎁 [슬롯형 광고 $corpId] work_benefits 있음: $benefits');
+    }
+
+    final welfareText = welfareCount >= 2 ? '#다양한 복지' : '';
+    debugPrint('🎁 [슬롯형 광고 $corpId] 복지 총 $welfareCount건, 표시: "$welfareText"');
+
     return GestureDetector(
       onTap: () async {
         final prefs = await SharedPreferences.getInstance();
@@ -479,7 +677,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
             Padding(
               padding: const EdgeInsets.only(left: 12, bottom: 0),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: const Text(
                   '프리미엄 채용 (광고ⓘ)',
                   style: TextStyle(
@@ -492,53 +690,206 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
             ),
             // 메인 카드
             Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  const double imageHeight = 220; // 이미지 높이
-                  const double panelMaxHeight = 200; // 패널 최대 높이
-                  // 이미지 + 패널 높이 합산하여 Stack의 유한 높이 보장
-                  final double totalHeight = imageHeight + panelMaxHeight;
-                  return Stack(
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  height: 320,
+                  child: Stack(
                     children: [
-                      // 이미지 영역
-                      SizedBox(
-                        width: double.infinity,
-                        height: totalHeight, // 이미지 + 패널 영역 높이
-                        child: images.isNotEmpty
-                            ? WatermarkedNetworkImage(
-                                imageUrl: images[0],
-                                fit: BoxFit.cover,
-                                errorWidget: Container(
-                                  color: Colors.grey[800],
-                                  alignment: Alignment.center,
-                                  child: Image.asset(
-                                    'assets/icon_img/match/no_img_corp.png',
-                                    fit: BoxFit.contain,
+                      // 블러 처리된 배경 이미지 (sub1 또는 sub2 랜덤 선택 - 페이지 진입 시 1회만)
+                      Positioned.fill(
+                        child: images.length > bgIndex
+                            ? ImageFiltered(
+                                imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), // 블러 강도 약하게
+                                child: Transform.scale(
+                                  scale: 1.2, // 확대
+                                  child: Image.network(
+                                    images[bgIndex], // 캐시된 인덱스 사용
+                                    fit: BoxFit.cover,
+                                    loadingBuilder: (context, child, loadingProgress) {
+                                      if (loadingProgress == null) {
+                                        return child;
+                                      }
+                                      return ShimmerSkeleton(
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                      );
+                                    },
                                     errorBuilder: (context, error, stackTrace) {
-                                      return Icon(Icons.image_not_supported,
-                                          color: Colors.grey[400]);
+                                      debugPrint('❌ [슬롯형 광고] 배경 이미지 로드 실패: ${images[bgIndex]}, 에러: $error');
+                                      return Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Colors.blue.shade200,
+                                              Colors.white,
+                                            ],
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Image.asset(
+                                            'assets/icon_img/match/no_img_corp.png',
+                                            width: 200,
+                                            height: 200,
+                                          ),
+                                        ),
+                                      );
                                     },
                                   ),
                                 ),
                               )
-                            : Container(
-                                color: Colors.grey[800],
-                                alignment: Alignment.center,
-                                child: Image.asset(
-                                  'assets/icon_img/match/no_img_corp.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Icon(Icons.image_not_supported,
-                                        color: Colors.grey[400]);
-                                  },
-                                ),
+                            : images.isNotEmpty
+                                ? ImageFiltered(
+                                    imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), // 블러 강도 약하게
+                                    child: Transform.scale(
+                                      scale: 1.2, // 확대
+                                      child: Image.network(
+                                        images[0], // 2번째 이미지가 없으면 1번째 사용
+                                        fit: BoxFit.cover,
+                                        loadingBuilder: (context, child, loadingProgress) {
+                                          if (loadingProgress == null) {
+                                            return child;
+                                          }
+                                          return ShimmerSkeleton(
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                          );
+                                        },
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return Container(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                                colors: [
+                                                  Colors.blue.shade200,
+                                                  Colors.white,
+                                                ],
+                                              ),
+                                            ),
+                                            child: Center(
+                                              child: Image.asset(
+                                                'assets/icon_img/match/no_img_corp.png',
+                                                width: 200,
+                                                height: 200,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  )
+                                : Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.blue.shade200,
+                                          Colors.white,
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Image.asset(
+                                        'assets/icon_img/match/no_img_corp.png',
+                                        width: 200,
+                                        height: 200,
+                                      ),
+                                    ),
+                                  ),
+                      ),
+                      // 딤드 오버레이 (30%)
+                      Positioned.fill(
+                        child: Container(
+                          color: Colors.black.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      // 좌측 이미지 (160x250)
+                      Positioned(
+                        left: 24,
+                        top: 40,
+                        child: Container(
+                          width: 160,
+                          height: 250,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.3),
+                                blurRadius: 8,
+                                offset: Offset(0, 4),
                               ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: images.isNotEmpty
+                                ? Image.network(
+                                    images[0],
+                                    fit: BoxFit.cover,
+                                    loadingBuilder: (context, child, loadingProgress) {
+                                      if (loadingProgress == null) {
+                                        debugPrint('✅ [슬롯형 광고] 메인 이미지 로드 성공: ${images[0]}');
+                                        return child;
+                                      }
+                                      debugPrint('⏳ [슬롯형 광고] 메인 이미지 로딩 중: ${images[0]}');
+                                      return ShimmerSkeleton(
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                        borderRadius: BorderRadius.circular(8),
+                                      );
+                                    },
+                                    errorBuilder: (context, error, stackTrace) {
+                                      debugPrint('❌ [슬롯형 광고] 메인 이미지 로드 실패: ${images[0]}, 에러: $error');
+                                      return Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Colors.blue.shade200,
+                                              Colors.white,
+                                            ],
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Image.asset(
+                                            'assets/icon_img/match/no_img_corp.png',
+                                            width: 80,
+                                            height: 80,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.blue.shade200,
+                                          Colors.white,
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Image.asset(
+                                        'assets/icon_img/match/no_img_corp.png',
+                                        width: 80,
+                                        height: 80,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
                       ),
                       // 우측 상단 슬롯 타입 레이블
                       if (slotLabel.isNotEmpty)
@@ -549,201 +900,122 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
                               color: slotColor,
-                              borderRadius: BorderRadius.zero, // 라운드 없음
+                              borderRadius: BorderRadius.zero,
                             ),
                             child: Text(
                               slotLabel,
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                               ),
                             ),
                           ),
                         ),
-                      // 유리 패널
+                      // 우측 정보 영역
                       Positioned(
-                        left: 0,
-                        right: 0,
-                        top: imageHeight, // 이미지 하단부터 시작
-                        child: SizedBox(
-                          height: panelMaxHeight,
-                          width: double.infinity,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Stack(
+                        left: 210,
+                        right: 24,
+                        top: 40,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 회사명
+                            Text(
+                              nameText,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                            const SizedBox(height: 2),
+                            // 규모와 복지
+                            Row(
                               children: [
-                                // Google 느낌의 그라데이션 배경
-                                Positioned.fill(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          Color(0xFF4285F4).withOpacity(0.5), // Google Blue
-                                          Color(0xFFEA4335).withOpacity(0.4), // Google Red
-                                          Color(0xFFFBBC04).withOpacity(0.5), // Google Yellow
-                                          Color(0xFF34A853).withOpacity(0.4), // Google Green
-                                        ],
-                                        stops: const [0.0, 0.33, 0.66, 1.0],
-                                      ),
-                                    ),
+                                Text(
+                                  scaleText,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.white,
                                   ),
                                 ),
-                                // 블러 레이어
-                                Positioned.fill(
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                                    child: Container(
-                                      color: Colors.white.withOpacity(0.1),
+                                if (welfareText.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    welfareText,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white,
                                     ),
                                   ),
-                                ),
-                                // 글래스 패널
-                                Positioned.fill(
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.35),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Row(
-                children: [
-                                              Expanded(
-                                                child: Text(
-                                                  nameText,
-                                                  style: const TextStyle(
-                                                    fontSize: 20,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Colors.white,
-                                                  ),
-                                                  textAlign: TextAlign.left,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                scaleText,
-                                                style: const TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: Colors.white,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            addrText,
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.white,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 10),
-                                          const Text(
-                                            '#채용 정보',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                                              const Text(
-                                                '[직군] ',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                      Expanded(
-                                                child: Text(
-                                                  jobText,
-                                                  style: const TextStyle(
-                                                    fontSize: 14,
-                                                    color: Colors.white,
-                                                  ),
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                              const Text(
-                                                '[급여] ',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                    Expanded(
-                                                child: Text(
-                                                  salaryText,
-                                                  style: const TextStyle(
-                                                    fontSize: 14,
-                                                    color: Colors.white,
-                                                  ),
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              const Text(
-                                                '[형태] ',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Text(
-                                                  contractText,
-                                                  style: const TextStyle(
-                                                    fontSize: 14,
-                                                    color: Colors.white,
-                                                  ),
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                ],
                               ],
                             ),
-                          ),
+                            // 위치 정보
+                            if (locationText.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                locationText,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 70),
+                            // 채용 정보 헤더
+                            const Text(
+                              '#채용 정보',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            // 직군
+                            Text(
+                              '[직군] $jobText',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                            // 급여
+                            Text(
+                              '[급여] $salaryText',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                            // 형태
+                            Text(
+                              '[형태] $contractText',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
             ),
-          ),
         ],
         ),
       ),
@@ -765,22 +1037,14 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
       );
     }
     
-    // 광고가 없으면 플레이스홀더 표시 (디버깅용)
+    // 광고가 없으면 미노출
     if (ads.isEmpty) {
-      debugPrint('⚠️ 슬롯형 광고가 없어서 플레이스홀더를 표시합니다.');
-      return Container(
-        height: 480,
-        alignment: Alignment.center,
-        child: _buildPlaceholderCard({
-          'slotName': '슬롯형 광고',
-          'slotDesc': '현재 등록된 슬롯형 광고가 없습니다.\nSEARCH_A, SEARCH_B, SEARCH_C 타입의 광고를 등록해주세요.',
-        }),
-      );
+      return const SizedBox.shrink();
     }
 
     // ★ PageView로 변경 + 자동 슬라이드
     return SizedBox(
-      height: 480, // 카드 높이 + 인디케이터
+      height: 400, // 카드 높이 + 인디케이터
       child: Stack(
         children: [
           PageView.builder(

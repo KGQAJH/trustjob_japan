@@ -6,8 +6,6 @@ import 'package:trustjob/components/popup/popup_select_city_1.dart';
 import 'package:trustjob/components/popup/popup_work_type_1.dart';
 import 'package:trustjob/components/popup/popup_work_input_1.dart';
 import 'package:trustjob/components/popup/popup_work_input_3.dart';
-import 'package:trustjob/components/popup/popup_select_job_1(%EB%AF%B8%EC%82%AC%EC%9A%A9).txt';
-import 'package:trustjob/components/popup/popup_state_onlysort.dart';
 import 'package:trustjob/components/popup/popup_state_basic.dart';
 import 'package:trustjob/components/popup/popup_user_career.dart';
 import 'package:trustjob/components/popup/popup_corp_info.dart';

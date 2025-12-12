@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/components/ads_company.dart';
 import '../components/big_ads2.dart';
@@ -14,10 +15,103 @@ import '../components/bottom_nv.dart';
 import '../components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import '../maching_card/user/match_card_corp.dart';
-import '../components/popup/popup_sort.dart';
-import '../components/popup/popup_single_filter.dart';
+import '../components/popup/search_filter_job.dart';
+import '../components/popup/search_filter_local.dart';
+import '../components/popup/popup_single_filter.dart'; // 전체 필터용
+import '../components/popup/popup_select_job.dart'; // 직종 데이터용
 import 'dart:async';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+
+// 스켈레톤 UI 위젯 (흰색 그라데이션 애니메이션)
+class ShimmerSkeleton extends StatefulWidget {
+  final double width;
+  final double height;
+  final BorderRadius? borderRadius;
+
+  const ShimmerSkeleton({
+    Key? key,
+    required this.width,
+    required this.height,
+    this.borderRadius,
+  }) : super(key: key);
+
+  @override
+  State<ShimmerSkeleton> createState() => _ShimmerSkeletonState();
+}
+
+class _ShimmerSkeletonState extends State<ShimmerSkeleton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
+          ),
+          child: ClipRRect(
+            borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
+            child: Stack(
+              children: [
+                // 배경 (회색)
+                Container(
+                  width: widget.width,
+                  height: widget.height,
+                  color: Colors.grey[300],
+                ),
+                // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
+                Positioned.fill(
+                  child: Transform.translate(
+                    offset: Offset(
+                      (widget.width * 2) * _controller.value - widget.width,
+                      0,
+                    ),
+                    child: Container(
+                      width: widget.width * 0.6,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withOpacity(0.6),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class CategoryUserPage extends StatefulWidget {
   final Function(String)? onSearchChanged;
@@ -704,10 +798,17 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         final result = await showDialog<Map<String, dynamic>>(
           context: context,
           barrierDismissible: false,
-          builder: (_) => PopupSingleFilter(
-            filterType: label,
-            initialValues: _selectedFilters,
-          ),
+          builder: (_) {
+            switch (label) {
+              case '업종':
+              case '직종':
+                return SearchFilterJob(initialValues: _selectedFilters);
+              case '지역':
+                return SearchFilterLocal(initialValues: _selectedFilters);
+              default:
+                return Container(); // 지원하지 않는 필터
+            }
+          },
         );
 
         // 2) 사용자가 '닫기'만 눌렀거나, 이미 페이지가 dispose 된 경우
@@ -716,12 +817,67 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         // 3) 영문 키 → 한글 라벨 매핑 후 필터 저장
         setState(() {
           result.forEach((key, value) {
+            // 빈 리스트인 경우 필터 해제
+            if (value is List && value.isEmpty) {
+              switch (key) {
+                case 'job':
+                case 'job_filter':
+                  _selectedFilters.remove('업종');
+                  _selectedFilters.remove('job');
+                  _selectedFilters.remove('job_filter');
+                  break;
+                case 'city':
+                  _selectedFilters.remove('지역');
+                  _selectedFilters.remove('city');
+                  break;
+                case 'career':
+                  _selectedFilters.remove('경력');
+                  _selectedFilters.remove('career');
+                  break;
+                case 'salary':
+                  _selectedFilters.remove('급여');
+                  _selectedFilters.remove('salary');
+                  break;
+                case 'workType':
+                  _selectedFilters.remove('근무형태');
+                  _selectedFilters.remove('workType');
+                  break;
+                case 'benefits':
+                  _selectedFilters.remove('복지');
+                  _selectedFilters.remove('benefits');
+                  break;
+                case 'employee':
+                  _selectedFilters.remove('규모');
+                  _selectedFilters.remove('employee');
+                  break;
+              }
+              return; // 다음 항목으로
+            }
+            
             switch (key) {
               case 'job':
+              case 'job_filter':
                 _selectedFilters['업종'] = value;
                 _selectedFilters['job'] = value;
+                // job_filter가 있으면 그것을 우선 사용 (하위 항목만)
+                if (value is Map && value.containsKey('job_filter')) {
+                  _selectedFilters['job_filter'] = value['job_filter'];
+                } else if (value is Map && value.containsKey('job')) {
+                  // job 값에서 하위 항목만 추출
+                  final jobData = PopupSelectJob.categorizedItems;
+                  final allSubItems = <String>[];
+                  jobData.forEach((category, items) {
+                    allSubItems.addAll(items);
+                  });
+                  final jobList = value['job'] is List ? List<String>.from(value['job']) : [value['job'].toString()];
+                  final subItemsOnly = jobList.where((v) => allSubItems.contains(v)).toList();
+                  if (subItemsOnly.isNotEmpty) {
+                    _selectedFilters['job_filter'] = subItemsOnly;
+                  }
+                }
                 break;
               case 'city':
+                // 지역 필터는 구 단위로 저장 (하위 항목)
                 _selectedFilters['지역'] = value;
                 _selectedFilters['city'] = value;
                 break;
@@ -798,6 +954,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
 
       // 1) 단일·다중 값 모두 처리할 수 있게 변환
       _selectedFilters.forEach((key, rawVal) {
+        // job_filter가 있으면 job 대신 job_filter 사용
+        if (key == 'job' && _selectedFilters.containsKey('job_filter')) {
+          return; // job_filter가 있으면 job은 건너뛰기
+        }
+        
         // → List<String> 으로 통일
         final List<String> values = rawVal is List
             ? List<String>.from(rawVal.map((e) => e.toString()))
@@ -856,23 +1017,64 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             {
               // 과거 한글 키도 허용
               final String addr = (user['address'] ?? '').toString();
-              if (addr.length < 2) {
+              if (addr.isEmpty) {
                 matches = false;
                 break;
               }
 
-              final String city2 = addr.substring(0, 2); // 서울·경기…
-              if (!values.contains(city2)) matches = false;
+              // 선택된 지역(구 단위)이 주소에 포함되어 있는지 확인
+              bool matched = false;
+              for (final v in values) {
+                // 값이 구 단위인지 확인 (예: "송파구", "강남구")
+                if (v.contains('구') || v.contains('군') || v.contains('시')) {
+                  if (addr.contains(v)) {
+                    matched = true;
+                    break;
+                  }
+                } else {
+                  // 시/도 단위인 경우 앞 2글자로 확인
+                  if (addr.length >= 2 && addr.substring(0, 2) == v.substring(0, 2)) {
+                    matched = true;
+                    break;
+                  }
+                }
+              }
+              
+              if (!matched) matches = false;
               break;
             }
           /* ----------  업종  ---------- */
-          case 'job':
-          case '업종':
+          case 'job_filter':
+            // job_filter는 이미 하위 항목만 포함
             final List<String> corpJobs = (user['jobs'] is String)
                 ? List<String>.from(jsonDecode(user['jobs']))
                 : List<String>.from(user['jobs'] ?? []);
 
+            // 하위 항목이 하나라도 매칭되면 통과 (3개 선택 시 각각 매칭되는 회사 모두 노출)
             if (values.isNotEmpty && !values.any(corpJobs.contains)) {
+              matches = false;
+            }
+            break;
+          case 'job':
+          case '업종':
+            // job 키는 job_filter가 없을 때만 사용 (하위 항목만 필터링)
+            final List<String> corpJobs = (user['jobs'] is String)
+                ? List<String>.from(jsonDecode(user['jobs']))
+                : List<String>.from(user['jobs'] ?? []);
+
+            // 필터링은 하위 항목만 사용 (상위 항목 제외)
+            // PopupSelectJob의 categorizedItems에서 하위 항목만 추출
+            final jobData = PopupSelectJob.categorizedItems;
+            final allSubItems = <String>[];
+            jobData.forEach((category, items) {
+              allSubItems.addAll(items);
+            });
+            
+            // 선택된 값 중 하위 항목만 필터링
+            final filterValues = values.where((v) => allSubItems.contains(v)).toList();
+            
+            // 하위 항목이 하나라도 매칭되면 통과 (3개 선택 시 각각 매칭되는 회사 모두 노출)
+            if (filterValues.isNotEmpty && !filterValues.any(corpJobs.contains)) {
               matches = false;
             }
             break;
@@ -1190,46 +1392,258 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     }).toList();
   }
 
+  // yyyy-MM-dd → 나이(숫자)
+  int _calcAge(String? birth) {
+    if (birth == null || birth.isEmpty) return -1;
+    final y = int.tryParse(birth.split('-').first) ?? 0;
+    return DateTime.now().year - y;
+  }
+
   Widget _builduserCard(Map<String, dynamic> user, int index) {
+    // 이름 처리: 첫 글자만 노출, 나머지는 **
+    String _formatName(String? name) {
+      if (name == null || name.isEmpty) return '이름 없음';
+      if (name.length == 1) return '$name＊';
+      return '${name[0]}${'＊' * (name.length - 1)}';
+    }
+
+    // 나이 계산
+    final age = _calcAge(user['birthdate']);
+    final nameText = _formatName(user['name'] ?? user['userName']);
+    final nameWithAge = age > 0 ? '$nameText($age)' : nameText;
+
+    // 위치 처리: 앞 2글자만 노출 (예: 서울 송파구 → 서울)
+    String _formatLocation(String? location) {
+      if (location == null || location.isEmpty) return '';
+      final trimmed = location.trim();
+      if (trimmed.length >= 2) {
+        return trimmed.substring(0, 2);
+      }
+      return trimmed;
+    }
+
+    final locationRaw = user['address'] ?? user['region'] ?? '';
+    final locationText = _formatLocation(locationRaw);
+
+    // 성별 처리: 남자면 남자만, 여자면 여자만
     int genderValue = user["gender"] ?? 2;
     String genderText = switch (genderValue) {
       0 => "남자",
       1 => "여자",
-      _ => "상관없음",
+      _ => "",
     };
 
-    final int careerValue = user["careerNoPref"] ?? 2;
-    String careerText = switch (careerValue) {
-      0 => "신입",
-      1 => "경력",
-      _ => "상관없음",
-    };
-
-    final int nationalCode = user["nationality"] ?? 4;
+    // 국적 처리: 0이면 대한민국, 1이면 외국인
+    final int nationalCode = user["nationality"] ?? -1;
     String nationalText = switch (nationalCode) {
-      0 => "한국인",
-      1 => "중국인",
-      2 => "일본인",
-      3 => "미국인",
-      4 => "이외 국가",
-      _ => "미설정",
+      0 => "대한민국",
+      1 => "외국인",
+      _ => "",
     };
 
+    // 직종 처리: 상위 항목 제거, 하위 항목만 표시
+    String _jobFromTarget(Map<String, dynamic> data) {
+      final rawJobs = data['jobs'];
+      if (rawJobs == null) return '-';
+      
+      List<String> jobList = [];
+      if (rawJobs is String) {
+        try {
+          final decoded = jsonDecode(rawJobs);
+          if (decoded is List) {
+            jobList = decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+          } else {
+            jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          }
+        } catch (_) {
+          jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        }
+      } else if (rawJobs is List) {
+        jobList = rawJobs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      }
+      
+      if (jobList.isEmpty) return '-';
+      
+      // 상위 항목 제거 (PopupSelectJob.categorizedItems의 키 목록)
+      final parentCategories = [
+        '서비스직', '사무직', '생산/기술직', 'IT/개발', '디자인', '영업/판매',
+        '건설/건축', '의료/보건', '교육', '미디어', '전문직', '기타'
+      ];
+      
+      final filteredJobs = jobList.where((job) => !parentCategories.contains(job)).toList();
+      
+      if (filteredJobs.isEmpty) return '-';
+      return filteredJobs.join(', ');
+    }
+
+    final jobText = _jobFromTarget(user);
+
+    // 급여 처리
+    String _salaryText(String raw) {
+      if (raw.isEmpty || raw == '-') return '-';
+      final trimmed = raw.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is List) {
+            final filtered = decoded.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+            if (filtered.isEmpty) return '-';
+            final joined = filtered.join(', ');
+            if (joined.contains('협의')) return '회사 내규에 따라 협의';
+            return joined;
+          }
+        } catch (_) {}
+      }
+      if (trimmed.contains(',')) {
+        final parts = trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        if (parts.isEmpty) return '-';
+        final joined = parts.join(', ');
+        if (joined.contains('협의')) return '회사 내규에 따라 협의';
+        return joined;
+      }
+      if (trimmed.isEmpty) return '-';
+      if (trimmed.contains('협의')) return '회사 내규에 따라 협의';
+      return trimmed;
+    }
+
+    String _asText(dynamic v) {
+      if (v == null) return '-';
+      if (v is List) {
+        final filtered = v.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+        if (filtered.isEmpty) return '-';
+        return filtered.join(', ');
+      }
+      return v.toString();
+    }
+
+    final salaryText = _salaryText(_asText(user['pay'] ?? user['salary']));
+
+    // 근무형태 처리
     final List<dynamic> worktypeList = user["work_types"] ?? [];
     final String worktypeText =
         worktypeList.map((e) => e.toString()).join(", ");
 
-    String rawWorkPeriod = user["period"] ?? '';
-    List<String> workperiodList = [];
-    if (rawWorkPeriod.isNotEmpty) {
-      try {
-        final List<dynamic> decoded = jsonDecode(rawWorkPeriod);
-        workperiodList = decoded.map((e) => e.toString()).toList();
-      } catch (e) {
-        workperiodList = [rawWorkPeriod];
+    // 경력 처리: task(company) duration 형식, duration은 년차로 계산
+    String _careerText(dynamic careerRaw) {
+      if (careerRaw == null) return '-';
+      
+      // job_experience 필드 확인
+      final jobExperience = user['job_experience'];
+      if (jobExperience == null) return '-';
+      
+      List<Map<String, dynamic>> careerList = [];
+      
+      if (jobExperience is List) {
+        careerList = jobExperience.map((e) {
+          if (e is Map) return Map<String, dynamic>.from(e);
+          return <String, dynamic>{};
+        }).where((e) => e.isNotEmpty).toList();
+      } else if (jobExperience is String && jobExperience.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(jobExperience);
+          if (decoded is List) {
+            careerList = decoded.map((e) {
+              if (e is Map) return Map<String, dynamic>.from(e);
+              return <String, dynamic>{};
+            }).where((e) => e.isNotEmpty).toList();
+          }
+        } catch (_) {}
       }
+      
+      if (careerList.isEmpty) return '-';
+      
+      // 각 경력 항목을 "task(company) duration" 형식으로 변환
+      final List<String> formattedCareers = [];
+      
+      for (final career in careerList) {
+        final task = career['task']?.toString() ?? '';
+        final company = career['company']?.toString() ?? '';
+        final duration = career['duration']?.toString() ?? '';
+        
+        if (task.isEmpty && company.isEmpty) continue;
+        
+        // duration에서 년차 계산
+        String durationText = '';
+        if (duration.isNotEmpty && duration != '-') {
+          try {
+            // "2019-03-02 ~ 재직중" 또는 "2019-03-02 ~ 2023-05-15" 형식 파싱
+            final parts = duration.split('~');
+            if (parts.length == 2) {
+              final startStr = parts[0].trim();
+              final endStr = parts[1].trim();
+              
+              DateTime? startDate;
+              DateTime? endDate;
+              
+              // 시작일 파싱
+              try {
+                startDate = DateTime.parse(startStr);
+              } catch (_) {
+                // "2019. 03. 02" 형식도 처리
+                try {
+                  final formatted = startStr.replaceAll('. ', '-').replaceAll('.', '');
+                  startDate = DateTime.parse(formatted);
+                } catch (_) {}
+              }
+              
+              // 종료일 파싱 (재직중이면 현재 날짜)
+              if (endStr.contains('재직') || endStr.contains('재직중') || endStr.contains('재직 중')) {
+                endDate = DateTime.now();
+              } else {
+                try {
+                  endDate = DateTime.parse(endStr);
+                } catch (_) {
+                  try {
+                    final formatted = endStr.replaceAll('. ', '-').replaceAll('.', '');
+                    endDate = DateTime.parse(formatted);
+                  } catch (_) {}
+                }
+              }
+              
+              if (startDate != null && endDate != null) {
+                // 년차 계산: 종료일 - 시작일
+                final difference = endDate.difference(startDate);
+                final totalDays = difference.inDays;
+                
+                // 년으로 계산 (365일 기준, 반올림)
+                final totalYears = (totalDays / 365.0).round();
+                
+                if (totalYears < 0) {
+                  durationText = '0년';
+                } else {
+                  durationText = '$totalYears년';
+                }
+              }
+            }
+          } catch (_) {
+            durationText = duration;
+          }
+        }
+        
+        // "task(company) duration" 형식으로 조합
+        String careerText = '';
+        if (task.isNotEmpty && company.isNotEmpty) {
+          careerText = '$task($company)';
+        } else if (task.isNotEmpty) {
+          careerText = task;
+        } else if (company.isNotEmpty) {
+          careerText = company;
+        }
+        
+        if (durationText.isNotEmpty) {
+          careerText = '$careerText $durationText';
+        }
+        
+        if (careerText.isNotEmpty) {
+          formattedCareers.add(careerText);
+        }
+      }
+      
+      if (formattedCareers.isEmpty) return '-';
+      return formattedCareers.join(', ');
     }
-    final String workperiodText = workperiodList.join(", ");
+
+    final careerText = _careerText(user['career'] ?? user['job_experience']);
     final List<String> images =
         (user['images'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
             [];
@@ -1314,6 +1728,10 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                         ? WatermarkedNetworkImage(
                             imageUrl: images[0],
                             fit: BoxFit.cover,
+                            placeholder: ShimmerSkeleton(
+                              width: double.infinity,
+                              height: double.infinity,
+                            ),
                             errorWidget: Center(
                               child: Icon(Icons.image_not_supported,
                                   color: Colors.grey[600]),
@@ -1341,6 +1759,10 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                             ? WatermarkedNetworkImage(
                                 imageUrl: images[1],
                                 fit: BoxFit.cover,
+                                placeholder: ShimmerSkeleton(
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                ),
                                 errorWidget: Center(
                                   child: Icon(Icons.image_not_supported,
                                       size: 24, color: Colors.grey[600]),
@@ -1362,6 +1784,10 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                             ? WatermarkedNetworkImage(
                                 imageUrl: images[2],
                                 fit: BoxFit.cover,
+                                placeholder: ShimmerSkeleton(
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                ),
                                 errorWidget: Center(
                                   child: Icon(Icons.image_not_supported,
                                       size: 24, color: Colors.grey[600]),
@@ -1383,8 +1809,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 이름(나이)
                   Text(
-                    user["name"] ?? "회사명 없음",
+                    nameWithAge,
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -1392,76 +1819,88 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 6),
+                  // 위치, 성별, 국적
                   Row(
                     children: [
-                      Icon(Icons.score_outlined, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text(user["ageRange"] ?? "나이 없음",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.location_on, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          "${user["region"] ?? "지역 없음"} • ${formatJobs(user['jobs'])}",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.black),
+                      if (locationText.isNotEmpty) ...[
+                        Text(
+                          '#$locationText',
+                          style: TextStyle(color: Colors.black, fontSize: 14),
                         ),
-                      ),
+                        SizedBox(width: 6),
+                      ],
+                      if (genderText.isNotEmpty) ...[
+                        Text(
+                          '#$genderText',
+                          style: TextStyle(color: Colors.black, fontSize: 14),
+                        ),
+                        SizedBox(width: 6),
+                      ],
+                      if (nationalText.isNotEmpty) ...[
+                        Text(
+                          '#$nationalText',
+                          style: TextStyle(color: Colors.black, fontSize: 14),
+                        ),
+                      ],
                     ],
                   ),
                   SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.person, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text("성별: $genderText",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.work, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          "경력: $careerText • 국적: $nationalText",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.black),
-                        ),
-                      ),
-                    ],
+                  // 채용 조건 헤더
+                  Text(
+                    '#채용 조건',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
                   ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.not_started_outlined,
-                          color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          "근무형태: $worktypeText",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.black),
-                        ),
-                      ),
-                    ],
+                  SizedBox(height: 4),
+                  // 직종
+                  Text(
+                    '[직종] $jobText',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.date_range_outlined,
-                          color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          "근무기간: $workperiodText",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.black),
-                        ),
-                      ),
-                    ],
+                  SizedBox(height: 4),
+                  // 급여
+                  Text(
+                    '[급여] $salaryText',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 4),
+                  // 형태
+                  Text(
+                    '[형태] ${worktypeText.isNotEmpty ? worktypeText : "-"}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 4),
+                  // 경력
+                  Text(
+                    '[경력] $careerText',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 8),
                   if ((user['badge'] ?? '').isNotEmpty) ...[

@@ -66,7 +66,6 @@ import 'comunity/chat_detail_page.dart';
 import 'comunity/chat_main_page.dart';
 import 'comunity/noti_page.dart';
 import 'comunity/communication_tab_page.dart';
-import 'components/popup/popup_sort.dart';
 import 'option/my_info_page.dart';
 import '99_none_used/hrm/hrm_page.dart';
 import 'option/option_page.dart';
@@ -563,7 +562,6 @@ class FigmaToCodeApp extends StatelessWidget {
         '/splash': (context) => SplashStoryPage(), // ← run_app.dart의 초기 애니메이션
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
         '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
-        '/popup_sort': (context) => PopupSort(),
 
         // ✅ 회원가입
         '/account_type': (context) => AccountType(),
