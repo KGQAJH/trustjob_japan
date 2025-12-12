@@ -56,7 +56,7 @@ router.get("/", async (req, res) => {
       const [education] = await pool.query(
         `SELECT level, state, school_name, duration
            FROM user_education WHERE user_id = ?`, [userId]);
-      user.education = education;
+      user.user_education = education; // 클라이언트에서 user_education 키를 사용하므로 변경
 
       /* 3️⃣ 경력 */
       const [career] = await pool.query(

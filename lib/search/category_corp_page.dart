@@ -409,7 +409,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         // 슬롯형 광고 (상단)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(left: 0, right: 0, top: 4, bottom: 8),
+            padding: const EdgeInsets.only(left: 0, right: 0, top: 0, bottom: 8),
             child: AdComponentSearch(corpId: _corpId ?? '', userId: _userId ?? ''),
           ),
         ),

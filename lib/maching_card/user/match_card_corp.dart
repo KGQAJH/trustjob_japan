@@ -326,9 +326,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   Future<void> _loadAllData() async {
     try {
       // ✅ 1단계: 서버에서 유저 데이터 먼저 가져오기 (필수)
-      if (_user.isEmpty || _score.isEmpty) {
-        await _fetchDetailFromServer();
-      }
+      // 광고 데이터에는 일부 필드가 누락될 수 있으므로 항상 서버에서 가져오기
+      await _fetchDetailFromServer();
 
       // ✅ 2단계: 데이터 로드 완료 후 병렬 작업 실행
       await Future.wait([
@@ -403,32 +402,109 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   }
 
   Future<void> _fetchDetailFromServer() async {
-    final url = Uri.parse(
-        "${AppConfig.apiBaseUrl}/matching_corp_user/company?corpId=${widget.corpId}");
+    // ✅ userId로 직접 유저 상세 정보 가져오기
+    final url = Uri.parse("${AppConfig.apiBaseUrl}/InquireUser/${widget.userId}");
     final res = await http.get(url);
     if (res.statusCode == 200) {
-      final list = jsonDecode(res.body) as List;
-      final found = list.firstWhere(
-          (e) => e['userId'].toString() == widget.userId,
-          orElse: () => null);
-      if (found != null) {
+      final jsonResult = jsonDecode(res.body);
+      if (jsonResult['success'] == true && jsonResult['data'] != null) {
+        final data = jsonResult['data'] as Map<String, dynamic>;
+        final users = data['users'] as Map<String, dynamic>? ?? {};
+        final userEducation = data['user_education'] as List? ?? [];
+        final userCareer = data['user_career'] as List? ?? [];
+        final jobPreferences = data['job_preferences'] as Map<String, dynamic>? ?? {};
+        final userKeywords = data['user_keywords'] as Map<String, dynamic>? ?? {};
+        final userFiles = data['user_files'] as List? ?? [];
+        
+        // 이미지 URL 추출 (user_files에서 image 타입만)
+        final imageFiles = userFiles.where((f) => f['file_type'] == 'image').toList();
+        final imageUrls = imageFiles.map((f) => f['compressed_s3_url'] ?? f['original_s3_url'] ?? '').where((url) => url.isNotEmpty).toList();
+        
         // (A) age 없으면 birthdate 로 계산
-        if (found['age'] == null && found['birthdate'] != null) {
-          found['age'] = _calcAge(found['birthdate']);
+        final birthdate = users['birthdate'] ?? _user['birthdate'];
+        if (birthdate != null) {
+          final age = _calcAge(birthdate);
+          if (age != null) {
+            users['age'] = age;
+          }
         }
+        
         if (mounted) {
           setState(() {
-            _user = found;
-            _score = found['matchScore'] ?? {};
-            isLiked = found['isLiked'] ?? false;
+            // ✅ 서버 데이터를 기존 데이터와 병합 (광고 데이터의 일부 정보 보존)
+            final mergedUser = Map<String, dynamic>.from(_user);
+            
+            // 기본 정보
+            mergedUser.addAll({
+              'userId': widget.userId,
+              'userName': users['name'] ?? mergedUser['userName'],
+              'birthdate': users['birthdate'] ?? mergedUser['birthdate'],
+              'gender': users['gender'] ?? mergedUser['gender'],
+              'nationality': users['nationality'] ?? mergedUser['nationality'],
+              'address': users['address'] ?? mergedUser['address'],
+              // 이미지 (user_image 또는 user_files에서)
+              'userImage1': users['user_image'] ?? (imageUrls.isNotEmpty ? imageUrls[0] : mergedUser['userImage1']),
+              'userImage2': imageUrls.length > 1 ? imageUrls[1] : mergedUser['userImage2'],
+              'userImage3': imageUrls.length > 2 ? imageUrls[2] : mergedUser['userImage3'],
+              'userImage4': imageUrls.length > 3 ? imageUrls[3] : mergedUser['userImage4'],
+              'userImage5': imageUrls.length > 4 ? imageUrls[4] : mergedUser['userImage5'],
+              // 학력 (첫 번째 학력 정보)
+              'userSchool': userEducation.isNotEmpty ? userEducation[0]['school_name'] : mergedUser['userSchool'],
+              'userSchoolLevel': userEducation.isNotEmpty ? userEducation[0]['level'] : mergedUser['userSchoolLevel'],
+              'userSchoolState': userEducation.isNotEmpty ? userEducation[0]['state'] : mergedUser['userSchoolState'],
+              // 희망 구직
+              'userJobs': jobPreferences['jobs'] ?? mergedUser['userJobs'],
+              'userWorkTypes': jobPreferences['work_types'] ?? mergedUser['userWorkTypes'],
+              'userPay': jobPreferences['pay'] ?? mergedUser['userPay'],
+              'userPeriod': jobPreferences['period'] ?? mergedUser['userPeriod'],
+              'userDate': jobPreferences['date'] ?? mergedUser['userDate'],
+              // 자기소개
+              'userIntro': userKeywords['self_intro'] ?? mergedUser['userIntro'],
+              'userIntro2': userKeywords['self_intro2'] ?? mergedUser['userIntro2'],
+              'userIntro3': userKeywords['self_intro3'] ?? mergedUser['userIntro3'],
+              // 기타
+              'userMbti': userKeywords['mbti'] ?? mergedUser['userMbti'],
+              'userExp': userKeywords['job_experience'] ?? mergedUser['userExp'],
+              'userAppeal': userKeywords['appeal_status'] ?? mergedUser['userAppeal'],
+              'smoke': userKeywords['smoke'] ?? mergedUser['smoke'],
+              'drunk': userKeywords['drunk'] ?? mergedUser['drunk'],
+              'religion': userKeywords['religion'] ?? mergedUser['religion'],
+              'specialty': userKeywords['specialty'] ?? mergedUser['specialty'],
+              'height': userKeywords['height'] ?? mergedUser['height'],
+              'body': userKeywords['body'] ?? mergedUser['body'],
+              'face': userKeywords['face'] ?? mergedUser['face'],
+              // 경력
+              'user_career': userCareer.isNotEmpty ? userCareer : mergedUser['user_career'],
+              'careerCount': data['careerCount'] ?? mergedUser['careerCount'] ?? 0,
+              // 배지 정보
+              'hasGrad': data['hasGrad'] ?? mergedUser['hasGrad'] ?? false,
+              'hasCert': data['hasCert'] ?? mergedUser['hasCert'] ?? false,
+              'hasPort': data['hasPort'] ?? mergedUser['hasPort'] ?? false,
+            });
+            
+            // age 계산
+            if (mergedUser['age'] == null && mergedUser['birthdate'] != null) {
+              final age = _calcAge(mergedUser['birthdate']);
+              if (age != null) {
+                mergedUser['age'] = age;
+              }
+            }
+            
+            _user = mergedUser;
+            // 매칭 점수는 기존 데이터 유지 (광고 데이터 또는 widget에서 전달된 값)
+            _score = widget.matchScore.isNotEmpty ? widget.matchScore : _score;
             badgeAssets = _determineBadges(_user);
             // ✅ _isLoading은 _loadAllData()에서 관리
             // ✅ 포트폴리오 정보 갱신
-            hasPortfolio = found['hasPort'] == true;
-            portfolioUrl = found['portfolioUrl'] ?? found['portfolio_url'];
+            hasPortfolio = data['hasPort'] == true || mergedUser['hasPort'] == true;
+            portfolioUrl = data['portfolioUrl'] ?? data['portfolio_url'] ?? mergedUser['portfolioUrl'] ?? mergedUser['portfolio_url'];
           });
         }
+      } else {
+        debugPrint('[FETCH-DETAIL] User detail API returned error');
       }
+    } else {
+      debugPrint('[FETCH-DETAIL] Server error: ${res.statusCode}');
     }
   }
 
@@ -1403,8 +1479,92 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     final appealList = _toStringList(_user['userAppeal']);
     final appealStr = appealList.isNotEmpty ? appealList.join(', ') : "-";
 
-    final jobList = _toStringList(_user['userJobs']);
-    final jobStr = jobList.isNotEmpty ? jobList.join(', ') : "-";
+    // 직종 처리: 상위 항목 제거, 하위 항목만 표시
+    String _jobFromTarget(Map<String, dynamic> data) {
+      final rawJobs = data['userJobs'] ?? data['jobs'];
+      debugPrint('[직종처리] rawJobs type: ${rawJobs.runtimeType}, value: $rawJobs');
+      
+      if (rawJobs == null) {
+        debugPrint('[직종처리] rawJobs is null, returning "-"');
+        return '-';
+      }
+      
+      List<String> jobList = [];
+      if (rawJobs is String) {
+        try {
+          final decoded = jsonDecode(rawJobs);
+          if (decoded is List) {
+            jobList = decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+          } else {
+            jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          }
+        } catch (_) {
+          jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        }
+      } else if (rawJobs is List) {
+        jobList = rawJobs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      }
+      
+      debugPrint('[직종처리] 파싱된 jobList: $jobList');
+      
+      if (jobList.isEmpty) {
+        debugPrint('[직종처리] jobList is empty, returning "-"');
+        return '-';
+      }
+      
+      // 상위 항목 목록 (PopupSelectJob.categorizedItems의 키 목록)
+      final parentCategories = [
+        '서비스직', '사무직', '생산/기술직', 'IT/개발', '디자인', '영업/판매',
+        '건설/건축', '의료/보건', '교육', '미디어', '전문직', '기타'
+      ];
+      
+      // 각 직종에서 상위 항목 제거 처리
+      final List<String> filteredJobs = [];
+      for (final job in jobList) {
+        debugPrint('[직종처리] 처리 중인 직종: "$job"');
+        
+        // 1. 정확히 상위 항목과 일치하는 경우 제거
+        if (parentCategories.contains(job)) {
+          debugPrint('[직종처리] 상위 항목으로 제거: "$job"');
+          continue;
+        }
+        
+        // 2. "상위항목 하위항목" 형식인 경우 하위 항목만 추출
+        // 예: "IT/개발 웹개발" -> "웹개발"
+        bool foundParent = false;
+        for (final parent in parentCategories) {
+          if (job.startsWith('$parent ')) {
+            final childJob = job.substring(parent.length + 1).trim();
+            if (childJob.isNotEmpty) {
+              debugPrint('[직종처리] "$job" -> "$childJob" (상위 항목 "$parent" 제거)');
+              filteredJobs.add(childJob);
+              foundParent = true;
+              break;
+            }
+          }
+        }
+        
+        // 3. 상위 항목이 포함되지 않은 경우 그대로 추가
+        if (!foundParent) {
+          debugPrint('[직종처리] 그대로 추가: "$job"');
+          filteredJobs.add(job);
+        }
+      }
+      
+      debugPrint('[직종처리] 최종 filteredJobs: $filteredJobs');
+      
+      if (filteredJobs.isEmpty) {
+        debugPrint('[직종처리] filteredJobs is empty, returning "-"');
+        return '-';
+      }
+      
+      final result = filteredJobs.join(', ');
+      debugPrint('[직종처리] 최종 결과: "$result"');
+      return result;
+    }
+    
+    final jobStr = _jobFromTarget(_user);
+    debugPrint('[직종처리] 최종 jobStr: "$jobStr"');
 
     final typeList = _toStringList(_user['userWorkTypes']);
     final typeStr = typeList.isNotEmpty ? typeList.join(', ') : "-";
@@ -1677,18 +1837,19 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                       }
                     });
                     
-                    if (validScores.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
+                    // 매칭 점수 차트용 변수 (validScores가 있을 때만 사용)
+                    final labels = validScores.isNotEmpty
+                        ? validScores.keys.map<String>((k) => _prettyKey(k)).toList()
+                        : <String>[];
+                    final values = validScores.isNotEmpty
+                        ? validScores.values.map<double>((v) => v.toDouble()).toList()
+                        : <double>[];
                     
-                    final labels = validScores.keys.map<String>((k) => _prettyKey(k)).toList();
-                    final values = validScores.values.map<double>((v) => v.toDouble()).toList();
-                    
-                    // 상위/하위 항목 계산
+                    // 상위/하위 항목 계산 (validScores가 있을 때만)
                     final Map<String, num> scores = Map<String, num>.from(
-                        widget.matchScore?['detail'] ?? {});
-                    final top3 = _topN(scores, 3);
-                    final bottom2 = _bottomN(scores, 2);
+                        widget.matchScore['detail'] ?? {});
+                    final top3 = validScores.isNotEmpty ? _topN(scores, 3) : <MapEntry<String, num>>[];
+                    final bottom2 = validScores.isNotEmpty ? _bottomN(scores, 2) : <MapEntry<String, num>>[];
                     
                     return Column(
                       children: [
@@ -1877,280 +2038,352 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                   Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      // ✅ 1. 매칭 점수 (글래스 프레임)
-                              GlassFrameWithRefraction(
-                                padding: const EdgeInsets.all(20),
-                                child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        // 매칭 점수 타이틀
-                                        _SlideDownText(
-                                          animation: _textAnimation,
-                                          delay: 0.0,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(bottom: 20),
-                    child: Text(
-                      "매칭 점수",
-                                              textAlign: TextAlign.left,
-                      style: TextStyle(
-                                                fontSize: 26.sp,
-                                                fontWeight: FontWeight.w900,
-                                                color: Colors.white,
-                                                letterSpacing: 0.5,
-                                                shadows: [
-                                                  Shadow(
-                                                    color: Colors.black.withOpacity(0.3),
-                                                    blurRadius: 10,
-                                                    offset: const Offset(0, 2),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        // 레이더 차트
-                                        SizedBox(
-                                          height: 380.h,
-                                          child: _FlRadarChart(
-                                            labels: labels,
-                                            values: values,
-                                            animation: _chartAnimation, // ✅ 차트 애니메이션 전달
-                                          ),
-                                        ),
-                                        const SizedBox(height: 28),
-                                        // 상위 항목 Top 3개 (리퀴드 글래스 스타일)
-                                        Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                                            Text(
-                                              "상위 항목 Top 3개",
-                                              textAlign: TextAlign.left,
-                              style: TextStyle(
-                                                fontSize: 17.sp,
-                                                fontWeight: FontWeight.w800,
-                                                color: Colors.white,
-                                                letterSpacing: 0.3,
-                                                shadows: [
-                                                  Shadow(
-                                                    color: Colors.black.withOpacity(0.3),
-                                                    blurRadius: 6,
-                                                    offset: const Offset(0, 2),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(height: 14),
-                          Wrap(
-                                              alignment: WrapAlignment.start,
-                                              spacing: 5,
-                                              runSpacing: 10,
-                            children: top3
-                                                    .map((e) => ClipRRect(
-                                                          borderRadius: BorderRadius.circular(24),
-                                                          child: BackdropFilter(
-                                                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                                                            child: Container(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                                              decoration: BoxDecoration(
-                                                                gradient: LinearGradient(
-                                                                  begin: Alignment.topLeft,
-                                                                  end: Alignment.bottomRight,
-                                                                  colors: [
-                                                                    Colors.white.withOpacity(0.3),
-                                                                    Colors.white.withOpacity(0.15),
-                                                                  ],
-                                                                ),
-                                                                borderRadius: BorderRadius.circular(24),
-                                                                border: Border.all(
-                                                                  color: Colors.white.withOpacity(0.5),
-                                                                  width: 1.5,
-                                                                ),
-                                                                boxShadow: [
-                                                                  BoxShadow(
-                                                                    color: Colors.white.withOpacity(0.1),
-                                                                    blurRadius: 8,
-                                                                    offset: const Offset(0, 2),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                              child: Row(
-                                                                mainAxisSize: MainAxisSize.min,
-                                                                children: [
-                                                                  Text(
-                                                                    _prettyKey(e.key),
-                                                                    style: TextStyle(
-                                                                      color: Colors.white,
-                                                                      fontSize: 14.sp,
-                                                                      fontWeight: FontWeight.w700,
-                                                                      shadows: [
-                                                                        Shadow(
-                                                                          color: Colors.black.withOpacity(0.3),
-                                                                          blurRadius: 3,
-                                                                          offset: const Offset(0, 1),
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
-                                                                  const SizedBox(width: 8),
-                                                                  Container(
-                                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                                    decoration: BoxDecoration(
-                                                                      color: Colors.white.withOpacity(0.3),
-                                                                      borderRadius: BorderRadius.circular(12),
-                                                                    ),
-                                                                    child: Text(
-                                                                      "${e.value.toInt()}",
-                                                                      style: TextStyle(
-                                                                        color: Colors.white,
-                                                                        fontSize: 13.sp,
-                                                                        fontWeight: FontWeight.w700,
-                                                                        shadows: [
-                                                                          Shadow(
-                                                                            color: Colors.black.withOpacity(0.2),
-                                                                            blurRadius: 2,
-                                                                            offset: const Offset(0, 1),
-                                                                          ),
-                                                                        ],
-                                                                      ),
-                                                                    ),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ))
-                                .toList(),
-                          ),
-                                              const SizedBox(height: 20),
-                                              // 하위 항목 (리퀴드 글래스 스타일)
-                                              Text(
-                                                "하위 항목",
-                                                textAlign: TextAlign.left,
-                              style: TextStyle(
-                                                  fontSize: 17.sp,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: Colors.white,
-                                                  letterSpacing: 0.3,
-                                                  shadows: [
-                                                    Shadow(
-                                                      color: Colors.black.withOpacity(0.3),
-                                                      blurRadius: 6,
-                                                      offset: const Offset(0, 2),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                              const SizedBox(height: 14),
-                          Wrap(
-                                                alignment: WrapAlignment.start,
-                                                spacing: 10,
-                                                runSpacing: 10,
-                            children: bottom2
-                                                    .map((e) => ClipRRect(
-                                                          borderRadius: BorderRadius.circular(24),
-                                                          child: BackdropFilter(
-                                                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                                                            child: Container(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                                              decoration: BoxDecoration(
-                                                                gradient: LinearGradient(
-                                                                  begin: Alignment.topLeft,
-                                                                  end: Alignment.bottomRight,
-                                                                  colors: [
-                                                                    Colors.white.withOpacity(0.2),
-                                                                    Colors.white.withOpacity(0.1),
-                                                                  ],
-                                                                ),
-                                                                borderRadius: BorderRadius.circular(24),
-                                                                border: Border.all(
-                                                                  color: Colors.white.withOpacity(0.4),
-                                                                  width: 1.5,
-                                                                ),
-                                                                boxShadow: [
-                                                                  BoxShadow(
-                                                                    color: Colors.white.withOpacity(0.08),
-                                                                    blurRadius: 6,
-                                                                    offset: const Offset(0, 2),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                              child: Row(
-                                                                mainAxisSize: MainAxisSize.min,
-                                                                children: [
-                                                                  Text(
-                                                                    _prettyKey(e.key),
-                                                                    style: TextStyle(
-                                                                      color: Colors.white.withOpacity(0.95),
-                                                                      fontSize: 14.sp,
-                                                                      fontWeight: FontWeight.w700,
-                                                                      shadows: [
-                                                                        Shadow(
-                                                                          color: Colors.black.withOpacity(0.3),
-                                                                          blurRadius: 3,
-                                                                          offset: const Offset(0, 1),
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
-                                                                  const SizedBox(width: 8),
-                          Container(
-                                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                                                                      color: Colors.white.withOpacity(0.25),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                                                                      "${e.value.toInt()}",
-                                                                      style: TextStyle(
-                                                                        color: Colors.white.withOpacity(0.95),
-                                                                        fontSize: 13.sp,
-                                                                        fontWeight: FontWeight.w700,
-                                                                        shadows: [
-                                                                          Shadow(
-                                                                            color: Colors.black.withOpacity(0.2),
-                                                                            blurRadius: 2,
-                                                                            offset: const Offset(0, 1),
-                                                                          ),
-                                                                        ],
-                                                                      ),
-                            ),
-                          ),
-                        ],
-                      ),
-                                                            ),
-                                                          ),
-                                                        ))
-                                                    .toList(),
-                                              ),
-                                              // ✅ 데이터 오기입 관련 텍스트 (하위 항목 밑에 노출)
-                                              if (excludedItems.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                                                Padding(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 0),
+                                      // ✅ 1. 매칭 점수 (글래스 프레임) - validScores가 있을 때만 표시
+                                      if (validScores.isNotEmpty)
+                                        GlassFrameWithRefraction(
+                                          padding: const EdgeInsets.all(20),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              // 매칭 점수 타이틀
+                                              _SlideDownText(
+                                                animation: _textAnimation,
+                                                delay: 0.0,
+                                                child: Padding(
+                                                  padding: const EdgeInsets.only(bottom: 20),
                                                   child: Text(
-                                                    '상대 정보 미기입으로 인한 차트 제외 사항 : ${excludedItems.join(', ')}',
+                                                    "매칭 점수",
+                                                    textAlign: TextAlign.left,
                                                     style: TextStyle(
-                                                      fontSize: 12.sp,
-                                                      color: Colors.white.withOpacity(0.8),
-                                                      fontFamily: 'NotoSansKR',
+                                                      fontSize: 26.sp,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: Colors.white,
+                                                      letterSpacing: 0.5,
                                                       shadows: [
                                                         Shadow(
                                                           color: Colors.black.withOpacity(0.3),
-                                                          blurRadius: 4,
-                                                          offset: const Offset(0, 1),
+                                                          blurRadius: 10,
+                                                          offset: const Offset(0, 2),
                                                         ),
                                                       ],
                                                     ),
                                                   ),
                                                 ),
-                                              ],
+                                              ),
+                                              // 레이더 차트
+                                              SizedBox(
+                                                height: 380.h,
+                                                child: _FlRadarChart(
+                                                  labels: labels,
+                                                  values: values,
+                                                  animation: _chartAnimation, // ✅ 차트 애니메이션 전달
+                                                ),
+                                              ),
+                                              const SizedBox(height: 28),
+                                              // 상위 항목 Top 3개 (리퀴드 글래스 스타일)
+                                              Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    "상위 항목 Top 3개",
+                                                    textAlign: TextAlign.left,
+                                                    style: TextStyle(
+                                                      fontSize: 17.sp,
+                                                      fontWeight: FontWeight.w800,
+                                                      color: Colors.white,
+                                                      letterSpacing: 0.3,
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: Colors.black.withOpacity(0.3),
+                                                          blurRadius: 6,
+                                                          offset: const Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 14),
+                                                  Wrap(
+                                                    alignment: WrapAlignment.start,
+                                                    spacing: 5,
+                                                    runSpacing: 10,
+                                                    children: top3
+                                                        .map((e) => ClipRRect(
+                                                              borderRadius: BorderRadius.circular(24),
+                                                              child: BackdropFilter(
+                                                                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                                                child: Container(
+                                                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                                                  decoration: BoxDecoration(
+                                                                    gradient: LinearGradient(
+                                                                      begin: Alignment.topLeft,
+                                                                      end: Alignment.bottomRight,
+                                                                      colors: [
+                                                                        Colors.white.withOpacity(0.3),
+                                                                        Colors.white.withOpacity(0.15),
+                                                                      ],
+                                                                    ),
+                                                                    borderRadius: BorderRadius.circular(24),
+                                                                    border: Border.all(
+                                                                      color: Colors.white.withOpacity(0.5),
+                                                                      width: 1.5,
+                                                                    ),
+                                                                    boxShadow: [
+                                                                      BoxShadow(
+                                                                        color: Colors.white.withOpacity(0.1),
+                                                                        blurRadius: 8,
+                                                                        offset: const Offset(0, 2),
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                  child: Row(
+                                                                    mainAxisSize: MainAxisSize.min,
+                                                                    children: [
+                                                                      Text(
+                                                                        _prettyKey(e.key),
+                                                                        style: TextStyle(
+                                                                          color: Colors.white,
+                                                                          fontSize: 14.sp,
+                                                                          fontWeight: FontWeight.w700,
+                                                                          shadows: [
+                                                                            Shadow(
+                                                                              color: Colors.black.withOpacity(0.3),
+                                                                              blurRadius: 3,
+                                                                              offset: const Offset(0, 1),
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                      ),
+                                                                      const SizedBox(width: 8),
+                                                                      Container(
+                                                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                                        decoration: BoxDecoration(
+                                                                          color: Colors.white.withOpacity(0.3),
+                                                                          borderRadius: BorderRadius.circular(12),
+                                                                        ),
+                                                                        child: Text(
+                                                                          "${e.value.toInt()}",
+                                                                          style: TextStyle(
+                                                                            color: Colors.white,
+                                                                            fontSize: 13.sp,
+                                                                            fontWeight: FontWeight.w700,
+                                                                            shadows: [
+                                                                              Shadow(
+                                                                                color: Colors.black.withOpacity(0.2),
+                                                                                blurRadius: 2,
+                                                                                offset: const Offset(0, 1),
+                                                                              ),
+                                                                            ],
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ))
+                                                        .toList(),
+                                                  ),
+                                                  const SizedBox(height: 20),
+                                                  // 하위 항목 (리퀴드 글래스 스타일)
+                                                  Text(
+                                                    "하위 항목",
+                                                    textAlign: TextAlign.left,
+                                                    style: TextStyle(
+                                                      fontSize: 17.sp,
+                                                      fontWeight: FontWeight.w800,
+                                                      color: Colors.white,
+                                                      letterSpacing: 0.3,
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: Colors.black.withOpacity(0.3),
+                                                          blurRadius: 6,
+                                                          offset: const Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 14),
+                                                  Wrap(
+                                                    alignment: WrapAlignment.start,
+                                                    spacing: 10,
+                                                    runSpacing: 10,
+                                                    children: bottom2
+                                                        .map((e) => ClipRRect(
+                                                              borderRadius: BorderRadius.circular(24),
+                                                              child: BackdropFilter(
+                                                                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                                                child: Container(
+                                                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                                                  decoration: BoxDecoration(
+                                                                    gradient: LinearGradient(
+                                                                      begin: Alignment.topLeft,
+                                                                      end: Alignment.bottomRight,
+                                                                      colors: [
+                                                                        Colors.white.withOpacity(0.2),
+                                                                        Colors.white.withOpacity(0.1),
+                                                                      ],
+                                                                    ),
+                                                                    borderRadius: BorderRadius.circular(24),
+                                                                    border: Border.all(
+                                                                      color: Colors.white.withOpacity(0.4),
+                                                                      width: 1.5,
+                                                                    ),
+                                                                    boxShadow: [
+                                                                      BoxShadow(
+                                                                        color: Colors.white.withOpacity(0.08),
+                                                                        blurRadius: 6,
+                                                                        offset: const Offset(0, 2),
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                  child: Row(
+                                                                    mainAxisSize: MainAxisSize.min,
+                                                                    children: [
+                                                                      Text(
+                                                                        _prettyKey(e.key),
+                                                                        style: TextStyle(
+                                                                          color: Colors.white.withOpacity(0.95),
+                                                                          fontSize: 14.sp,
+                                                                          fontWeight: FontWeight.w700,
+                                                                          shadows: [
+                                                                            Shadow(
+                                                                              color: Colors.black.withOpacity(0.3),
+                                                                              blurRadius: 3,
+                                                                              offset: const Offset(0, 1),
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                      ),
+                                                                      const SizedBox(width: 8),
+                                                                      Container(
+                                                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                                        decoration: BoxDecoration(
+                                                                          color: Colors.white.withOpacity(0.25),
+                                                                          borderRadius: BorderRadius.circular(12),
+                                                                        ),
+                                                                        child: Text(
+                                                                          "${e.value.toInt()}",
+                                                                          style: TextStyle(
+                                                                            color: Colors.white.withOpacity(0.95),
+                                                                            fontSize: 13.sp,
+                                                                            fontWeight: FontWeight.w700,
+                                                                            shadows: [
+                                                                              Shadow(
+                                                                                color: Colors.black.withOpacity(0.2),
+                                                                                blurRadius: 2,
+                                                                                offset: const Offset(0, 1),
+                                                                              ),
+                                                                            ],
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ))
+                                                        .toList(),
+                                                  ),
+                                                  // ✅ 데이터 오기입 관련 텍스트 (하위 항목 밑에 노출)
+                                                  if (excludedItems.isNotEmpty) ...[
+                                                    const SizedBox(height: 20),
+                                                    Padding(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 0),
+                                                      child: Text(
+                                                        '상대 정보 미기입으로 인한 차트 제외 사항 : ${excludedItems.join(', ')}',
+                                                        style: TextStyle(
+                                                          fontSize: 12.sp,
+                                                          color: Colors.white.withOpacity(0.8),
+                                                          fontFamily: 'NotoSansKR',
+                                                          shadows: [
+                                                            Shadow(
+                                                              color: Colors.black.withOpacity(0.3),
+                                                              blurRadius: 4,
+                                                              offset: const Offset(0, 1),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
                                             ],
                                           ),
+                                        ),
+                                      // ✅ 매칭 점수가 없을 때 안내 메시지
+                                      if (validScores.isEmpty) ...[
+                                        GlassFrameWithRefraction(
+                                          padding: const EdgeInsets.all(20),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              _SlideDownText(
+                                                animation: _textAnimation,
+                                                delay: 0.0,
+                                                child: Padding(
+                                                  padding: const EdgeInsets.only(bottom: 16),
+                                                  child: Text(
+                                                    "매칭 점수",
+                                                    textAlign: TextAlign.left,
+                                                    style: TextStyle(
+                                                      fontSize: 26.sp,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: Colors.white,
+                                                      letterSpacing: 0.5,
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: Colors.black.withOpacity(0.3),
+                                                          blurRadius: 10,
+                                                          offset: const Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              ClipRRect(
+                                                borderRadius: BorderRadius.circular(8),
+                                                child: BackdropFilter(
+                                                  filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                                                  child: Container(
+                                                    padding: const EdgeInsets.all(16),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white.withOpacity(0.15),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                    child: Row(
+                                                      children: [
+                                                        Icon(Icons.info_outline, color: Colors.white.withOpacity(0.9), size: 20),
+                                                        const SizedBox(width: 8),
+                                                        Expanded(
+                                                          child: Text(
+                                                            "매칭 정보가 없습니다.\n기업 정보를 입력하면 매칭 점수를 확인할 수 있습니다.",
+                                                            style: TextStyle(
+                                                              fontSize: 13.sp,
+                                                              color: Colors.white,
+                                                              shadows: [
+                                                                Shadow(
+                                                                  color: Colors.black.withOpacity(0.3),
+                                                                  blurRadius: 4,
+                                                                  offset: const Offset(0, 1),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 20),
                                       ],
-                                    ),
-                              ),
                               const SizedBox(height: 20),
-                              // ✅ 2. AI 분석 (글래스 프레임)
+                              // ✅ 2. AI 분석 (글래스 프레임) - 항상 표시
                               GlassFrameWithRefraction(
                                 padding: const EdgeInsets.all(20),
                                 child: Column(
@@ -2186,7 +2419,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                     ),
                               ),
                               const SizedBox(height: 20),
-                              // ✅ 3. 관상 분석 (글래스 프레임)
+                              // ✅ 3. 관상 분석 (글래스 프레임) - 항상 표시
                               GlassFrameWithRefraction(
                                 padding: const EdgeInsets.all(20),
                                 child: Column(
@@ -2785,25 +3018,135 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
     // 경력 상세 정보 파싱
     List<Map<String, dynamic>> careerList = [];
-    final rawCareer = _user['user_career'];
+    dynamic rawCareer = _user['user_career'];
+    
+    debugPrint('[경력섹션] ========== 경력 데이터 추적 시작 ==========');
+    debugPrint('[경력섹션] _user keys: ${_user.keys.toList()}');
+    debugPrint('[경력섹션] user_career: ${_user['user_career']} (type: ${_user['user_career']?.runtimeType})');
+    debugPrint('[경력섹션] career: ${_user['career']} (type: ${_user['career']?.runtimeType})');
+    debugPrint('[경력섹션] job_experience: ${_user['job_experience']} (type: ${_user['job_experience']?.runtimeType})');
+    debugPrint('[경력섹션] careerCount: ${_user['careerCount']}');
 
-    print('[경력섹션] rawCareer type: ${rawCareer.runtimeType}');
+    // career 필드도 확인 (백엔드에서 user_career 테이블 데이터)
+    if (rawCareer == null || (rawCareer is List && rawCareer.isEmpty)) {
+      debugPrint('[경력섹션] user_career가 없거나 비어있음, career 필드 확인');
+      rawCareer = _user['career'];
+    }
 
-    if (rawCareer != null && rawCareer is List) {
-      careerList = rawCareer
-          .map((item) => item is Map
-              ? Map<String, dynamic>.from(item)
-              : <String, dynamic>{})
-          .where((item) =>
-              item['company']?.toString().trim().isNotEmpty == true ||
-              item['task']?.toString().trim().isNotEmpty == true ||
-              item['duration']?.toString().trim().isNotEmpty == true)
-          .toList();
+    // 둘 다 없으면 job_experience 확인 (user_keywords 테이블 데이터)
+    if (rawCareer == null || (rawCareer is List && rawCareer.isEmpty)) {
+      debugPrint('[경력섹션] career도 없거나 비어있음, job_experience 필드 확인');
+      rawCareer = _user['job_experience'];
+    }
 
-      print('[경력섹션] 파싱된 경력 수: ${careerList.length}');
-      if (careerList.isNotEmpty) {
-        print('[경력섹션] 첫 번째 경력: ${careerList[0]}');
+    debugPrint('[경력섹션] 최종 rawCareer type: ${rawCareer.runtimeType}');
+    debugPrint('[경력섹션] 최종 rawCareer value: $rawCareer');
+
+    if (rawCareer != null) {
+      debugPrint('[경력섹션] rawCareer가 null이 아님, 파싱 시작');
+      
+      if (rawCareer is List) {
+        debugPrint('[경력섹션] rawCareer는 List 타입, 길이: ${rawCareer.length}');
+        // 이미 List인 경우
+        careerList = rawCareer
+            .asMap()
+            .entries
+            .map((entry) {
+              final index = entry.key;
+              final item = entry.value;
+              debugPrint('[경력섹션] List[$index] type: ${item.runtimeType}, value: $item');
+              
+              if (item is Map) {
+                final map = Map<String, dynamic>.from(item);
+                debugPrint('[경력섹션] List[$index] 파싱 성공: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
+                return map;
+              } else if (item is String && item.trim().isNotEmpty) {
+                // 문자열인 경우 JSON 파싱 시도
+                try {
+                  final decoded = jsonDecode(item);
+                  if (decoded is Map) {
+                    final map = Map<String, dynamic>.from(decoded);
+                    debugPrint('[경력섹션] List[$index] JSON 파싱 성공: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
+                    return map;
+                  }
+                } catch (e) {
+                  debugPrint('[경력섹션] List[$index] JSON 파싱 실패: $e');
+                }
+              }
+              debugPrint('[경력섹션] List[$index] 파싱 실패, 빈 Map 반환');
+              return <String, dynamic>{};
+            })
+            .where((item) {
+              final hasCompany = item['company']?.toString().trim().isNotEmpty == true;
+              final hasTask = item['task']?.toString().trim().isNotEmpty == true;
+              final hasDuration = item['duration']?.toString().trim().isNotEmpty == true;
+              final isValid = item.isNotEmpty && (hasCompany || hasTask || hasDuration);
+              debugPrint('[경력섹션] 필터링: company=$hasCompany, task=$hasTask, duration=$hasDuration, isValid=$isValid');
+              return isValid;
+            })
+            .toList();
+      } else if (rawCareer is String && rawCareer.trim().isNotEmpty) {
+        debugPrint('[경력섹션] rawCareer는 String 타입, JSON 파싱 시도');
+        // JSON 문자열인 경우 파싱
+        try {
+          final decoded = jsonDecode(rawCareer);
+          debugPrint('[경력섹션] JSON 파싱 성공, type: ${decoded.runtimeType}');
+          
+          if (decoded is List) {
+            debugPrint('[경력섹션] decoded는 List, 길이: ${decoded.length}');
+            careerList = decoded
+                .asMap()
+                .entries
+                .map((entry) {
+                  final index = entry.key;
+                  final item = entry.value;
+                  debugPrint('[경력섹션] decoded[$index]: $item');
+                  
+                  if (item is Map) {
+                    final map = Map<String, dynamic>.from(item);
+                    debugPrint('[경력섹션] decoded[$index] 파싱 성공: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
+                    return map;
+                  }
+                  return <String, dynamic>{};
+                })
+                .where((item) =>
+                    item.isNotEmpty &&
+                    (item['company']?.toString().trim().isNotEmpty == true ||
+                     item['task']?.toString().trim().isNotEmpty == true ||
+                     item['duration']?.toString().trim().isNotEmpty == true))
+                .toList();
+          } else if (decoded is Map) {
+            debugPrint('[경력섹션] decoded는 Map (단일 경력 객체)');
+            // 단일 경력 객체인 경우
+            final map = Map<String, dynamic>.from(decoded);
+            debugPrint('[경력섹션] 단일 경력: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
+            careerList = [map];
+          }
+        } catch (e) {
+          debugPrint('[경력섹션] JSON 파싱 실패: $e');
+          debugPrint('[경력섹션] rawCareer 문자열: $rawCareer');
+        }
+      } else if (rawCareer is Map) {
+        debugPrint('[경력섹션] rawCareer는 Map 타입 (단일 경력 객체)');
+        // 단일 경력 객체인 경우
+        final map = Map<String, dynamic>.from(rawCareer);
+        debugPrint('[경력섹션] 단일 경력: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
+        careerList = [map];
+      } else {
+        debugPrint('[경력섹션] 알 수 없는 타입: ${rawCareer.runtimeType}');
       }
+    } else {
+      debugPrint('[경력섹션] rawCareer가 null입니다');
+    }
+
+    debugPrint('[경력섹션] ========== 파싱 완료 ==========');
+    debugPrint('[경력섹션] 파싱된 경력 수: ${careerList.length}');
+    if (careerList.isNotEmpty) {
+      for (int i = 0; i < careerList.length; i++) {
+        debugPrint('[경력섹션] 경력[$i]: company=${careerList[i]['company']}, task=${careerList[i]['task']}, duration=${careerList[i]['duration']}');
+      }
+    } else {
+      debugPrint('[경력섹션] ⚠️ 경력 리스트가 비어있습니다!');
     }
 
     // 경력 정보가 없으면 careerCount만 표시
@@ -2855,13 +3198,35 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
   /// ✅ 개별 경력 항목 빌더 (학력과 비슷한 형식)
   Widget _buildCareerItem(Map<String, dynamic> career) {
-    final company = career['company']?.toString() ?? '-';
-    final task = career['task']?.toString() ?? '-';
-    final durationStr = career['duration']?.toString() ?? '-';
+    debugPrint('[경력항목] ========== 경력 항목 빌드 시작 ==========');
+    debugPrint('[경력항목] career 전체: $career');
+    debugPrint('[경력항목] career keys: ${career.keys.toList()}');
+    
+    // null이나 빈 문자열 체크
+    final companyRaw = career['company'];
+    debugPrint('[경력항목] companyRaw: $companyRaw (type: ${companyRaw.runtimeType})');
+    final company = (companyRaw != null && companyRaw.toString().trim().isNotEmpty) 
+        ? companyRaw.toString().trim() 
+        : null;
+    debugPrint('[경력항목] company 최종: $company');
+    
+    final taskRaw = career['task'];
+    debugPrint('[경력항목] taskRaw: $taskRaw (type: ${taskRaw.runtimeType})');
+    final task = (taskRaw != null && taskRaw.toString().trim().isNotEmpty) 
+        ? taskRaw.toString().trim() 
+        : null;
+    debugPrint('[경력항목] task 최종: $task');
+    
+    final durationRaw = career['duration'];
+    debugPrint('[경력항목] durationRaw: $durationRaw (type: ${durationRaw.runtimeType})');
+    final durationStr = (durationRaw != null && durationRaw.toString().trim().isNotEmpty) 
+        ? durationRaw.toString().trim() 
+        : null;
+    debugPrint('[경력항목] durationStr 최종: $durationStr');
 
     // duration에 개월 수 추가 (예: "2000. 01. 24 ~ 2000. 01. 28" -> "2000. 01. 24 ~ 2000. 01. 28 (0개월)")
-    String displayDuration = durationStr;
-    if (durationStr != '-' && !durationStr.contains('재직 중')) {
+    String? displayDuration = durationStr;
+    if (durationStr != null && durationStr != '-' && !durationStr.contains('재직 중') && !durationStr.contains('재직중')) {
       try {
         final parts = durationStr.split('~');
         if (parts.length == 2) {
@@ -3043,7 +3408,9 @@ Widget _buildFramedSection({
               borderRadius: BorderRadius.circular(11),
             ),
             padding: const EdgeInsets.all(16),
-            child: content,
+            child: SingleChildScrollView(
+              child: content,
+            ),
           ),
         ),
         // 타이틀 (프레임을 관통)

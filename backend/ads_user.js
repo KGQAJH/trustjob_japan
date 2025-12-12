@@ -172,12 +172,13 @@ router.get("/active", async (req, res) => {
               const [edu] = await pool.query(
                 `SELECT level, state, school_name, duration
                    FROM user_education WHERE user_id = ?`, [id]);
-              user.education = edu;
+              user.user_education = edu; // 클라이언트에서 user_education 키를 사용하므로 변경
       
               const [career] = await pool.query(
                 `SELECT company, task, duration
                    FROM user_career WHERE user_id = ?`, [id]);
-              user.career    = career;
+              user.user_career = career; // 클라이언트에서 user_career 키를 사용하므로 변경
+              user.career    = career; // 하위 호환성 유지
               user.hasCareer = career.length ? "있음" : "없음";
       
               /* 이미지 3장 presigned (main 우선, 나머지는 업로드 순서대로) */

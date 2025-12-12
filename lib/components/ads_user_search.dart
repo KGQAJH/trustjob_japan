@@ -510,6 +510,52 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
 
     final nationalityText = _formatNationality(user['nationality']);
 
+    // 최종 학력 처리: #level(state) 형식
+    String _formatEducation(dynamic education) {
+      debugPrint('[광고최종학력] ========== 최종 학력 처리 시작 ==========');
+      debugPrint('[광고최종학력] education: $education (type: ${education.runtimeType})');
+      
+      if (education == null) {
+        debugPrint('[광고최종학력] ⚠️ education이 null');
+        return '';
+      }
+      
+      // user_education 배열에서 최종 학력 확인
+      if (education is List && education.isNotEmpty) {
+        debugPrint('[광고최종학력] education은 List, 길이: ${education.length}');
+        final latestEducation = education[0];
+        debugPrint('[광고최종학력] latestEducation: $latestEducation (type: ${latestEducation.runtimeType})');
+        
+        if (latestEducation is Map) {
+          final level = latestEducation['level']?.toString() ?? '';
+          final state = latestEducation['state']?.toString() ?? '';
+          debugPrint('[광고최종학력] level: "$level", state: "$state"');
+          
+          if (level.isNotEmpty) {
+            if (state.isNotEmpty) {
+              final result = '$level($state)';
+              debugPrint('[광고최종학력] 최종 결과: "$result"');
+              return result;
+            } else {
+              debugPrint('[광고최종학력] 최종 결과: "$level"');
+              return level;
+            }
+          } else {
+            debugPrint('[광고최종학력] ⚠️ level이 비어있음');
+          }
+        } else {
+          debugPrint('[광고최종학력] ⚠️ latestEducation이 Map이 아님');
+        }
+      } else {
+        debugPrint('[광고최종학력] ⚠️ education이 List가 아니거나 비어있음');
+      }
+      return '';
+    }
+
+    // 여러 키 확인: user_education, education
+    final educationText = _formatEducation(user['user_education'] ?? user['education']);
+    debugPrint('[광고최종학력] 최종 educationText: "$educationText"');
+
     // 직종 처리: 상위 항목 제거, 하위 항목만 표시
     String _jobFromTarget(Map<String, dynamic> data) {
       final rawJobs = data['jobs'];
@@ -764,19 +810,111 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
         // corpId가 없어도 빈 문자열로 처리하여 페이지 이동 가능하도록 수정
         final corpIdForNavigation = _corpId ?? '';
 
+        // ✅ userId로 직접 유저 상세 정보 가져오기
+        Map<String, dynamic> fullUserData = user; // 기본값은 광고 데이터
+        Map<String, dynamic> fullMatchScore = user['matchScore'] ?? {}; // 기본값은 광고 데이터의 matchScore
+        
+        try {
+          debugPrint('[ADS] 🔍 Fetching user detail for userId=$userId');
+          
+          // InquireUser API로 유저 상세 정보 가져오기
+          final url = Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId');
+          final response = await http.get(url);
+          
+          if (response.statusCode == 200) {
+            final jsonResult = jsonDecode(response.body);
+            if (jsonResult['success'] == true && jsonResult['data'] != null) {
+              final data = jsonResult['data'] as Map<String, dynamic>;
+              final users = data['users'] as Map<String, dynamic>? ?? {};
+              final userEducation = data['user_education'] as List? ?? [];
+              final userCareer = data['user_career'] as List? ?? [];
+              final jobPreferences = data['job_preferences'] as Map<String, dynamic>? ?? {};
+              final userKeywords = data['user_keywords'] as Map<String, dynamic>? ?? {};
+              final userFiles = data['user_files'] as List? ?? [];
+              
+              // 이미지 URL 추출 (user_files에서 image 타입만)
+              final imageFiles = userFiles.where((f) => f['file_type'] == 'image').toList();
+              final imageUrls = imageFiles.map((f) => f['compressed_s3_url'] ?? f['original_s3_url'] ?? '').where((url) => url.isNotEmpty).toList();
+              
+              debugPrint('[ADS] ✅ Found user detail data');
+              
+              // match_card_corp 형식으로 변환
+              fullUserData = Map<String, dynamic>.from(user);
+              fullUserData.addAll({
+                'userId': userId,
+                'userName': users['name'] ?? user['userName'],
+                'birthdate': users['birthdate'] ?? user['birthdate'],
+                'gender': users['gender'] ?? user['gender'],
+                'nationality': users['nationality'] ?? user['nationality'],
+                'address': users['address'] ?? user['address'],
+                // 이미지 (user_image 또는 user_files에서)
+                'userImage1': users['user_image'] ?? (imageUrls.isNotEmpty ? imageUrls[0] : user['userImage1']),
+                'userImage2': imageUrls.length > 1 ? imageUrls[1] : user['userImage2'],
+                'userImage3': imageUrls.length > 2 ? imageUrls[2] : user['userImage3'],
+                'userImage4': imageUrls.length > 3 ? imageUrls[3] : user['userImage4'],
+                'userImage5': imageUrls.length > 4 ? imageUrls[4] : user['userImage5'],
+                // 학력 (첫 번째 학력 정보)
+                'userSchool': userEducation.isNotEmpty ? userEducation[0]['school_name'] : null,
+                'userSchoolLevel': userEducation.isNotEmpty ? userEducation[0]['level'] : null,
+                'userSchoolState': userEducation.isNotEmpty ? userEducation[0]['state'] : null,
+                // 희망 구직
+                'userJobs': jobPreferences['jobs'] ?? user['userJobs'],
+                'userWorkTypes': jobPreferences['work_types'] ?? user['userWorkTypes'],
+                'userPay': jobPreferences['pay'] ?? user['userPay'],
+                'userPeriod': jobPreferences['period'] ?? user['userPeriod'],
+                'userDate': jobPreferences['date'] ?? user['userDate'],
+                // 자기소개
+                'userIntro': userKeywords['self_intro'] ?? user['userIntro'],
+                'userIntro2': userKeywords['self_intro2'] ?? user['userIntro2'],
+                'userIntro3': userKeywords['self_intro3'] ?? user['userIntro3'],
+                // 기타
+                'userMbti': userKeywords['mbti'] ?? user['userMbti'],
+                'userExp': userKeywords['job_experience'] ?? user['userExp'],
+                'userAppeal': userKeywords['appeal_status'] ?? user['userAppeal'],
+                'smoke': userKeywords['smoke'] ?? user['smoke'],
+                'drunk': userKeywords['drunk'] ?? user['drunk'],
+                'religion': userKeywords['religion'] ?? user['religion'],
+                'specialty': userKeywords['specialty'] ?? user['specialty'],
+                'height': userKeywords['height'] ?? user['height'],
+                'body': userKeywords['body'] ?? user['body'],
+                'face': userKeywords['face'] ?? user['face'],
+                // 경력
+                'user_career': userCareer,
+                'careerCount': data['careerCount'] ?? user['careerCount'] ?? 0,
+                // 배지 정보
+                'hasGrad': data['hasGrad'] ?? user['hasGrad'] ?? false,
+                'hasCert': data['hasCert'] ?? user['hasCert'] ?? false,
+                'hasPort': data['hasPort'] ?? user['hasPort'] ?? false,
+                // 광고 데이터의 특수 필드 보존
+                'adType': ad['adType']?.toString() ?? '',
+                'isLiked': user['isLiked'] ?? false,
+              });
+            } else {
+              debugPrint('[ADS] ⚠️ User detail API returned error, using ad data');
+            }
+          } else {
+            debugPrint('[ADS] ⚠️ Failed to fetch user detail: ${response.statusCode}');
+          }
+        } catch (e) {
+          debugPrint('[ADS] ⚠️ Error fetching user detail: $e');
+          // 에러 발생 시 광고 데이터 사용
+        }
+
+        if (!mounted) return;
+
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => MatchUserCardFromCorp(
-              userData: user,
-              matchScore: user['matchScore'] ?? {},
+              userData: fullUserData,
+              matchScore: fullMatchScore,
               userId: userId,
               corpId: corpIdForNavigation,
               allUsers: ads,
               currentIndex: index,
               onLike: (liked) => setState(() => user['isLiked'] = liked),
-              summaryText: user['summary'] ?? '',
-              item: user,
+              summaryText: fullUserData['summary'] ?? user['summary'] ?? '',
+              item: fullUserData,
               adType: ad['adType']?.toString() ?? '',
               viewerId: corpIdForNavigation,
             ),
@@ -1053,10 +1191,12 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                               maxLines: 1,
                             ),
                             const SizedBox(height: 2),
-                            // 위치, 성별, 국적
-                            Row(
+                            // 위치, 성별, 국적, 최종 학력
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
                               children: [
-                                if (locationText.isNotEmpty) ...[
+                                if (locationText.isNotEmpty)
                                   Text(
                                     '#$locationText',
                                     style: const TextStyle(
@@ -1064,9 +1204,7 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                                       color: Colors.white,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                ],
-                                if (genderText.isNotEmpty) ...[
+                                if (genderText.isNotEmpty)
                                   Text(
                                     '#$genderText',
                                     style: const TextStyle(
@@ -1074,9 +1212,7 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                                       color: Colors.white,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                ],
-                                if (nationalityText.isNotEmpty && nationalityText != '-') ...[
+                                if (nationalityText.isNotEmpty && nationalityText != '-')
                                   Text(
                                     '#$nationalityText',
                                     style: const TextStyle(
@@ -1084,10 +1220,17 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                                       color: Colors.white,
                                     ),
                                   ),
-                                ],
+                                if (educationText.isNotEmpty)
+                                  Text(
+                                    '#$educationText',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                               ],
                             ),
-                            const SizedBox(height: 70),
+                            const SizedBox(height: 20),
                             // 채용 정보 헤더
                             const Text(
                               '#채용 조건',

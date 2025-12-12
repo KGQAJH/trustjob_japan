@@ -31,6 +31,16 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
   List<String> _selectedScale = [];
   List<String> _selectedWelfare = [];
   
+  // 채용정보 필터용 개별 선택값
+  List<String> _selectedGender = [];
+  List<String> _selectedEducation = [];
+  List<String> _selectedNationality = [];
+  
+  // 기타 필터용 개별 선택값
+  List<String> _selectedSmoke = [];
+  List<String> _selectedDrunk = [];
+  List<String> _selectedReligion = [];
+  
   // 초기값이 있는지 확인 (필터가 이미 추가된 상태인지)
   bool get _hasInitialValues => widget.initialValues != null && widget.initialValues!.isNotEmpty;
 
@@ -111,6 +121,32 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
           if (welfareVal != null) {
             _selectedWelfare = welfareVal is List ? List<String>.from(welfareVal) : [welfareVal.toString()];
           }
+          // 채용정보 필터 로드
+          final genderVal = widget.initialValues!['gender'];
+          if (genderVal != null) {
+            _selectedGender = genderVal is List ? List<String>.from(genderVal) : [genderVal.toString()];
+          }
+          final educationVal = widget.initialValues!['education'];
+          if (educationVal != null) {
+            _selectedEducation = educationVal is List ? List<String>.from(educationVal) : [educationVal.toString()];
+          }
+          final nationalityVal = widget.initialValues!['nationality'];
+          if (nationalityVal != null) {
+            _selectedNationality = nationalityVal is List ? List<String>.from(nationalityVal) : [nationalityVal.toString()];
+          }
+          // 기타 필터 로드
+          final smokeVal = widget.initialValues!['smoke'];
+          if (smokeVal != null) {
+            _selectedSmoke = smokeVal is List ? List<String>.from(smokeVal) : [smokeVal.toString()];
+          }
+          final drunkVal = widget.initialValues!['drunk'];
+          if (drunkVal != null) {
+            _selectedDrunk = drunkVal is List ? List<String>.from(drunkVal) : [drunkVal.toString()];
+          }
+          final religionVal = widget.initialValues!['religion'];
+          if (religionVal != null) {
+            _selectedReligion = religionVal is List ? List<String>.from(religionVal) : [religionVal.toString()];
+          }
           break;
       }
     }
@@ -163,15 +199,36 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
         if (_selectedCity.isNotEmpty) result['city'] = _selectedCity;
         else result['city'] = [];
         
+        // 채용정보 필터
+        if (_selectedGender.isNotEmpty) result['gender'] = _selectedGender;
+        else result['gender'] = [];
+        
+        if (_selectedEducation.isNotEmpty) result['education'] = _selectedEducation;
+        else result['education'] = [];
+        
         if (_selectedCareer.isNotEmpty) result['career'] = _selectedCareer;
         else result['career'] = [];
-        
-        if (_selectedSalary.isNotEmpty) result['salary'] = _selectedSalary;
-        else result['salary'] = [];
         
         if (_selectedWorkType.isNotEmpty) result['workType'] = _selectedWorkType;
         else result['workType'] = [];
         
+        if (_selectedSalary.isNotEmpty) result['salary'] = _selectedSalary;
+        else result['salary'] = [];
+        
+        if (_selectedNationality.isNotEmpty) result['nationality'] = _selectedNationality;
+        else result['nationality'] = [];
+        
+        // 기타 필터
+        if (_selectedSmoke.isNotEmpty) result['smoke'] = _selectedSmoke;
+        else result['smoke'] = [];
+        
+        if (_selectedDrunk.isNotEmpty) result['drunk'] = _selectedDrunk;
+        else result['drunk'] = [];
+        
+        if (_selectedReligion.isNotEmpty) result['religion'] = _selectedReligion;
+        else result['religion'] = [];
+        
+        // 회사 정보 필터
         if (_selectedScale.isNotEmpty) result['employee'] = _selectedScale;
         else result['employee'] = [];
         
@@ -192,11 +249,20 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
       _selectedWorkType.clear();
       _selectedScale.clear();
       _selectedWelfare.clear();
+      // 채용정보 필터 초기화
+      _selectedGender.clear();
+      _selectedEducation.clear();
+      _selectedNationality.clear();
+      // 기타 필터 초기화
+      _selectedSmoke.clear();
+      _selectedDrunk.clear();
+      _selectedReligion.clear();
     });
     
-    // 전체 필터에서는 초기화 후 빈 결과 반환하여 필터 삭제
+    // 전체 필터에서는 초기화 후 _reset 플래그와 함께 빈 결과 반환하여 필터 삭제
     if (widget.filterType == '전체 필터') {
       final emptyResult = _buildResult();
+      emptyResult['_reset'] = true; // 초기화 플래그 추가
       Navigator.pop(context, emptyResult);
     }
   }
@@ -458,11 +524,20 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
             onTap: () {
               setState(() {
                 _selectedValues.remove(value);
+                _selectedCity.remove(value);
                 _selectedCareer.remove(value);
                 _selectedSalary.remove(value);
                 _selectedWorkType.remove(value);
                 _selectedScale.remove(value);
                 _selectedWelfare.remove(value);
+                // 채용정보 필터
+                _selectedGender.remove(value);
+                _selectedEducation.remove(value);
+                _selectedNationality.remove(value);
+                // 기타 필터
+                _selectedSmoke.remove(value);
+                _selectedDrunk.remove(value);
+                _selectedReligion.remove(value);
               });
             },
             child: Icon(
@@ -579,6 +654,96 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                   : widget.initialValues?['benefits'] != null ? [widget.initialValues!['benefits'].toString()] : []),
               (value) {
                 setState(() => _selectedWelfare.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 성별
+          if (_selectedGender.isNotEmpty || widget.initialValues?.containsKey('gender') == true) ...[
+            _buildSectionTitle('성별'),
+            _buildSelectedChips(
+              _selectedGender.isNotEmpty ? _selectedGender :
+                (widget.initialValues?['gender'] is List 
+                  ? List<String>.from(widget.initialValues!['gender']) 
+                  : widget.initialValues?['gender'] != null ? [widget.initialValues!['gender'].toString()] : []),
+              (value) {
+                setState(() => _selectedGender.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 최종 학력
+          if (_selectedEducation.isNotEmpty || widget.initialValues?.containsKey('education') == true) ...[
+            _buildSectionTitle('최종 학력'),
+            _buildSelectedChips(
+              _selectedEducation.isNotEmpty ? _selectedEducation :
+                (widget.initialValues?['education'] is List 
+                  ? List<String>.from(widget.initialValues!['education']) 
+                  : widget.initialValues?['education'] != null ? [widget.initialValues!['education'].toString()] : []),
+              (value) {
+                setState(() => _selectedEducation.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 국적
+          if (_selectedNationality.isNotEmpty || widget.initialValues?.containsKey('nationality') == true) ...[
+            _buildSectionTitle('국적'),
+            _buildSelectedChips(
+              _selectedNationality.isNotEmpty ? _selectedNationality :
+                (widget.initialValues?['nationality'] is List 
+                  ? List<String>.from(widget.initialValues!['nationality']) 
+                  : widget.initialValues?['nationality'] != null ? [widget.initialValues!['nationality'].toString()] : []),
+              (value) {
+                setState(() => _selectedNationality.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 흡연 여부
+          if (_selectedSmoke.isNotEmpty || widget.initialValues?.containsKey('smoke') == true) ...[
+            _buildSectionTitle('흡연 여부'),
+            _buildSelectedChips(
+              _selectedSmoke.isNotEmpty ? _selectedSmoke :
+                (widget.initialValues?['smoke'] is List 
+                  ? List<String>.from(widget.initialValues!['smoke']) 
+                  : widget.initialValues?['smoke'] != null ? [widget.initialValues!['smoke'].toString()] : []),
+              (value) {
+                setState(() => _selectedSmoke.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 음주 여부
+          if (_selectedDrunk.isNotEmpty || widget.initialValues?.containsKey('drunk') == true) ...[
+            _buildSectionTitle('음주 여부'),
+            _buildSelectedChips(
+              _selectedDrunk.isNotEmpty ? _selectedDrunk :
+                (widget.initialValues?['drunk'] is List 
+                  ? List<String>.from(widget.initialValues!['drunk']) 
+                  : widget.initialValues?['drunk'] != null ? [widget.initialValues!['drunk'].toString()] : []),
+              (value) {
+                setState(() => _selectedDrunk.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 종교
+          if (_selectedReligion.isNotEmpty || widget.initialValues?.containsKey('religion') == true) ...[
+            _buildSectionTitle('종교'),
+            _buildSelectedChips(
+              _selectedReligion.isNotEmpty ? _selectedReligion :
+                (widget.initialValues?['religion'] is List 
+                  ? List<String>.from(widget.initialValues!['religion']) 
+                  : widget.initialValues?['religion'] != null ? [widget.initialValues!['religion'].toString()] : []),
+              (value) {
+                setState(() => _selectedReligion.remove(value));
               },
             ),
             SizedBox(height: 16),
