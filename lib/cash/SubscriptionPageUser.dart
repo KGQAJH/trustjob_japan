@@ -893,6 +893,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
         // 3️⃣ 잠금/구매 상태 즉시 갱신
         await _checkGlobalLocks();
         await _loadPurchaseStatus();
+        await _loadExpirationTimes(); // ⏱️ 만료 시간 즉시 갱신
 
         // 4️⃣ A광고 구매 후처리
         if (item['product_id'] == 'user_ad_A') {

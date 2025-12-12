@@ -47,12 +47,16 @@ class _ShimmerSkeletonState extends State<ShimmerSkeleton>
 
   @override
   Widget build(BuildContext context) {
+    // NaN, infinity 방지를 위한 유효값 검증
+    final validWidth = (widget.width.isFinite && widget.width > 0) ? widget.width : 100.0;
+    final validHeight = (widget.height.isFinite && widget.height > 0) ? widget.height : 100.0;
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         return Container(
-          width: widget.width,
-          height: widget.height,
+          width: validWidth,
+          height: validHeight,
           decoration: BoxDecoration(
             color: Colors.grey[300],
             borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
@@ -63,26 +67,26 @@ class _ShimmerSkeletonState extends State<ShimmerSkeleton>
               children: [
                 // 배경 (회색)
                 Container(
-                  width: widget.width,
-                  height: widget.height,
+                  width: validWidth,
+                  height: validHeight,
                   color: Colors.grey[300],
                 ),
                 // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
                 Positioned.fill(
                   child: Transform.translate(
                     offset: Offset(
-                      (widget.width * 2) * _controller.value - widget.width,
+                      (validWidth * 2) * _controller.value - validWidth,
                       0,
                     ),
                     child: Container(
-                      width: widget.width * 0.6,
+                      width: validWidth * 0.6,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                           colors: [
                             Colors.transparent,
-                            Colors.white.withOpacity(0.6),
+                            Colors.white.withValues(alpha: 0.6),
                             Colors.transparent,
                           ],
                           stops: const [0.0, 0.5, 1.0],
