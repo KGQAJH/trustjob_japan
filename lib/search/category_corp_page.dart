@@ -375,9 +375,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     final filtered = _getFilteredCompanyList();
     final displayedList = filtered.take(_displayedCount).toList();
     final hasMore = _displayedCount < filtered.length;
-    // 5개째 항목 아래에 배너형 광고 배치
-    final adIndex = displayedList.length >= 5 ? 5 : -1;
-    final totalCount = displayedList.length + (adIndex != -1 ? 1 : 0);
 
     return Stack(
       children: [
@@ -406,11 +403,29 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 isScrolled: _isScrolled,
               ),
             ),
-        // 슬롯형 광고 (상단)
+        // 슬롯형 광고 (상단 - 프리미엄 채용)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(left: 0, right: 0, top: 0, bottom: 8),
+            padding: const EdgeInsets.only(left: 0, right: 0, top: 0, bottom: 0),
             child: AdComponentSearch(corpId: _corpId ?? '', userId: _userId ?? ''),
+          ),
+        ),
+        // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
+        SliverToBoxAdapter(
+          child: Container(
+            margin: const EdgeInsets.only(top: 8, bottom: 12),
+            height: 2,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  Color(0xFFEAB349),
+                  Color(0xFFEAB349),
+                  Colors.transparent,
+                ],
+                stops: [0.0, 0.15, 0.85, 1.0],
+              ),
+            ),
           ),
         ),
         // 회사 목록
@@ -418,15 +433,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
-                if (adIndex != -1 && index == adIndex) {
-                  // 배너형 광고 (5개째 항목 아래)
-                  return const AdSlider2(horizontalPadding: 0);
-                }
-                final dataIndex =
-                    (adIndex != -1 && index > adIndex) ? index - 1 : index;
-                return _buildCompanyCard(displayedList[dataIndex], dataIndex);
+                return _buildCompanyCard(displayedList[index], index);
               },
-              childCount: totalCount,
+              childCount: displayedList.length,
             ),
           )
         else if (_hasSearched && filtered.isEmpty)
@@ -474,6 +483,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               ),
             ),
           ),
+        // ✅ BigAds 항상 최하단 배치
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 8),
+            child: const AdSlider2(horizontalPadding: 0),
+          ),
+        ),
         SliverToBoxAdapter(child: SizedBox(height: 20)),
       ],
       ),
@@ -1175,17 +1191,19 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             debugPrint('🔍 [직군 필터링] 회사 직군 목록 (파싱 후): $corpJobs');
 
             // 사용자가 선택한 직군이 회사의 직군 목록에 포함되어 있으면 통과 (3개 선택 시 각각 매칭되는 회사 모두 노출)
+            // 회원가입 시 저장 포맷("대분류 소분류")과 필터 선택값("소분류")이 다를 수 있으므로 contains로 검색
             if (values.isNotEmpty && corpJobs.isNotEmpty) {
               bool hasMatch = false;
               for (final selectedJob in values) {
-                final trimmedSelected = selectedJob.trim();
-                // 정확히 일치하는지 확인 (대소문자 무시)
+                final trimmedSelected = selectedJob.trim().toLowerCase();
+                // 정확히 일치하거나 포함 관계 확인 (회원가입 포맷과 필터 포맷 차이 처리)
                 for (final corpJob in corpJobs) {
-                  final trimmedCorpJob = corpJob.trim();
-                  if (trimmedSelected == trimmedCorpJob || 
-                      trimmedSelected.toLowerCase() == trimmedCorpJob.toLowerCase()) {
+                  final trimmedCorpJob = corpJob.trim().toLowerCase();
+                  if (trimmedSelected == trimmedCorpJob ||
+                      trimmedCorpJob.contains(trimmedSelected) ||
+                      trimmedSelected.contains(trimmedCorpJob)) {
                     hasMatch = true;
-                    debugPrint('✅ [직군 필터링] 매칭 성공: "$trimmedSelected" == "$trimmedCorpJob"');
+                    debugPrint('✅ [직군 필터링] 매칭 성공: "$selectedJob" ⊆ "$corpJob"');
                     break;
                   }
                 }
@@ -1208,7 +1226,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             // ★ 서버는 corpJobs 로 내려올 수 있음 → 둘 다 지원
             final dynamic raw = corp['jobs'] ?? corp['corpJobs'];
             List<String> corpJobs = [];
-            
+
             // 데이터 파싱 (JSON 배열, 쉼표로 구분된 문자열, 리스트 모두 처리)
             // "/" 문자가 포함된 직군명도 정확히 파싱되도록 개선
             if (raw is String) {
@@ -1244,20 +1262,22 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             jobData.forEach((category, items) {
               allSubItems.addAll(items);
             });
-            
+
             // 선택된 값 중 하위 항목만 필터링
             final filterValues = values.where((v) => allSubItems.contains(v)).toList();
-            
+
             // 사용자가 선택한 직군이 회사의 직군 목록에 포함되어 있으면 통과 (3개 선택 시 각각 매칭되는 회사 모두 노출)
+            // 회원가입 시 저장 포맷("대분류 소분류")과 필터 선택값("소분류")이 다를 수 있으므로 contains로 검색
             if (filterValues.isNotEmpty && corpJobs.isNotEmpty) {
               bool hasMatch = false;
               for (final selectedJob in filterValues) {
-                final trimmedSelected = selectedJob.trim();
-                // 정확히 일치하는지 확인 (대소문자 무시)
+                final trimmedSelected = selectedJob.trim().toLowerCase();
+                // 정확히 일치하거나 포함 관계 확인 (회원가입 포맷과 필터 포맷 차이 처리)
                 for (final corpJob in corpJobs) {
-                  final trimmedCorpJob = corpJob.trim();
-                  if (trimmedSelected == trimmedCorpJob || 
-                      trimmedSelected.toLowerCase() == trimmedCorpJob.toLowerCase()) {
+                  final trimmedCorpJob = corpJob.trim().toLowerCase();
+                  if (trimmedSelected == trimmedCorpJob ||
+                      trimmedCorpJob.contains(trimmedSelected) ||
+                      trimmedSelected.contains(trimmedCorpJob)) {
                     hasMatch = true;
                     break;
                   }

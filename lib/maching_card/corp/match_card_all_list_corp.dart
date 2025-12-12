@@ -328,6 +328,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           _isLoading = false;
         });
 
+        // ✅ 카드 로드 시간 기록 (12시간 후 푸시 알림용)
+        _recordCardLoadTime();
+
         debugPrint('[CORP MATCH] 📊 Total data: ${_allData.length}');
         if (_allData.isNotEmpty) {
           final firstItem = _allData.first;
@@ -351,6 +354,23 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       setState(() => _isLoading = false);
     } finally {
       _busy = false;
+    }
+  }
+
+  /// 카드 로드 시간 기록 (12시간 후 푸시 알림용)
+  Future<void> _recordCardLoadTime() async {
+    try {
+      await http.post(
+        Uri.parse('${AppConfig.apiBaseUrl}/card_load/record'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'target_type': 'corp',
+          'target_id': widget.corpId,
+        }),
+      );
+      debugPrint('[카드 로드] 시간 기록 완료: corp ${widget.corpId}');
+    } catch (e) {
+      debugPrint('[카드 로드] 시간 기록 실패: $e');
     }
   }
 

@@ -437,6 +437,24 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 child: const AdComponentUserSearch(userId: '', corpId: ''),
               ),
             ),
+            // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 12),
+                height: 2,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      Color(0xFFEAB349),
+                      Color(0xFFEAB349),
+                      Colors.transparent,
+                    ],
+                    stops: [0.0, 0.15, 0.85, 1.0],
+                  ),
+                ),
+              ),
+            ),
             SliverFillRemaining(
               child: Center(
                 child: Text(
@@ -448,13 +466,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: SizedBox(height: 10)),
+            // ✅ BigAds 항상 최하단 배치
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-                child: AdSlider2(horizontalPadding: 0),
+                padding: const EdgeInsets.only(top: 16, bottom: 8),
+                child: const AdSlider2(horizontalPadding: 0),
               ),
             ),
+            SliverToBoxAdapter(child: SizedBox(height: 20)),
           ],
         ),
       );
@@ -463,9 +482,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     final filtered = _getFilteredUserList();
     final displayedList = filtered.take(_displayedCount).toList();
     final hasMore = _displayedCount < filtered.length;
-    // 5개째 항목 아래에 배너형 광고 배치
-    final adIndex = displayedList.length >= 5 ? 5 : -1;
-    final totalCount = displayedList.length + (adIndex != -1 ? 1 : 0);
 
     return Stack(
       children: [
@@ -500,20 +516,32 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                   child: AdComponentUserSearch(userId: _userId ?? '', corpId: _corpId ?? ''),
                 ),
               ),
+              // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 8, bottom: 12),
+                  height: 2,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Color(0xFFEAB349),
+                        Color(0xFFEAB349),
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.15, 0.85, 1.0],
+                    ),
+                  ),
+                ),
+              ),
               // 유저 목록
               if (displayedList.isNotEmpty)
                 SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      if (adIndex != -1 && index == adIndex) {
-                        // 배너형 광고 (5개째 항목 아래)
-                        return const AdSlider2(horizontalPadding: 0);
-                      }
-                      final dataIndex =
-                          (adIndex != -1 && index > adIndex) ? index - 1 : index;
-                      return _builduserCard(displayedList[dataIndex], dataIndex);
+                      return _builduserCard(displayedList[index], index);
                     },
-                    childCount: totalCount,
+                    childCount: displayedList.length,
                   ),
                 )
               else if (_hasSearched && filtered.isEmpty)
@@ -561,6 +589,13 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                     ),
                   ),
                 ),
+              // ✅ BigAds 항상 최하단 배치
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  child: const AdSlider2(horizontalPadding: 0),
+                ),
+              ),
               SliverToBoxAdapter(child: SizedBox(height: 20)),
             ],
           ),

@@ -337,6 +337,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _isLoading = false;
         });
 
+        // ✅ 카드 로드 시간 기록 (12시간 후 푸시 알림용)
+        _recordCardLoadTime();
+
         // 빈 리스트를 받았고 reset이 아직 시도되지 않았다면 reset으로 재시도
         if (_allData.isEmpty && !reset) {
           print('📝 모든 항목을 다 봤습니다. 처음부터 다시 시작합니다.');
@@ -353,6 +356,23 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+
+  /// 카드 로드 시간 기록 (12시간 후 푸시 알림용)
+  Future<void> _recordCardLoadTime() async {
+    try {
+      await http.post(
+        Uri.parse('${AppConfig.apiBaseUrl}/card_load/record'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'target_type': 'user',
+          'target_id': widget.userId,
+        }),
+      );
+      debugPrint('[카드 로드] 시간 기록 완료: user ${widget.userId}');
+    } catch (e) {
+      debugPrint('[카드 로드] 시간 기록 실패: $e');
     }
   }
 
