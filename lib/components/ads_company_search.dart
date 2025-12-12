@@ -935,20 +935,28 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                             // 규모와 복지
                             Row(
                               children: [
-                                Text(
-                                  scaleText,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.white,
+                                Flexible(
+                                  child: Text(
+                                    scaleText,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
                                   ),
                                 ),
                                 if (welfareText.isNotEmpty) ...[
                                   const SizedBox(width: 6),
-                                  Text(
-                                    welfareText,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      color: Colors.white,
+                                  Flexible(
+                                    child: Text(
+                                      welfareText,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        color: Colors.white,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
                                     ),
                                   ),
                                 ],
@@ -963,6 +971,8 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                                   fontSize: 16,
                                   color: Colors.white,
                                 ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
                               ),
                             ],
                             const SizedBox(height: 70),
