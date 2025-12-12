@@ -74,28 +74,7 @@ class NaverLoginService {
         final String name = acc?.name ?? '';
         final String mobile = acc?.mobile ?? '';
 
-        // ✅ NaverAccountResult 객체 전체 출력 (디버깅용)
-        debugPrint('🔍 [네이버] NaverAccountResult 전체 객체:');
-        debugPrint('acc.toString(): $acc');
-
-        // ✅ 네이버 로그인 수집 정보 전체 로그
-        debugPrint('========================================');
-        debugPrint('🔵 [네이버 로그인] 수집된 정보:');
-        debugPrint('========================================');
-        debugPrint('ID (고유값): $naverId');
-        debugPrint('이름 (name): $name');
-        debugPrint('휴대폰 번호 (mobile): $mobile');
-        debugPrint('이메일 (email): ${acc?.email ?? '(수집되지 않음)'}');
-        debugPrint('닉네임 (nickname): ${acc?.nickname ?? '(수집되지 않음)'}');
-        debugPrint('성별 (gender): ${acc?.gender ?? '(수집되지 않음)'}');
-        debugPrint('출생연도 (birthYear): ${acc?.birthYear ?? '(수집되지 않음)'}');
-        debugPrint('생일 (birthday): ${acc?.birthday ?? '(수집되지 않음)'}');
-        debugPrint('나이대 (age): ${acc?.age ?? '(수집되지 않음)'}');
-        debugPrint('프로필 이미지: ${acc?.profileImage ?? '(수집되지 않음)'}');
-        debugPrint('========================================');
-        debugPrint('Access Token: ${token.accessToken}');
-        debugPrint('Token Type: ${token.tokenType}');
-        debugPrint('========================================');
+        // 네이버 로그인 성공 (개인정보 로그 제거됨)
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('네이버 로그인 성공: $name')),
@@ -223,13 +202,7 @@ class NaverLoginService {
   /// 현재 로그인된 계정 정보
   Future<NaverAccountResult?> getCurrentAccount() async {
     try {
-      final NaverAccountResult? acc =
-          await FlutterNaverLogin.getCurrentAccount();
-      if (acc != null) {
-        debugPrint(
-            '[NAVER][getCurrentAccount] id=${acc.id}, name=${acc.name}, mobile=${acc.mobile}');
-      }
-      return acc;
+      return await FlutterNaverLogin.getCurrentAccount();
     } catch (_) {
       return null;
     }

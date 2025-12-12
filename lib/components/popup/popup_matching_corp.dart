@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class MatchingResultPopup_corp extends StatefulWidget {
   final String corpId; // 기업 ID
@@ -29,7 +30,7 @@ class _MatchingCorpResultPopupState extends State<MatchingResultPopup_corp> {
     try {
       // 엔드포인트: 기업 → 유저 매칭 결과를 반환 (라우터가 /matching_corp_user 아래에 마운트되어 있다고 가정)
       final url = Uri.parse(
-          "https://api.itlab.io.kr/matching_corp_user/company?corpId=${Uri.encodeComponent(corpId)}");
+          "${AppConfig.apiBaseUrl}/matching_corp_user/company?corpId=${Uri.encodeComponent(corpId)}");
 
       print("DEBUG: 호출 URL = $url");
       final response = await http.get(url);

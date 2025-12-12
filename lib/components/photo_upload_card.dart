@@ -6,9 +6,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 // 백엔드 API 엔드포인트
-const String backendApiUrl = 'https://api.itlab.io.kr/vision_api/validate';
+final String backendApiUrl = '${AppConfig.apiBaseUrl}/vision_api/validate';
 
 class PhotoUploadCard extends StatefulWidget {
   final String? iconPath; // SVG 아이콘 경로 (null이면 camera.svg 사용)

@@ -12,6 +12,7 @@ import 'package:socket_io_client/socket_io_client.dart' as IO; // ✅ WebSocket
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'job_review_form.dart'; // ✅ 리뷰 작성 페이지
 import '../widgets/report_dialog.dart'; // ✅ 신고 다이얼로그
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -156,7 +157,7 @@ class _JobPostListPageState extends State<JobPostListPage>
         final postId = post['id']?.toString();
         final resp = await http.get(
           Uri.parse(
-              'https://api.itlab.io.kr/job_posts/$postId?user_id=$userId&user_type=${widget.currentUserType}'),
+              '${AppConfig.apiBaseUrl}/job_posts/$postId?user_id=$userId&user_type=${widget.currentUserType}'),
         );
         if (resp.statusCode == 200) {
           final data = jsonDecode(utf8.decode(resp.bodyBytes));
@@ -172,7 +173,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       // 리뷰 작성 여부 확인
       final checkResp = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/job_review/check/$matchId/${widget.currentUserType}'),
+            '${AppConfig.apiBaseUrl}/job_review/check/$matchId/${widget.currentUserType}'),
       );
 
       if (checkResp.statusCode == 200) {
@@ -299,7 +300,7 @@ class _JobPostListPageState extends State<JobPostListPage>
 
       if (currentUserId == null || currentUserType == null) return;
 
-      _socket = IO.io('https://api.itlab.io.kr', <String, dynamic>{
+      _socket = IO.io('${AppConfig.apiBaseUrl}', <String, dynamic>{
         'transports': ['websocket'],
         'autoConnect': true,
       });
@@ -368,7 +369,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
 
       // API URL 구성
-      String apiUrl = 'https://api.itlab.io.kr/job_posts?page=1&size=20';
+      String apiUrl = '${AppConfig.apiBaseUrl}/job_posts?page=1&size=20';
       if (currentUserId != null && currentUserType != null) {
         apiUrl += '&user_id=$currentUserId&user_type=$currentUserType';
       }
@@ -524,7 +525,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
 
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/job_posts/$postId/hide'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/$postId/hide'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': currentUserId,
@@ -598,7 +599,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
 
       final response = await http.delete(
-        Uri.parse('https://api.itlab.io.kr/job_posts/$postId/hide'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/$postId/hide'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': currentUserId,
@@ -1426,7 +1427,7 @@ class _JobPostListPageState extends State<JobPostListPage>
     if (originalImageUrl.isNotEmpty && imageKey.isNotEmpty) {
       // S3 키에 슬래시가 포함되어 있으므로 URL 인코딩
       final encodedKey = Uri.encodeComponent(imageKey);
-      imageUrl = 'https://api.itlab.io.kr/job_posts/image/$encodedKey';
+      imageUrl = '${AppConfig.apiBaseUrl}/job_posts/image/$encodedKey';
     }
 
     print('🖼️ 게시글 ${post['id']} 원본 URL: "$originalImageUrl"');

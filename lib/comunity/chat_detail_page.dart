@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'communication_tab_page.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 import 'package:flutter/services.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ChatDetailPage extends StatefulWidget {
   final String userId;
@@ -129,7 +130,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
 
     final response = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/chat_rooms?corpId=${widget.corpId}&userId=${widget.userId}'));
+        '${AppConfig.apiBaseUrl}/chat_rooms?corpId=${widget.corpId}&userId=${widget.userId}'));
 
     debugPrint('🔍 [채팅방 조회] 응답 상태: ${response.statusCode}');
     debugPrint('🔍 [채팅방 조회] 응답 본문: ${response.body}');
@@ -193,7 +194,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     try {
       final response = await http.get(Uri.parse(
-          'https://api.itlab.io.kr/chat_rooms/status?roomId=$roomId'));
+          '${AppConfig.apiBaseUrl}/chat_rooms/status?roomId=$roomId'));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -217,7 +218,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         '🔍 [공지사항 조회] roomId: $roomId, targetType: ${widget.currentUserType}');
 
     final response = await http.get(Uri.parse(
-      'https://api.itlab.io.kr/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
+      '${AppConfig.apiBaseUrl}/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
     ));
 
     debugPrint('🔍 [공지사항 조회] 응답 상태: ${response.statusCode}');
@@ -248,7 +249,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     if (roomId == null) return;
 
     final response = await http.patch(
-      Uri.parse('https://api.itlab.io.kr/chat/chat_messages/mark_read'),
+      Uri.parse('${AppConfig.apiBaseUrl}/chat/chat_messages/mark_read'),
       headers: {'Content-Type': 'application/json'},
       body: json.encode({
         'roomId': roomId,
@@ -269,7 +270,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     if (roomId == null) return;
 
     final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/chat/chat_messages?roomId=$roomId'));
+        Uri.parse('${AppConfig.apiBaseUrl}/chat/chat_messages?roomId=$roomId'));
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -288,7 +289,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       false,
       () async {
         final res = await http.post(
-          Uri.parse('https://api.itlab.io.kr/chat_rooms/leave'),
+          Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/leave'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({
             'roomId': roomId,
@@ -354,7 +355,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
 
     debugPrint('🔌 [ChatDetail] 새 소켓 연결 시도...');
-    socket = IO.io('https://api.itlab.io.kr', <String, dynamic>{
+    socket = IO.io('${AppConfig.apiBaseUrl}', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
       // ✅ 재연결 설정 추가
@@ -847,7 +848,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     try {
       if (finalUserName.isEmpty) {
         final userRes = await http
-            .get(Uri.parse('https://api.itlab.io.kr/users/${widget.userId}'));
+            .get(Uri.parse('${AppConfig.apiBaseUrl}/users/${widget.userId}'));
         if (userRes.statusCode == 200) {
           final data = json.decode(userRes.body);
           finalUserName = data['name'] ?? '유저';
@@ -855,7 +856,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       }
       if (finalCorpName.isEmpty) {
         final corpRes = await http
-            .get(Uri.parse('https://api.itlab.io.kr/company/${widget.corpId}'));
+            .get(Uri.parse('${AppConfig.apiBaseUrl}/company/${widget.corpId}'));
         if (corpRes.statusCode == 200) {
           final data = json.decode(corpRes.body);
           finalCorpName = data['corp_name'] ?? '기업';

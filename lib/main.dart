@@ -66,7 +66,6 @@ import 'comunity/chat_detail_page.dart';
 import 'comunity/chat_main_page.dart';
 import 'comunity/noti_page.dart';
 import 'comunity/communication_tab_page.dart';
-import 'components/popup/popup_sort.dart';
 import 'option/my_info_page.dart';
 import '99_none_used/hrm/hrm_page.dart';
 import 'option/option_page.dart';
@@ -519,6 +518,19 @@ class FigmaToCodeApp extends StatelessWidget {
         progressIndicatorTheme:
             const ProgressIndicatorThemeData(color: Colors.black),
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
+        // ✅ 스낵바 테마 - 대표색상 배경
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: Color(0xFFEAB349), // 앱 대표 색상
+          contentTextStyle: TextStyle(
+            color: Colors.white,
+            fontFamily: 'NotoSansKR',
+            fontWeight: FontWeight.w500,
+          ),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+        ),
         // 입력 필드 테마 지정
         inputDecorationTheme: InputDecorationTheme(
           // 🔹 포커스가 없는 기본 상태
@@ -552,7 +564,6 @@ class FigmaToCodeApp extends StatelessWidget {
         '/splash': (context) => SplashStoryPage(), // ← run_app.dart의 초기 애니메이션
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
         '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
-        '/popup_sort': (context) => PopupSort(),
 
         // ✅ 회원가입
         '/account_type': (context) => AccountType(),

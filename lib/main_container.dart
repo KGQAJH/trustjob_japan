@@ -11,6 +11,7 @@ import 'package:lottie/lottie.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'widgets/skeleton_loading.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너
 class MainContainer extends StatefulWidget {
@@ -102,7 +103,7 @@ class _MainContainerState extends State<MainContainer>
           ? 'user_id=$targetId'
           : 'corp_id=$targetId';
       final notifUrl =
-          Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
+          Uri.parse("${AppConfig.apiBaseUrl}/notifications?$notifParam");
       final notifResponse = await http.get(notifUrl);
 
       bool hasUnreadNotif = false;
@@ -119,8 +120,8 @@ class _MainContainerState extends State<MainContainer>
 
       // 2. 읽지 않은 채팅 체크
       final chatUrl = widget.currentUserType == 'user'
-          ? Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$targetId')
-          : Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$targetId');
+          ? Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/user?userId=$targetId')
+          : Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms?corpId=$targetId');
 
       final chatResponse = await http.get(chatUrl);
 

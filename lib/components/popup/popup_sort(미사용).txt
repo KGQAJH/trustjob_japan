@@ -6,11 +6,11 @@ import 'package:trustjob/components/popup/popup_select_city_1.dart';
 import 'package:trustjob/components/popup/popup_work_type_1.dart';
 import 'package:trustjob/components/popup/popup_work_input_1.dart';
 import 'package:trustjob/components/popup/popup_work_input_3.dart';
-import 'package:trustjob/components/popup/popup_select_job_1(%EB%AF%B8%EC%82%AC%EC%9A%A9).txt';
-import 'package:trustjob/components/popup/popup_state_onlysort.dart';
 import 'package:trustjob/components/popup/popup_state_basic.dart';
 import 'package:trustjob/components/popup/popup_user_career.dart';
 import 'package:trustjob/components/popup/popup_corp_info.dart';
+import 'package:trustjob/components/popup/popup_welfare_filter.dart';
+import 'package:trustjob/components/popup/popup_scale_filter.dart';
 
 import 'popup_corp_em_info.dart';
 
@@ -61,6 +61,9 @@ class _PopupSortState extends State<PopupSort> {
   List<String> _selectedMbti = [];
   List<String> selectedSales = [];
   List<String> selectedEmployee = [];
+  List<String> selectedWelfareBenefits = [];
+  List<String> selectedWelfareHolidays = [];
+  List<String> selectedScale = [];
 
   final _scroll = ScrollController();
   final _cityKey = GlobalKey(); // 지역 섹션을 위한 키
@@ -73,44 +76,92 @@ class _PopupSortState extends State<PopupSort> {
   final _workcorpeminfoKey = GlobalKey(); // 성별국적나이경력
   final _careerKey = GlobalKey(); // 성별국적나이경력
   final _corpInfo = GlobalKey(); // 성별국적나이경력
+  final _welfareKey = GlobalKey(); // 복지 필터
+  final _scaleKey = GlobalKey(); // 규모 필터
 
   final _keywordKey = GlobalKey(); // ★ 키워드 전용
 
   // 한글-키 + 단일 값으로 변환
   Map<String, dynamic> _buildFilterMap() {
-    return {
-      if (selectedCities.isNotEmpty)
-        'city': selectedCities
-            .map((c) => c.substring(0, 2)) // '서울 강남' → '서울'
-            .toList(),
-      if (_jobList.isNotEmpty) 'job': _jobList,
-      if (_selectedGender.isNotEmpty) 'gender': _selectedGender,
-      if (_selectedCareer.isNotEmpty) 'career': _selectedCareer,
-      if (_selectedNationality.isNotEmpty) 'nationality': _selectedNationality,
-      if (selectedWorkTypes.isNotEmpty) 'workType': selectedWorkTypes,
-      if (selectedWorkPeriods.isNotEmpty) 'minwork': selectedWorkPeriods,
-      if (selectedStartDates.isNotEmpty) 'startDate': selectedStartDates,
-      if (_selectedAge.isNotEmpty) 'age': _selectedAge,
-      if (_appealStatus.isNotEmpty) 'appealStatus': _appealStatus,
-      if (_jobExperience.isNotEmpty) 'jobExperience': _jobExperience,
-      if (_selectedMbti.isNotEmpty) 'mbti': _selectedMbti,
-      if (selectedSalaries.isNotEmpty) 'salary': selectedSalaries,
-      if (selectedHeightRanges.isNotEmpty) 'height': selectedHeightRanges,
-      if (selectedBody.isNotEmpty) 'body': selectedBody,
-      if (selectedFace.isNotEmpty) 'face': selectedFace,
-      if (selectedSmoke.isNotEmpty) 'smoke': selectedSmoke,
-      if (selectedDrunk.isNotEmpty) 'drunk': selectedDrunk,
-      if (selectedReligion.isNotEmpty) 'religion': selectedReligion,
-      if (selectedSpecialty.isNotEmpty) 'specialty': selectedSpecialty,
-      if (selectedPositions.isNotEmpty) 'positions': selectedPositions,
-      if (selectedLocations.isNotEmpty) 'locations': selectedLocations,
-      if (selectedWorkDays.isNotEmpty) 'workday': selectedWorkDays,
-      if (selectedWorkTimes.isNotEmpty) 'worktime': selectedWorkTimes,
-      if (selectedHolidays.isNotEmpty) 'holiday': selectedHolidays,
-      if (selectedBenefits.isNotEmpty) 'benefits': selectedBenefits,
-      if (selectedSales.isNotEmpty) 'sales': selectedSales,
-      if (selectedEmployee.isNotEmpty) 'employee': selectedEmployee,
-    };
+    final Map<String, dynamic> result = {};
+    
+    if (selectedCities.isNotEmpty) {
+      result['city'] = selectedCities.map((c) => c.substring(0, 2)).toList();
+    }
+    if (_jobList.isNotEmpty) result['job'] = _jobList;
+    if (_selectedGender.isNotEmpty) result['gender'] = _selectedGender;
+    if (_selectedCareer.isNotEmpty) result['career'] = _selectedCareer;
+    if (_selectedNationality.isNotEmpty) result['nationality'] = _selectedNationality;
+    if (selectedWorkTypes.isNotEmpty) result['workType'] = selectedWorkTypes;
+    if (selectedWorkPeriods.isNotEmpty) result['minwork'] = selectedWorkPeriods;
+    if (selectedStartDates.isNotEmpty) result['startDate'] = selectedStartDates;
+    if (_selectedAge.isNotEmpty) result['age'] = _selectedAge;
+    if (_appealStatus.isNotEmpty) result['appealStatus'] = _appealStatus;
+    if (_jobExperience.isNotEmpty) result['jobExperience'] = _jobExperience;
+    if (_selectedMbti.isNotEmpty) result['mbti'] = _selectedMbti;
+    if (selectedSalaries.isNotEmpty) result['salary'] = selectedSalaries;
+    if (selectedHeightRanges.isNotEmpty) result['height'] = selectedHeightRanges;
+    if (selectedBody.isNotEmpty) result['body'] = selectedBody;
+    if (selectedFace.isNotEmpty) result['face'] = selectedFace;
+    if (selectedSmoke.isNotEmpty) result['smoke'] = selectedSmoke;
+    if (selectedDrunk.isNotEmpty) result['drunk'] = selectedDrunk;
+    if (selectedReligion.isNotEmpty) result['religion'] = selectedReligion;
+    if (selectedSpecialty.isNotEmpty) result['specialty'] = selectedSpecialty;
+    if (selectedPositions.isNotEmpty) result['positions'] = selectedPositions;
+    if (selectedLocations.isNotEmpty) result['locations'] = selectedLocations;
+    if (selectedWorkDays.isNotEmpty) result['workday'] = selectedWorkDays;
+    if (selectedWorkTimes.isNotEmpty) result['worktime'] = selectedWorkTimes;
+    if (selectedHolidays.isNotEmpty) result['holiday'] = selectedHolidays;
+    if (selectedBenefits.isNotEmpty) result['benefits'] = selectedBenefits;
+    
+    // 복지 필터 (유저 검색용) - 기존 benefits/holiday보다 우선
+    if (selectedWelfareBenefits.isNotEmpty || selectedWelfareHolidays.isNotEmpty) {
+      // 휴무일이 있으면 "정기휴무일 있음"을 자동으로 benefits에 추가
+      final List<String> welfareBenefits = List.from(selectedWelfareBenefits);
+      if (selectedWelfareHolidays.isNotEmpty) {
+        welfareBenefits.add('정기휴무일 있음');
+      }
+      result['benefits'] = welfareBenefits;
+      if (selectedWelfareHolidays.isNotEmpty) {
+        result['holiday'] = selectedWelfareHolidays;
+      }
+    }
+    
+    if (selectedSales.isNotEmpty) result['sales'] = selectedSales;
+    
+    // 규모 필터 (유저 검색용) - 기존 employee보다 우선
+    if (selectedScale.isNotEmpty) {
+      result['employee'] = _convertScaleToEmployee(selectedScale);
+    } else if (selectedEmployee.isNotEmpty) {
+      result['employee'] = selectedEmployee;
+    }
+    
+    return result;
+  }
+
+  // 규모를 인원수 범위로 변환 (중복 제거)
+  List<String> _convertScaleToEmployee(List<String> scales) {
+    Set<String> employeeRanges = {};
+    for (final scale in scales) {
+      switch (scale) {
+        case '대기업':
+          employeeRanges.add('500명 이상');
+          break;
+        case '중견기업':
+          employeeRanges.add('300명 이상');
+          break;
+        case '중소기업':
+          employeeRanges.addAll(['10명 이상', '30명 이상', '50명 이상', '100명 이상']);
+          break;
+        case '스타트업':
+          employeeRanges.addAll(['10명 미만', '10명 이상', '30명 이상']);
+          break;
+        case '업체':
+          employeeRanges.add('10명 미만');
+          break;
+      }
+    }
+    return employeeRanges.toList();
   }
 
   @override
@@ -149,8 +200,11 @@ class _PopupSortState extends State<PopupSort> {
         // + 경력
         _scrollToKey(_careerKey);
       } else if (widget.initialSection == 'corpinfo') {
-        // + 경력
-        _scrollToKey(_corpInfo);
+        // + 규모
+        _scrollToKey(_scaleKey);
+      } else if (widget.initialSection == 'workinput2') {
+        // + 복지
+        _scrollToKey(_welfareKey);
       }
     });
   }
@@ -513,6 +567,56 @@ class _PopupSortState extends State<PopupSort> {
                       _selectedCareer = career;
                     });
                   },
+                ),
+              ],
+            ),
+          ),
+
+          // ───── 복지 필터 (유저 검색용)
+          Container(
+            key: _welfareKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('복지',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
+                const SizedBox(height: 8),
+                WelfareFilterWrap(
+                  onChanged: ({
+                    required List<String> benefits,
+                    required List<String> holidays,
+                  }) {
+                    setState(() {
+                      selectedWelfareBenefits = benefits;
+                      selectedWelfareHolidays = holidays;
+                    });
+                  },
+                  initialBenefits: selectedWelfareBenefits,
+                  initialHolidays: selectedWelfareHolidays,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 규모 필터 (유저 검색용)
+          Container(
+            key: _scaleKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('규모',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
+                const SizedBox(height: 8),
+                ScaleFilterWrap(
+                  onChanged: ({
+                    required List<String> scale,
+                  }) {
+                    setState(() {
+                      selectedScale = scale;
+                    });
+                  },
+                  initialScale: selectedScale,
                 ),
               ],
             ),

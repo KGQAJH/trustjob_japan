@@ -3,75 +3,139 @@ import 'package:flutter/material.dart';
 class PopupSelectJob extends StatefulWidget {
   final Map<String, String>? existingSelectedJob;
 
-  static const Map<String, Map<String, List<String>>> categorizedItems = {
-    "외식, 음료": {
-      // 한식/분식, 양식, 중식, 일식을 세분화
-      "한식/분식": ["서빙", "주방장/조리사", "주방보조/설거지", "찬모/밑반찬", "홀 매니저"],
-      "양식/레스토랑": ["양식 셰프", "파스타/피자 조리사", "주방보조", "홀 서빙", "소믈리에", "홀 매니저"],
-      "일식/중식": ["스시맨/롤맨", "중식 셰프(탕수/볶음/면)", "주방보조", "홀 서빙", "홀 매니저"],
-      "카페/디저트": ["바리스타", "제과/제빵", "베이커리/도넛/떡", "아이스크림/디저트", "홀 서빙"],
-      "주점/급식": ["호프/포차 서빙", "바(Bar)", "급식/푸드시스템", "도시락/반찬", "홀 매니저"],
-    },
-    "매장 관리, 판매": {
-      // 오프라인 판매, 온라인 판매 등을 구분
-      "오프라인 판매/유통": [
-        "매장 관리",
-        "캐셔/카운터",
-        "판촉 도우미",
-        "재고/상품관리",
-        "마트/유통점",
-        "도소매/전통시장"
-      ],
-      "온라인 판매/유통": ["MD/쇼핑몰 운영", "오픈마켓 관리", "CS/고객문의", "송장/포장", "배송/택배 준비"],
-      "전문 매장": ["편의점", "의류/잡화/쥬얼리", "뷰티/헬스 스토어", "휴대폰/전자기기 매장", "가구/인테리어"],
-    },
-    "서비스": {
-      "관광/숙박": ["놀이공원/테마파크", "호텔/리조트", "여행/캠프/레포츠", "프론트 데스크", "객실 관리"],
-      "공연/이벤트": [
-        "영화관/공연장",
-        "전시/컨벤션/세미나",
-        "이벤트/행사 스텝",
-        "무대/음향/조명",
-      ],
-      "미용/케어": ["헤어디자이너", "미용보조", "피부관리/마사지", "네일아트", "반려동물미용"],
-    },
-    "사무직": {
-      "사무지원": ["사무보조", "문서작성/자료조사", "데이터수집/가공", "비서", "리셉션/안내"],
-      "경영/회계": ["회계보조", "경리", "인사/총무", "세무보조"],
-      "마케팅": ["마케팅/광고/홍보", "바이럴/SNS 마케팅", "시장조사/분석", "프로모션 기획"],
-    },
-    "고객상담, 리서치, 영업": {
-      "영업": ["오프라인 영업/판매", "영업관리/지원", "금융/보험영업", "방문영업"],
-      "고객 상담": ["콜센터관리/모니터링", "고객상담/인바운드", "텔레마케팅/아웃바운드", "CS관리"],
-    },
-    "생산, 건설, 노무": {
-      "제조/물류": ["제조/가공/조립", "입출고/창고관리", "상하차/소화물 분류", "물류피킹/포장", "포크레인/지게차 운전"],
-      "건설/현장": ["공사/건설현장", "전기/배관/설비", "인테리어/리모델링", "철거/용접", "조선소"],
-    },
-    "IT, 기술": {
-      "개발/프로그래밍": ["웹기획/PM", "프론트엔드", "백엔드", "풀스택", "모바일 앱 개발", "게임 개발"],
-      "네트워크/보안": ["서버/시스템 관리", "네트워크 관리", "보안 엔지니어", "QA/테스터"],
-    },
-    "디자인": {
-      "디지털 디자인": ["웹/모바일 디자인", "UI/UX 디자인", "그래픽/영상 편집", "콘텐츠 디자인"],
-      "산업 디자인": ["제품/산업디자인", "CAD/CAM/인테리어", "패션/잡화디자인", "공예/액세서리"],
-    },
-    "미디어": {
-      "방송/촬영": ["보조출연/방청", "방송스텝/촬영보조", "동영상 촬영/편집", "조명/음향", "유튜브/크리에이터"],
-      "출판/언론": ["신문/잡지/출판", "교정/교열", "온라인 에디터/콘텐츠 작성"],
-    },
-    "운전, 배달": {
-      "운송/운전": ["화물/운송/이사", "택배/배송기사", "중장비/특수차", "버스/셔틀운전", "택시/대리/수행기사"],
-      "배달": ["퀵 서비스", "배달대행/음식배달", "도보 배달", "오토바이 배달"],
-    },
-    "병원, 간호, 연구": {
-      "의료/간호": ["간호조무사/간호사", "의료기사", "간병/요양보호사", "원무/코디네이터"],
-      "연구/실험": ["실험/연구보조", "임상시험", "생동성 실험", "연구원/RA"],
-    },
-    "교육, 강사": {
-      "운동/예체능": ["요가/필라테스 강사", "피트니스 트레이너", "레저스포츠 강사", "스포츠 코치", "방송댄스 강사"],
-      "학교/학원": ["유아/유치원", "방문/학습지", "보조교사", "자격증/기술학원", "입시학원 강사"],
-    }
+  static const Map<String, List<String>> categorizedItems = {
+    "서비스직": [
+      "매장관리/판매",
+      "유통/물류",
+      "고객서비스/상담",
+      "미용/뷰티",
+      "음식/조리",
+      "바리스타",
+      "숙박/여행/관광",
+      "레저/스포츠",
+      "이벤트/프로모션",
+      "주차/발렛",
+      "안내/리셉션/매표",
+      "반려동물/펫케어",
+      "돌봄/요양/간병",
+      "배달/라이더",
+    ],
+    "사무직": [
+      "경영/기획/전략",
+      "인사/총무/교육",
+      "회계/재무/세무",
+      "마케팅/광고/홍보",
+      "법무/특허/규제",
+      "사무보조/문서관리",
+      "비서/임원지원",
+      "구매/자재관리",
+      "공공행정/공공기관",
+      "CS/영업관리",
+      "ESG/CSR",
+    ],
+    "생산/기술직": [
+      "제조/생산/조립",
+      "포장/검수/출고",
+      "품질관리/검사(QC)",
+      "생산관리/공정관리",
+      "설비/보전/정비",
+      "전기/전자기술",
+      "기계/금속(CNC/밀링/선반)",
+      "자동차정비/차량정비",
+      "안전관리",
+      "환경/폐기물관리",
+    ],
+    "IT/개발": [
+      "웹개발",
+      "앱개발",
+      "게임개발",
+      "프론트엔드/백엔드",
+      "데이터/AI/ML",
+      "DB/네트워크/보안",
+      "클라우드/DevOps",
+      "HW/임베디드",
+      "QA/테스터",
+      "IT기획/PM",
+      "IT운영/테크니컬지원",
+    ],
+    "디자인": [
+      "그래픽디자인",
+      "웹/모바일디자인",
+      "UI/UX디자인",
+      "제품/산업디자인",
+      "모션그래픽/영상",
+      "3D디자인",
+      "패션디자인",
+      "인테리어디자인",
+    ],
+    "영업/판매": [
+      "영업관리/지원",
+      "영업기획/전략",
+      "B2B/법인영업",
+      "B2C/소매영업",
+      "기술영업",
+      "해외영업",
+      "MD(상품기획)",
+      "텔레마케팅/아웃바운드",
+    ],
+    "건설/건축": [
+      "건축설계/감리",
+      "토목설계/감리",
+      "현장관리/시공",
+      "전기/통신/소방설비",
+      "건설기술/안전관리",
+      "인테리어시공/실내건축",
+      "건설장비운전",
+    ],
+    "의료/보건": [
+      "의사",
+      "약사",
+      "간호/간호조무사",
+      "물리치료/작업치료",
+      "방사선사/임상병리",
+      "치과위생/치기공",
+      "보건/위생/검사",
+      "의료기기/제약",
+      "임상시험/CRA",
+    ],
+    "교육": [
+      "유치원/초등교육",
+      "중등교육",
+      "고등교육",
+      "학원강사",
+      "기업교육/강사",
+      "직업훈련/자격교육",
+      "한국어교육(TESOL/외국인지도)",
+      "온라인교육/크리에이터강의",
+    ],
+    "미디어": [
+      "방송/촬영/조명",
+      "연예/매니지먼트",
+      "출판/편집/교정",
+      "광고/카피라이팅",
+      "언론/신문/기자",
+      "포토그래퍼/영상촬영",
+      "크리에이터/유튜버",
+    ],
+    "전문직": [
+      "금융/보험",
+      "법률/변호/노무",
+      "회계/세무/감사",
+      "변리사/특허",
+      "번역/통역",
+      "컨설팅(경영/전략)",
+      "상담/심리/코칭",
+    ],
+    "기타": [
+      "운전/배송",
+      "경비/보안",
+      "청소/미화",
+      "시설관리/주택관리",
+      "단순노무",
+      "농림어업",
+      "퀵서비스/지입",
+      "기타",
+    ],
   };
 
   const PopupSelectJob({Key? key, this.existingSelectedJob}) : super(key: key);
@@ -87,81 +151,142 @@ class _PopupSelectJobState extends State<PopupSelectJob>
   List<String> selectedLocations = [];
   bool _isProcessing = false;
 
-  String selectedCategory = ""; // 왼쪽 선택된 카테고리
-  String selectedItem = ""; // 오른쪽 선택된 항목
+  String selectedCategory = ""; // 선택된 상위 항목
+  String selectedItem = ""; // 선택된 하위 항목
 
-  List<String> selectedSubCategories = []; // 선택된 대분류의 중분류 리스트
-  String selectedSubCategory = ""; // 현재 선택된 중분류
-
-  final Map<String, Map<String, List<String>>> categorizedItems = {
-    "외식, 음료": {
-      // 한식/분식, 양식, 중식, 일식을 세분화
-      "한식/분식": ["서빙", "주방장/조리사", "주방보조/설거지", "찬모/밑반찬", "홀 매니저"],
-      "양식/레스토랑": ["양식 셰프", "파스타/피자 조리사", "주방보조", "홀 서빙", "소믈리에", "홀 매니저"],
-      "일식/중식": ["스시맨/롤맨", "중식 셰프(탕수/볶음/면)", "주방보조", "홀 서빙", "홀 매니저"],
-      "카페/디저트": ["바리스타", "제과/제빵", "베이커리/도넛/떡", "아이스크림/디저트", "홀 서빙"],
-      "주점/급식": ["호프/포차 서빙", "바(Bar)", "급식/푸드시스템", "도시락/반찬", "홀 매니저"],
-    },
-    "매장 관리, 판매": {
-      // 오프라인 판매, 온라인 판매 등을 구분
-      "오프라인 판매/유통": [
-        "매장 관리",
-        "캐셔/카운터",
-        "판촉 도우미",
-        "재고/상품관리",
-        "마트/유통점",
-        "도소매/전통시장"
-      ],
-      "온라인 판매/유통": ["MD/쇼핑몰 운영", "오픈마켓 관리", "CS/고객문의", "송장/포장", "배송/택배 준비"],
-      "전문 매장": ["편의점", "의류/잡화/쥬얼리", "뷰티/헬스 스토어", "휴대폰/전자기기 매장", "가구/인테리어"],
-    },
-    "서비스": {
-      "관광/숙박": ["놀이공원/테마파크", "호텔/리조트", "여행/캠프/레포츠", "프론트 데스크", "객실 관리"],
-      "공연/이벤트": [
-        "영화관/공연장",
-        "전시/컨벤션/세미나",
-        "이벤트/행사 스텝",
-        "무대/음향/조명",
-      ],
-      "미용/케어": ["헤어디자이너", "미용보조", "피부관리/마사지", "네일아트", "반려동물미용"],
-    },
-    "사무직": {
-      "사무지원": ["사무보조", "문서작성/자료조사", "데이터수집/가공", "비서", "리셉션/안내"],
-      "경영/회계": ["회계보조", "경리", "인사/총무", "세무보조"],
-      "마케팅": ["마케팅/광고/홍보", "바이럴/SNS 마케팅", "시장조사/분석", "프로모션 기획"],
-    },
-    "고객상담, 리서치, 영업": {
-      "영업": ["오프라인 영업/판매", "영업관리/지원", "금융/보험영업", "방문영업"],
-      "고객 상담": ["콜센터관리/모니터링", "고객상담/인바운드", "텔레마케팅/아웃바운드", "CS관리"],
-    },
-    "생산, 건설, 노무": {
-      "제조/물류": ["제조/가공/조립", "입출고/창고관리", "상하차/소화물 분류", "물류피킹/포장", "포크레인/지게차 운전"],
-      "건설/현장": ["공사/건설현장", "전기/배관/설비", "인테리어/리모델링", "철거/용접", "조선소"],
-    },
-    "IT, 기술": {
-      "개발/프로그래밍": ["웹기획/PM", "프론트엔드", "백엔드", "풀스택", "모바일 앱 개발", "게임 개발"],
-      "네트워크/보안": ["서버/시스템 관리", "네트워크 관리", "보안 엔지니어", "QA/테스터"],
-    },
-    "디자인": {
-      "디지털 디자인": ["웹/모바일 디자인", "UI/UX 디자인", "그래픽/영상 편집", "콘텐츠 디자인"],
-      "산업 디자인": ["제품/산업디자인", "CAD/CAM/인테리어", "패션/잡화디자인", "공예/액세서리"],
-    },
-    "미디어": {
-      "방송/촬영": ["보조출연/방청", "방송스텝/촬영보조", "동영상 촬영/편집", "조명/음향", "유튜브/크리에이터"],
-      "출판/언론": ["신문/잡지/출판", "교정/교열", "온라인 에디터/콘텐츠 작성"],
-    },
-    "운전, 배달": {
-      "운송/운전": ["화물/운송/이사", "택배/배송기사", "중장비/특수차", "버스/셔틀운전", "택시/대리/수행기사"],
-      "배달": ["퀵 서비스", "배달대행/음식배달", "도보 배달", "오토바이 배달"],
-    },
-    "병원, 간호, 연구": {
-      "의료/간호": ["간호조무사/간호사", "의료기사", "간병/요양보호사", "원무/코디네이터"],
-      "연구/실험": ["실험/연구보조", "임상시험", "생동성 실험", "연구원/RA"],
-    },
-    "교육, 강사": {
-      "운동/예체능": ["요가/필라테스 강사", "피트니스 트레이너", "레저스포츠 강사", "스포츠 코치", "방송댄스 강사"],
-      "학교/학원": ["유아/유치원", "방문/학습지", "보조교사", "자격증/기술학원", "입시학원 강사"],
-    }
+  final Map<String, List<String>> categorizedItems = {
+    "서비스직": [
+      "매장관리/판매",
+      "유통/물류",
+      "고객서비스/상담",
+      "미용/뷰티",
+      "음식/조리",
+      "바리스타",
+      "숙박/여행/관광",
+      "레저/스포츠",
+      "이벤트/프로모션",
+      "주차/발렛",
+      "안내/리셉션/매표",
+      "반려동물/펫케어",
+      "돌봄/요양/간병",
+      "배달/라이더",
+    ],
+    "사무직": [
+      "경영/기획/전략",
+      "인사/총무/교육",
+      "회계/재무/세무",
+      "마케팅/광고/홍보",
+      "법무/특허/규제",
+      "사무보조/문서관리",
+      "비서/임원지원",
+      "구매/자재관리",
+      "공공행정/공공기관",
+      "CS/영업관리",
+      "ESG/CSR",
+    ],
+    "생산/기술직": [
+      "제조/생산/조립",
+      "포장/검수/출고",
+      "품질관리/검사(QC)",
+      "생산관리/공정관리",
+      "설비/보전/정비",
+      "전기/전자기술",
+      "기계/금속(CNC/밀링/선반)",
+      "자동차정비/차량정비",
+      "안전관리",
+      "환경/폐기물관리",
+    ],
+    "IT/개발": [
+      "웹개발",
+      "앱개발",
+      "게임개발",
+      "프론트엔드/백엔드",
+      "데이터/AI/ML",
+      "DB/네트워크/보안",
+      "클라우드/DevOps",
+      "HW/임베디드",
+      "QA/테스터",
+      "IT기획/PM",
+      "IT운영/테크니컬지원",
+    ],
+    "디자인": [
+      "그래픽디자인",
+      "웹/모바일디자인",
+      "UI/UX디자인",
+      "제품/산업디자인",
+      "모션그래픽/영상",
+      "3D디자인",
+      "패션디자인",
+      "인테리어디자인",
+    ],
+    "영업/판매": [
+      "영업관리/지원",
+      "영업기획/전략",
+      "B2B/법인영업",
+      "B2C/소매영업",
+      "기술영업",
+      "해외영업",
+      "MD(상품기획)",
+      "텔레마케팅/아웃바운드",
+    ],
+    "건설/건축": [
+      "건축설계/감리",
+      "토목설계/감리",
+      "현장관리/시공",
+      "전기/통신/소방설비",
+      "건설기술/안전관리",
+      "인테리어시공/실내건축",
+      "건설장비운전",
+    ],
+    "의료/보건": [
+      "의사",
+      "약사",
+      "간호/간호조무사",
+      "물리치료/작업치료",
+      "방사선사/임상병리",
+      "치과위생/치기공",
+      "보건/위생/검사",
+      "의료기기/제약",
+      "임상시험/CRA",
+    ],
+    "교육": [
+      "유치원/초등교육",
+      "중등교육",
+      "고등교육",
+      "학원강사",
+      "기업교육/강사",
+      "직업훈련/자격교육",
+      "한국어교육(TESOL/외국인지도)",
+      "온라인교육/크리에이터강의",
+    ],
+    "미디어": [
+      "방송/촬영/조명",
+      "연예/매니지먼트",
+      "출판/편집/교정",
+      "광고/카피라이팅",
+      "언론/신문/기자",
+      "포토그래퍼/영상촬영",
+      "크리에이터/유튜버",
+    ],
+    "전문직": [
+      "금융/보험",
+      "법률/변호/노무",
+      "회계/세무/감사",
+      "변리사/특허",
+      "번역/통역",
+      "컨설팅(경영/전략)",
+      "상담/심리/코칭",
+    ],
+    "기타": [
+      "운전/배송",
+      "경비/보안",
+      "청소/미화",
+      "시설관리/주택관리",
+      "단순노무",
+      "농림어업",
+      "퀵서비스/지입",
+      "기타",
+    ],
   };
 
   @override
@@ -195,16 +320,7 @@ class _PopupSelectJobState extends State<PopupSelectJob>
   void _onCategorySelected(String category) {
     setState(() {
       selectedCategory = category;
-      selectedSubCategories = categorizedItems[category]?.keys.toList() ?? [];
-      selectedSubCategory = ""; // 중분류 초기화
-      selectedItem = ""; // 소분류 초기화
-    });
-  }
-
-  void _onSubCategorySelected(String subCategory) {
-    setState(() {
-      selectedSubCategory = subCategory;
-      selectedItem = ""; // 소분류 초기화
+      selectedItem = ""; // 하위 항목 초기화
     });
   }
 
@@ -352,25 +468,7 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                     ),
                     alignment: Alignment.center,
                     child: const Text(
-                      '대분류',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    height: 35,
-                    decoration: BoxDecoration(
-                      border:
-                          Border.all(color: const Color(0xFFC2C2C2), width: 1),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      '중분류',
+                      '상위 항목',
                       style: TextStyle(
                         color: Colors.black,
                         fontSize: 14,
@@ -392,7 +490,7 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                     ),
                     alignment: Alignment.center,
                     child: const Text(
-                      '소분류',
+                      '하위 항목',
                       style: TextStyle(
                         color: Colors.black,
                         fontSize: 14,
@@ -430,126 +528,78 @@ class _PopupSelectJobState extends State<PopupSelectJob>
   Widget _buildContent() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0),
-      child: Row(
-        children: [
-          // 1. 왼쪽: 대분류 리스트
-          Expanded(
-            flex: 1,
-            child: Container(
-              height: 450,
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
-              child: ListView.builder(
-                itemCount: categorizedItems.keys.length,
-                itemBuilder: (context, index) {
-                  final category = categorizedItems.keys.elementAt(index);
-                  final isSelected = category == selectedCategory;
-
-                  return GestureDetector(
-                    onTap: () => _onCategorySelected(category),
-                    child: Container(
-                      height: 50,
-                      color: isSelected
-                          ? Color.fromARGB(255, 0, 0, 0)
-                          : Colors.white,
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: 20),
-                      child: Text(
-                        category,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
+      child: Container(
+        height: 450,
+        decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
+        child: ListView.builder(
+          itemCount: categorizedItems.keys.length,
+          itemBuilder: (context, index) {
+            final category = categorizedItems.keys.elementAt(index);
+            final isCategorySelected = category == selectedCategory;
+            final items = categorizedItems[category] ?? [];
+            
+            return Column(
+              children: [
+                // 상위 항목
+                GestureDetector(
+                  onTap: () => _onCategorySelected(category),
+                  child: Container(
+                    height: 50,
+                    color: isCategorySelected
+                        ? Color.fromARGB(255, 0, 0, 0)
+                        : Colors.white,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 20),
+                    child: Text(
+                      category,
+                      style: TextStyle(
+                        color: isCategorySelected ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // 2. 가운데: 중분류 리스트
-          Expanded(
-            flex: 1,
-            child: Container(
-              height: 450,
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
-              child: ListView.builder(
-                itemCount: selectedSubCategories.length,
-                itemBuilder: (context, index) {
-                  final subCategory = selectedSubCategories[index];
-                  final isSelected = subCategory == selectedSubCategory;
-
-                  return GestureDetector(
-                    onTap: () => _onSubCategorySelected(subCategory),
-                    child: Container(
-                      height: 50,
-                      color: isSelected ? Colors.black : Colors.white,
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: 20),
-                      child: Text(
-                        subCategory,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                  ),
+                ),
+                // 하위 항목 프레임 (상위 항목이 선택되었을 때만 표시)
+                if (isCategorySelected)
+                  Container(
+                    width: double.infinity,
+                    color: Colors.grey.shade100,
+                    child: Column(
+                      children: items.map((item) {
+                        final isItemSelected = item == selectedItem;
+                        
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              selectedItem = item;
+                            });
+                            addLocation(item);
+                          },
+                          child: Container(
+                            height: 50,
+                            alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.only(left: 40),
+                            decoration: BoxDecoration(
+                              color: isItemSelected
+                                  ? Colors.black.withOpacity(0.2)
+                                  : Colors.transparent,
+                            ),
+                            child: Text(
+                              item,
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // 3. 오른쪽: 소분류 리스트
-          Expanded(
-            flex: 1,
-            child: Container(
-              height: 450,
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
-              child: ListView.builder(
-                itemCount: (selectedSubCategory.isNotEmpty &&
-                        categorizedItems.containsKey(selectedCategory) &&
-                        categorizedItems[selectedCategory]!
-                            .containsKey(selectedSubCategory))
-                    ? categorizedItems[selectedCategory]![selectedSubCategory]!
-                        .length
-                    : 0,
-                itemBuilder: (context, index) {
-                  final item = categorizedItems[selectedCategory]
-                          ?[selectedSubCategory]?[index] ??
-                      "";
-                  final isSelected = item == selectedItem;
-
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedItem = item;
-                      });
-                      addLocation(item);
-                    },
-                    child: Container(
-                      height: 50,
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: 20),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? Colors.black.withOpacity(0.2)
-                            : Colors.white,
-                      ),
-                      child: Text(
-                        item,
-                        style: TextStyle(
-                          color: isSelected ? Colors.black : Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

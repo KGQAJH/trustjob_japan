@@ -14,6 +14,7 @@ import '../components/popup/msgbox_cardhide.dart';
 import '../questions_page.dart';
 import '../services/alarm_onoff.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class OptionPage extends StatefulWidget {
   final String userId;
@@ -73,7 +74,7 @@ class _OptionPageState extends State<OptionPage> {
         _profileHidden = 0;
       } else {
         final uri = Uri.parse(
-          'https://api.itlab.io.kr/cardhide/self_visibility'
+          '${AppConfig.apiBaseUrl}/cardhide/self_visibility'
           '?actorType=${isCorp ? 'corp' : 'user'}&id=$id',
         );
         final res = await http.get(uri);
@@ -295,7 +296,7 @@ class _OptionPageState extends State<OptionPage> {
                             try {
                               final response = await http.get(
                                 Uri.parse(
-                                    'https://api.itlab.io.kr/auth/check-sns-login/$uid'),
+                                    '${AppConfig.apiBaseUrl}/auth/check-sns-login/$uid'),
                               );
 
                               if (response.statusCode == 200) {

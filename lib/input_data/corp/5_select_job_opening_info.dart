@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CorpCareerInputTarget2 extends StatefulWidget {
   final bool isEditMode; // 수정 모드 여부
@@ -332,7 +333,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -341,7 +342,19 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           final data = json['data'];
           if (mounted) {
             setState(() {
-              selectedJobs = List<String>.from(data['jobs'] ?? []);
+              // DB에서 로드한 하위 항목을 "상위항목 > 하위항목" 형식으로 변환
+              final loadedJobs = List<String>.from(data['jobs'] ?? []);
+              selectedJobs = loadedJobs.map((job) {
+                // 이미 ">"가 포함되어 있으면 그대로 사용
+                if (job.contains('>')) return job;
+                // 하위 항목만 있는 경우, 상위 항목 찾기
+                for (final category in jobData.keys) {
+                  if (jobData[category]!.contains(job)) {
+                    return '$category > $job';
+                  }
+                }
+                return job; // 매칭되는 상위 항목이 없으면 그대로
+              }).toList();
               selectedWorkPositions =
                   List<String>.from(data['work_positions'] ?? []);
               _selectedCareer = (data['career'] is List &&
@@ -380,7 +393,19 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
-      selectedJobs = parseList(jobPref['jobs']);
+      // 기존 데이터를 "상위항목 > 하위항목" 형식으로 변환
+      final parsedJobs = parseList(jobPref['jobs']);
+      selectedJobs = parsedJobs.map((job) {
+        // 이미 ">"가 포함되어 있으면 그대로 사용
+        if (job.contains('>')) return job;
+        // 하위 항목만 있는 경우, 상위 항목 찾기
+        for (final category in jobData.keys) {
+          if (jobData[category]!.contains(job)) {
+            return '$category > $job';
+          }
+        }
+        return job; // 매칭되는 상위 항목이 없으면 그대로
+      }).toList();
       selectedWorkPositions = parseList(jobPref['work_positions']);
       _selectedCareer = jobPref['career']?.toString() ?? "";
       _selectedWorkPeriod = jobPref['period'] ?? "";
@@ -451,9 +476,18 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       return;
     }
 
+    // 저장 시: ">" 기점으로 오른쪽 값(하위 항목)만 저장
+    final jobsForStorage = selectedJobs.map((job) {
+      if (job.contains('>')) {
+        // ">" 기점으로 오른쪽 값만 추출
+        return job.split('>').last.trim();
+      }
+      return job; // ">"가 없으면 그대로 저장
+    }).toList();
+
     final Map<String, dynamic> jobData = {
       'corpId': corpId,
-      'jobs': selectedJobs,
+      'jobs': jobsForStorage, // 하위 항목만 저장
       'work_positions': selectedWorkPositions,
       'career': _selectedCareer,
       'period': _selectedWorkPeriod,
@@ -466,7 +500,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     try {
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+            '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -735,9 +769,11 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             spacing: 8.w,
             runSpacing: 8.h,
             children: selectedJobs.map((job) {
+              // UI 표시: "상위항목 > 하위항목" 형식 (">" 포함)
+              final displayText = job.contains('>') ? job : job;
               return Chip(
                 label: Text(
-                  job,
+                  displayText,
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: 'NotoSansKR',
@@ -813,20 +849,22 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             if (selectedCategoryInitial == null) return true;
             return getInitialConsonant(job) == selectedCategoryInitial;
           }).map((job) {
-            // ✅ 카테고리 포함한 전체 문자열로 비교
-            final fullJobName = '$selectedMainCategory $job';
-            final isSelected = selectedJobs.contains(fullJobName);
+            // ✅ 카테고리 포함한 전체 문자열로 비교 (UI 표시용: "상위항목 > 하위항목")
+            final fullJobName = '$selectedMainCategory > $job';
+            // UI 표시용으로 비교 (">" 포함)
+            final isSelected = selectedJobs.any((j) => j == fullJobName || (j.contains('>') && j.split('>').last.trim() == job));
             return _buildCheckboxItem(
               label: job,
               isSelected: isSelected,
               onTap: () {
                 setState(() {
                   if (isSelected) {
-                    selectedJobs.remove(fullJobName);
+                    // ">" 포함된 전체 문자열 제거
+                    selectedJobs.removeWhere((j) => j == fullJobName || (j.contains('>') && j.split('>').last.trim() == job));
                   } else {
                     // 최대 3개까지 선택 가능
                     if (selectedJobs.length < 3) {
-                      // ✅ 카테고리 포함하여 저장 (예: "서비스직 매장관리/판매")
+                      // ✅ UI 표시용: "상위항목 > 하위항목" 형식으로 저장
                       selectedJobs.add(fullJobName);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1061,9 +1099,16 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     try {
       final Map<String, dynamic> payload = {'corpId': corpId};
 
-      // jobs (직종)
+      // jobs (직종) - 저장 시: ">" 기점으로 오른쪽 값(하위 항목)만 저장
       if (selectedJobs.isNotEmpty) {
-        payload['jobs'] = selectedJobs;
+        final jobsForStorage = selectedJobs.map((job) {
+          if (job.contains('>')) {
+            // ">" 기점으로 오른쪽 값만 추출
+            return job.split('>').last.trim();
+          }
+          return job; // ">"가 없으면 그대로 저장
+        }).toList();
+        payload['jobs'] = jobsForStorage;
       }
       // work_positions (직책)
       if (selectedWorkPositions.isNotEmpty) {
@@ -1085,7 +1130,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       if (payload.length > 1) {
         final res = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+              '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
@@ -1375,6 +1420,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
               title: '기업 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               onBack: null, // 헤더의 뒤로 버튼 제거
+              currentStep: 6,
+              totalSteps: 9,
             ),
           ),
 

@@ -24,18 +24,16 @@ import 'input_data/user/5_select_personality.dart';
 import 'input_data/user/6_input_self_introduce.dart';
 import 'input_data/corp/0_upload_shape.dart';
 import 'input_data/corp/1_select_info.dart';
-import 'input_data/corp/2_select_future_and_mood.dart';
 import 'input_data/corp/3_input_self_comment.dart';
 import 'input_data/corp/4_select_target_info.dart';
 import 'input_data/corp/5_select_job_opening_info.dart';
-import 'input_data/corp/6_select_target_type.dart';
-import 'input_data/corp/7_select_target_personality.dart';
-import 'input_data/corp/8_select_target_additional_data_etc.dart';
+// ✅ 7, 8번 페이지는 선택 사항이므로 import 제거
 import 'server_monitor.dart';
 // import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';
 import 'services/socket_service.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class SplashStoryPage extends StatefulWidget {
   @override
@@ -60,7 +58,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
 // 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
-  static const String _adsBase = 'https://api.itlab.io.kr';
+  static final String _adsBase = '${AppConfig.apiBaseUrl}';
 
 // 2) 상대경로를 절대경로로 바꿔주는 도우미
   String? _resolveUrl(String? url) {
@@ -93,7 +91,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       // (Navigator가 준비되지 않았을 때 426 응답 처리 문제 방지)
       final res = await http
           .get(
-            Uri.parse('https://api.itlab.io.kr/post-ads/overlay'),
+            Uri.parse('${AppConfig.apiBaseUrl}/post-ads/overlay'),
             headers: AppHttpClient.defaultHeaders,
           )
           .timeout(const Duration(seconds: 5));
@@ -177,8 +175,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         barrierDismissible: false,
         barrierColor: Colors.transparent, // 투명하게 해서 스플래시 보이도록
         pageBuilder: (_, __, ___) {
-          return const OverlayFullAdsLoader(
-            endpoint: 'https://api.itlab.io.kr/post-ads/overlay',
+          return OverlayFullAdsLoader(
+            endpoint: '${AppConfig.apiBaseUrl}/post-ads/overlay',
           );
         },
         transitionDuration: const Duration(milliseconds: 180),
@@ -260,7 +258,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       // ✅ 개인 사용자 경력/학력 체크
       try {
         final response = await AppHttpClient.get(
-          Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=$userId'),
         ).timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
@@ -287,6 +285,17 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               if (careerProgress != null) {
                 debugPrint("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
                 return _getCareerPageWidget(userId, careerProgress);
+              }
+
+              // ✅ 추가 정보 입력 진행 상태 체크 (7번 페이지) - 선택 사항이므로 스킵
+              final additionalProgress =
+                  prefs.getString('additional_input_progress_$userId');
+              if (additionalProgress != null) {
+                debugPrint("📍 추가 정보 입력 진행 중 ($additionalProgress) - 선택 사항이므로 홈으로 이동");
+                // 진행 상태 삭제
+                await prefs.remove('additional_input_progress_$userId');
+                await prefs.remove('selfintro_input_progress_$userId');
+                debugPrint("🗑️ 추가 정보 입력 진행 상태 삭제");
               }
 
               // 경력과 학력 정보가 모두 없는 경우에만 입력 페이지로 이동
@@ -324,7 +333,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       // ✅ 기업 사용자 정보 체크
       try {
         final response = await AppHttpClient.get(
-          Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/corp-data?corpId=$corpId'),
         ).timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
@@ -359,7 +368,14 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
               if (corpCareerProgress != null) {
                 debugPrint("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
-                return _getCorpCareerPageWidget(corpId, corpCareerProgress);
+                // ✅ corp_4 이후는 선택 사항이므로 null 반환 시 홈으로 이동
+                final targetPage = _getCorpCareerPageWidget(corpId, corpCareerProgress);
+                if (targetPage != null) {
+                  return targetPage;
+                }
+                // null이면 진행 상태 삭제 후 홈으로 이동
+                debugPrint("🗑️ 선택적 입력 단계 - 진행 상태 삭제");
+                await prefs.remove('corp_career_input_progress_$corpId');
               }
 
               // 기업 정보가 입력되지 않은 경우에만 입력 페이지로 이동
@@ -421,7 +437,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   }
 
   /// 기업 경력 입력 진행 상태에 따라 해당 페이지 Widget 반환 (기업 사용자)
-  Widget _getCorpCareerPageWidget(String corpId, String progress) {
+  /// ✅ corp_4 이후 (7번, 8번 페이지)는 선택 사항이므로 진행 상태가 있어도 홈으로 이동
+  Widget? _getCorpCareerPageWidget(String corpId, String progress) {
     switch (progress) {
       case 'corp_0':
         return CorpCareerImage(corpId: corpId);
@@ -433,12 +450,13 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         return const CorpCareerInputTarget();
       case 'corp_3_2':
         return const CorpCareerInputTarget2();
+      // ✅ corp_4 이후는 선택 사항 - null 반환하여 홈으로 이동하도록 처리
       case 'corp_4':
-        return const CorpCareerInputKeyWord();
+      case 'corp_4_2':
       case 'corp_4_3':
-        return const CorpCareerInputKeyWord3();
       case 'corp_5':
-        return const CorpCareerInputKeyWordIntro();
+        debugPrint('📍 선택적 입력 단계 ($progress) - 홈 화면으로 이동');
+        return null; // null 반환 시 홈 화면으로 이동
       default:
         return CorpCareerImage(corpId: corpId);
     }

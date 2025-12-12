@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CorpCareerInputTarget extends StatefulWidget {
   final int? initialStep; // 초기 스텝 설정
@@ -262,14 +263,14 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
   };
 
   // 성별 옵션
-  final List<String> _genderOptions = [
+  static final List<String> genderOptions = [
     '남성',
     '여성',
     '상관없어요',
   ];
 
   // 국적 옵션
-  final List<String> _nationalityOptions = [
+  static final List<String> nationalityOptions = [
     '한국인',
     '중국인',
     '일본인',
@@ -278,7 +279,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
   ];
 
   // 연령대 옵션
-  final List<String> _ageOptions = [
+  static final List<String> ageOptions = [
     '10대',
     '20대',
     '30대',
@@ -383,7 +384,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -516,7 +517,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
     try {
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'), // 실제 서버 주소
+            '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'), // 실제 서버 주소
         headers: {
           'Content-Type': 'application/json',
         },
@@ -646,7 +647,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._genderOptions.map((gender) {
+        ...genderOptions.map((gender) {
           final isSelected = _selectedGender.contains(gender);
           return _buildCheckboxItem(
             label: gender,
@@ -681,7 +682,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._nationalityOptions.map((nationality) {
+        ...nationalityOptions.map((nationality) {
           final isSelected = _selectedNationality.contains(nationality);
           return _buildCheckboxItem(
             label: nationality,
@@ -763,7 +764,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._ageOptions.map((age) {
+        ...ageOptions.map((age) {
           final isSelected = _selectedAge.contains(age);
           return _buildCheckboxItem(
             label: age,
@@ -872,7 +873,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
       if (payload.length > 1) {
         final res = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+              '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
@@ -1149,6 +1150,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
             child: TopNavigationBarNomalForm(
               title: _headerTitle,
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              currentStep: 5,
+              totalSteps: 9,
             ),
           ),
 

@@ -12,8 +12,17 @@ import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../utils/location_permission_disclosure.dart'; // ✅ Google Play 정책 준수용 명시적 고지
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
-const String kApiBase = 'https://api.itlab.io.kr'; // ← 서버 주소
+final String kApiBase = '${AppConfig.apiBaseUrl}'; // ← 서버 주소
+
+/// 이름 마스킹 함수: 첫 글자만 보이고 나머지는 '*'로 표시
+/// 예: "홍길동" → "홍**", "김철수" → "김**"
+String _maskName(String? name) {
+  if (name == null || name.isEmpty) return '익명';
+  if (name.length == 1) return name;
+  return '${name[0]}${'*' * (name.length - 1)}';
+}
 
 class NearbyUserScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
@@ -617,7 +626,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
         print('│ 🔍 검색 반경: ${radius}km로 시도...');
         final startTime = DateTime.now();
 
-        final uri = Uri.parse('https://api.itlab.io.kr/nearby-users').replace(
+        final uri = Uri.parse('${AppConfig.apiBaseUrl}/nearby-users').replace(
           queryParameters: {
             'lat': _corpLatLng!.latitude.toString(),
             'lng': _corpLatLng!.longitude.toString(),
@@ -1316,7 +1325,7 @@ class _BottomCorpList extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final user = users[index];
-          final name = (user['name'] ?? user['name'] ?? '이름').toString();
+          final name = _maskName(user['name']?.toString());
           // ✅ jobs: List 또는 JSON 문자열로 오는 경우가 있어 보기 좋게 정리
           final String jobs = (() {
             final raw = user['jobs'];

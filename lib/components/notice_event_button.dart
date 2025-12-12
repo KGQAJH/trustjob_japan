@@ -8,12 +8,12 @@ import '../services/in_app_notic_and_event.dart';
 import '../config/app_config.dart';
 import '../comunity/notice_detail_page.dart';
 
-/// 공지사항/이벤트 페이지로 이동하는 버튼
+/// 이벤트 페이지로 이동하는 버튼 (이벤트 탭)
 ///
 /// • 연한 노란색 배경
 /// • 좌측에 notice.svg 아이콘
-/// • 우측에 공지사항 제목 랜덤 표시
-/// • 탭하면 InAppNoticAndEvent 페이지로 이동
+/// • 우측에 이벤트 제목 랜덤 표시
+/// • 탭하면 InAppNoticAndEvent 페이지의 이벤트 탭으로 이동
 class NoticeEventButton extends StatefulWidget {
   final String currentUserType;
   final int? tabIndex; // 탭 인덱스 (변경 시 공지사항 재로드)
@@ -45,32 +45,33 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
   void didUpdateWidget(NoticeEventButton oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 탭 인덱스가 변경되었고, 데일리 탭(인덱스 0)으로 돌아온 경우 공지사항 다시 로드
-    if (widget.tabIndex != null && 
-        widget.tabIndex != _lastTabIndex && 
+    if (widget.tabIndex != null &&
+        widget.tabIndex != _lastTabIndex &&
         widget.tabIndex == 0) {
       _lastTabIndex = widget.tabIndex;
       _loadRandomNotice();
     }
   }
 
-  /// 공지사항 목록을 불러와서 랜덤으로 하나 선택
+  /// 이벤트 목록을 불러와서 랜덤으로 하나 선택 (카테고리: event)
   Future<void> _loadRandomNotice() async {
     try {
       // 실제 사용자 타입 확인 (SharedPreferences에서)
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
-      
+
       String actualUserType = widget.currentUserType;
       if (userId != null && userId.isNotEmpty) {
         actualUserType = 'user';
       } else if (corpId != null && corpId.isNotEmpty) {
         actualUserType = 'corp';
       }
-      
-      // API 호출
+
+      // API 호출 (이벤트만)
       final response = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/notice-board?type=$actualUserType'),
+        Uri.parse(
+            '${AppConfig.apiBaseUrl}/notice-board?type=$actualUserType&category=event'),
       );
 
       if (response.statusCode == 200) {
@@ -80,10 +81,11 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
           if (items.isNotEmpty) {
             // 랜덤으로 하나 선택
             final randomIndex = math.Random().nextInt(items.length);
-            final selectedNotice = Map<String, dynamic>.from(items[randomIndex]);
+            final selectedNotice =
+                Map<String, dynamic>.from(items[randomIndex]);
             setState(() {
               _selectedNotice = selectedNotice;
-              _randomNoticeTitle = selectedNotice['title'] ?? '공지사항 / 이벤트 확인하기';
+              _randomNoticeTitle = selectedNotice['title'] ?? '이벤트 확인하기';
               _isLoading = false;
             });
             return;
@@ -91,25 +93,26 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
         }
       }
     } catch (e) {
-      debugPrint('❌ 공지사항 로드 실패: $e');
+      debugPrint('이벤트 로드 실패: $e');
     }
-    
+
     // 실패 시 기본 텍스트 표시
     setState(() {
-      _randomNoticeTitle = '공지사항 / 이벤트 확인하기';
+      _randomNoticeTitle = '이벤트 확인하기';
       _isLoading = false;
     });
   }
 
-  /// 선택된 공지사항 상세 페이지로 이동
+  /// 선택된 이벤트 상세 페이지로 이동
   void _navigateToNoticeDetail() async {
     if (_selectedNotice == null) {
-      // 공지사항이 없으면 전체 목록 페이지로 이동
+      // 이벤트가 없으면 전체 목록 페이지로 이동 (이벤트 탭)
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => InAppNoticAndEvent(
             currentUserType: widget.currentUserType,
+            initialTabIndex: 1, // 이벤트 탭
           ),
         ),
       );
@@ -119,7 +122,8 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
     // 조회수 증가 API 호출 (백그라운드)
     try {
       await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/notice-board/${_selectedNotice!['id']}'),
+        Uri.parse(
+            '${AppConfig.apiBaseUrl}/notice-board/${_selectedNotice!['id']}'),
       );
     } catch (e) {
       debugPrint('조회수 증가 실패: $e');
@@ -154,7 +158,7 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
         children: [
           // 좌측 아이콘
           SvgPicture.asset(
-            'assets/daily/notice.svg',
+            'assets/daily/event.svg',
             width: 24,
             height: 24,
           ),
@@ -167,11 +171,12 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
                 MaterialPageRoute(
                   builder: (_) => InAppNoticAndEvent(
                     currentUserType: widget.currentUserType,
+                    initialTabIndex: 1, // 이벤트 탭
                   ),
                 ),
               ),
               child: Text(
-                _isLoading ? '공지사항 / 이벤트 확인하기' : (_randomNoticeTitle ?? '공지사항 / 이벤트 확인하기'),
+                _isLoading ? '이벤트 확인하기' : (_randomNoticeTitle ?? '이벤트 확인하기'),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

@@ -6,7 +6,9 @@ const { getPresignedUrl_corp } = require("./getPresignedUrl_corp");
 // 문자열/JSON/배열/Buffer → "JSON 배열 문자열"로 통일
 function toJsonArrayString(raw) {
   function splitTokens(s) {
-    return s.split(/[,/]| {2,}|\t/).map(v => v.trim()).filter(Boolean);
+    // "/"를 구분자에서 제거하여 "프론트엔드/백엔드" 같은 직군명이 분리되지 않도록 수정
+    // 쉼표(,), 연속 공백(2개 이상), 탭(\t)만 구분자로 사용
+    return s.split(/[,]| {2,}|\t/).map(v => v.trim()).filter(Boolean);
   }
   if (!raw) return "[]";
   if (Array.isArray(raw)) {

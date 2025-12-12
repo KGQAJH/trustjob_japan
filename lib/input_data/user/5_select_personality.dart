@@ -7,6 +7,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '6_input_self_introduce.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerInputKeyWord extends StatefulWidget {
   final bool isEditMode;
@@ -43,14 +44,14 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
   // 옵션 리스트 (popup_keyword_1.dart와 동일하게 통일)
-  final List<String> _experienceOptions = [
+  static final List<String> experienceOptions = [
     "개발", "데이터 분석", "디자인", "기획/PM", "마케팅/광고", "영업/CS",
     "금융/회계", "법률/정책", "의료/보건", "교육/강사", "제조/엔지니어",
     "건축/설계", "부동산", "물류/운송", "예술/미디어", "스포츠/트레이너",
     "요식업/푸드", "패션/뷰티", "서비스업", "관광/항공"
   ];
   
-  final List<String> _appealOptions = [
+  static final List<String> appealOptions = [
     '차분한', '쿨한', '현실적인', '신중한', '상냥한', '자상한',
     '꼼꼼한', '센스있는', '창의적인', '도도한', '열정적인', '낙천적인',
     '리더형', '유머있는', '귀여운', '조용한', '신뢰적인', '사교적인',
@@ -238,7 +239,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     try {
       debugPrint('🔍 [5_select_personality] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -349,7 +350,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -483,7 +484,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
           ),
         ),
         SizedBox(height: 20.h),
-        ..._experienceOptions.map((experience) {
+        ...experienceOptions.map((experience) {
           final isSelected = jobExperience.contains(experience);
           return _buildCheckboxItem(
             label: experience,
@@ -730,7 +731,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
           ),
         ),
         SizedBox(height: 20.h),
-        ..._appealOptions.map((appeal) {
+        ...appealOptions.map((appeal) {
           final isSelected = appealList.contains(appeal);
           return _buildCheckboxItem(
             label: appeal,
@@ -807,7 +808,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -1075,6 +1076,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 6,
+              totalSteps: 8,
             ),
           ),
         ],

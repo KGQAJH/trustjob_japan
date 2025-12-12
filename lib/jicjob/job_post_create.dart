@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../components/top_navigation_bar_nomal_form.dart';
 import 'dart:io';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class JobPostCreatePage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -285,7 +286,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       if (userType == 'corp' && corpId.isNotEmpty) {
         // 기업 정보 조회
         final response = await http.get(
-          Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/$corpId'),
         );
 
         print('📍 Corp API 응답: ${response.statusCode}');
@@ -312,7 +313,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       } else if (userType == 'user' && userId.isNotEmpty) {
         // 사용자 정보 조회
         final response = await http.get(
-          Uri.parse('https://api.itlab.io.kr/InquireUser/$userId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId'),
         );
 
         print('📍 User API 응답: ${response.statusCode}');
@@ -355,7 +356,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
       // API 호출하여 게시글 데이터 가져오기
       final url = Uri.parse(
-          'https://api.itlab.io.kr/job_posts/${widget.postId}?user_id=${userType == 'user' ? userId : ''}&user_type=$userType&corp_id=${userType == 'corp' ? corpId : ''}');
+          '${AppConfig.apiBaseUrl}/job_posts/${widget.postId}?user_id=${userType == 'user' ? userId : ''}&user_type=$userType&corp_id=${userType == 'corp' ? corpId : ''}');
       final response = await http.get(url);
 
       print('📡 게시글 조회 응답: ${response.statusCode}');
@@ -2491,7 +2492,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
       // HTTP POST 요청
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/job_posts/upload-image-base64'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/upload-image-base64'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestData),
       );
@@ -2628,8 +2629,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       // API 호출 (수정 모드일 때는 PUT, 신규 등록일 때는 POST)
       final bool isEditMode = widget.postMode == '수정' && widget.postId != null;
       final url = isEditMode
-          ? Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}')
-          : Uri.parse('https://api.itlab.io.kr/job_posts');
+          ? Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}')
+          : Uri.parse('${AppConfig.apiBaseUrl}/job_posts');
 
       final response = isEditMode
           ? await http.put(

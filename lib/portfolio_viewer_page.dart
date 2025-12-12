@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class PortfolioViewerPage extends StatefulWidget {
   final String userId;
@@ -33,7 +34,7 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
   }
 
   Future<void> _downloadAndOpenFile() async {
-    final apiUrl = 'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
+    final apiUrl = '${AppConfig.apiBaseUrl}/portfolio/download/${widget.userId}';
 
     debugPrint('[PORTFOLIO-VIEWER] Downloading from: $apiUrl');
 

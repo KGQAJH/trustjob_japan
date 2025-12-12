@@ -5,9 +5,9 @@ import 'dart:convert';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/msgbox.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
-const baseUrl = String.fromEnvironment('API_BASE_URL',
-    defaultValue: 'https://api.itlab.io.kr');
+String get baseUrl => AppConfig.apiBaseUrl;
 
 class FindAccountPage extends StatefulWidget {
   final int initialTabIndex; // ✅ 초기 탭 인덱스 추가 (0: 아이디 찾기, 1: 비밀번호 찾기)

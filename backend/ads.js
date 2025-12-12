@@ -121,12 +121,16 @@ router.get("/active", async (req, res) => {
           cm.business_name                  AS corpName,
           cm.address                        AS corpAdrees,
           ci.category                       AS category,
+          ci.employee                       AS employee,
+          ci.employee                       AS corpemployee,
           ct.career                         AS careerNoPref,
           ct.gender                         AS genderNoPref,
           ct.nationality                    AS nationalityNoPref,
           ct.jobs                           AS corpJobs,
           ct.locations                      AS corpLocations,
           ct.work_types                     AS corpWorkTypes,
+          ct.work_holidays                  AS workHolidays,
+          ct.work_benefits                  AS workBenefits,
           ct.date                           AS workDate,
           ct.pay                            AS workPay,
           ct.pay                            AS salary,
@@ -199,17 +203,39 @@ router.get('/company_images', async (req, res) => {
     if (!corpId) {
       return res.status(400).json({ success: false, message: 'corp_id_required' });
     }
-    const [imgRows] = await pool.query(
+
+    // main 이미지 조회
+    const [mainRows] = await pool.query(
       `SELECT compressed_s3_key
          FROM uploaded_images_corp
-        WHERE corp_id = ?
-        ORDER BY upload_date DESC`,
+        WHERE corp_id = ? AND type = 'main'
+        ORDER BY upload_date ASC
+        LIMIT 1`,
       [corpId]
     );
-    const images = imgRows
-      .map(r => r.compressed_s3_key)
-      .filter(Boolean)
-      .map(getPresignedUrl_corp);
+
+    // sub 이미지 조회
+    const [subRows] = await pool.query(
+      `SELECT compressed_s3_key
+         FROM uploaded_images_corp
+        WHERE corp_id = ? AND type = 'sub'
+        ORDER BY upload_date ASC`,
+      [corpId]
+    );
+
+    // 배열 구성: [main, sub1, sub2, ...]
+    const images = [];
+    if (mainRows.length > 0 && mainRows[0].compressed_s3_key) {
+      images.push(getPresignedUrl_corp(mainRows[0].compressed_s3_key));
+    }
+    subRows.forEach(row => {
+      if (row.compressed_s3_key) {
+        images.push(getPresignedUrl_corp(row.compressed_s3_key));
+      }
+    });
+
+    console.log(`📸 [광고 이미지 API] corp_id=${corpId}, main=${mainRows.length}개, sub=${subRows.length}개, 총=${images.length}개`);
+
     return res.json({ success: true, images });
   } catch (err) {
     console.error('[company_images] error:', err);

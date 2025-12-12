@@ -7,6 +7,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '4_select_work_type.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerInputJob extends StatefulWidget {
   final bool isEditMode;
@@ -502,7 +503,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     try {
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input2/saveJobData'), // TODO: 프로덕션 배포 시 변경
+            '${AppConfig.apiBaseUrl}/user_career_input2/saveJobData'), // TODO: 프로덕션 배포 시 변경
         headers: {
           'Content-Type': 'application/json',
         },
@@ -603,7 +604,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       debugPrint('🔍 [3_select_job_category] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
+            '${AppConfig.apiBaseUrl}/user_career_input2/getJobData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -1492,6 +1493,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              currentStep: 4,
+              totalSteps: 8,
             ),
           ),
         ],

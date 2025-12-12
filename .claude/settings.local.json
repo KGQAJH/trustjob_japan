@@ -55,7 +55,9 @@
       "WebSearch",
       "Bash(chmod:*)",
       "Bash(git fetch:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "Bash(adb -s R3CY704R6HY shell pm list packages:*)",
+      "Bash(adb -s R3CY704R6HY shell:*)"
     ],
     "deny": [],
     "ask": []

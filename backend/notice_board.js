@@ -4,10 +4,10 @@ const router = express.Router();
 const db = require('./db');
 
 // ==================== 공지사항 목록 조회 ====================
-// GET /notice-board?type=user (또는 corp, all)
+// GET /notice-board?type=user&category=notice (또는 event)
 router.get('/', async (req, res) => {
   try {
-    const { type } = req.query; // 'user', 'corp', 또는 미지정 시 'all'
+    const { type, category } = req.query; // type: 'user', 'corp', 또는 미지정 시 'all' / category: 'notice', 'event', 또는 미지정 시 전체
 
     let query = `
       SELECT
@@ -15,6 +15,7 @@ router.get('/', async (req, res) => {
         title,
         content,
         target_type,
+        category,
         view_count,
         display_order,
         DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') as created_at,
@@ -29,6 +30,12 @@ router.get('/', async (req, res) => {
     if (type && (type === 'user' || type === 'corp')) {
       query += ` AND (target_type = ? OR target_type = 'all')`;
       params.push(type);
+    }
+
+    // category 필터링 (notice 또는 event)
+    if (category && (category === 'notice' || category === 'event')) {
+      query += ` AND category = ?`;
+      params.push(category);
     }
 
     query += ` ORDER BY display_order DESC, created_at DESC`;
@@ -68,6 +75,7 @@ router.get('/:id', async (req, res) => {
         title,
         content,
         target_type,
+        category,
         view_count,
         display_order,
         DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') as created_at,
@@ -105,6 +113,7 @@ router.post('/', async (req, res) => {
       title,
       content,
       target_type = 'all',
+      category = 'notice', // 기본값: 공지사항
       display_order = 0,
     } = req.body;
 
@@ -116,21 +125,21 @@ router.post('/', async (req, res) => {
     }
 
     const [result] = await db.query(
-      `INSERT INTO notice_board (title, content, target_type, display_order)
-       VALUES (?, ?, ?, ?)`,
-      [title, content, target_type, display_order]
+      `INSERT INTO notice_board (title, content, target_type, category, display_order)
+       VALUES (?, ?, ?, ?, ?)`,
+      [title, content, target_type, category, display_order]
     );
 
     res.json({
       success: true,
       id: result.insertId,
-      message: '공지사항이 등록되었습니다',
+      message: category === 'event' ? '이벤트가 등록되었습니다' : '공지사항이 등록되었습니다',
     });
   } catch (error) {
     console.error('❌ 공지사항 생성 실패:', error);
     res.status(500).json({
       success: false,
-      error: '공지사항 등록에 실패했습니다',
+      error: '등록에 실패했습니다',
     });
   }
 });
@@ -144,6 +153,7 @@ router.put('/:id', async (req, res) => {
       title,
       content,
       target_type,
+      category,
       is_active,
       display_order,
     } = req.body;
@@ -162,6 +172,10 @@ router.put('/:id', async (req, res) => {
     if (target_type !== undefined) {
       updates.push('target_type = ?');
       params.push(target_type);
+    }
+    if (category !== undefined) {
+      updates.push('category = ?');
+      params.push(category);
     }
     if (is_active !== undefined) {
       updates.push('is_active = ?');

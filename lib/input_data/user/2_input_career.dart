@@ -15,6 +15,7 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerInput extends StatefulWidget {
   final String userId;
@@ -90,7 +91,7 @@ class UserCareerInputState extends State<UserCareerInput>
 
   // 서버 URL
   final String serverUrl =
-      "https://api.itlab.io.kr/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
+      "${AppConfig.apiBaseUrl}/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
 
   bool _isSaving = false;
   bool _isOcrProcessing = false; // OCR 검증 진행 중 여부
@@ -317,7 +318,7 @@ class UserCareerInputState extends State<UserCareerInput>
       // 자격증 불러오기
       final certResponse = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input1/getFiles/$userId/certificate'),
+            '${AppConfig.apiBaseUrl}/user_career_input1/getFiles/$userId/certificate'),
       );
 
       if (certResponse.statusCode == 200) {
@@ -339,7 +340,7 @@ class UserCareerInputState extends State<UserCareerInput>
       // 포트폴리오 불러오기
       final portfolioResponse = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input1/getFiles/$userId/portfolio'),
+            '${AppConfig.apiBaseUrl}/user_career_input1/getFiles/$userId/portfolio'),
       );
 
       if (portfolioResponse.statusCode == 200) {
@@ -387,7 +388,7 @@ class UserCareerInputState extends State<UserCareerInput>
 
           if (userId.isNotEmpty) {
             final url =
-                Uri.parse('https://api.itlab.io.kr/InquireUser/$userId');
+                Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId');
             final response = await http.get(url);
 
             if (response.statusCode == 200) {
@@ -491,7 +492,7 @@ class UserCareerInputState extends State<UserCareerInput>
 
       final response = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input1/getCareer/$userId'),
+            '${AppConfig.apiBaseUrl}/user_career_input1/getCareer/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -2550,7 +2551,7 @@ class UserCareerInputState extends State<UserCareerInput>
 
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
+        Uri.parse('${AppConfig.apiBaseUrl}/checkDocumentType'),
       );
 
       request.fields['requiredDocType'] = requiredDocType;
@@ -2730,7 +2731,7 @@ class UserCareerInputState extends State<UserCareerInput>
 
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/uploadFiles'),
       );
 
       request.fields['userId'] = userId;
@@ -2784,7 +2785,7 @@ class UserCareerInputState extends State<UserCareerInput>
 
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/uploadFiles'),
       );
 
       request.fields['userId'] = userId;
@@ -3487,11 +3488,13 @@ class UserCareerInputState extends State<UserCareerInput>
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
+        preferredSize: Size.fromHeight(80.0 + navBottomPadding),
         child: TopNavigationBarNomalForm(
           title: '프로필 정보',
           isScrolled: _isScrolled,
           bottomPadding: navBottomPadding,
+          currentStep: 3,
+          totalSteps: 8,
         ),
       ),
       body: Stack(

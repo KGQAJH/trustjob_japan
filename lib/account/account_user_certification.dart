@@ -15,6 +15,7 @@ import 'dart:convert';
 import '../services/app_navigator.dart'; // ✅ 루트 네비게이터 사용을 위해 추가
 import 'package:flutter/foundation.dart'; // 파일 상단에 추가 (이미 있으면 중복 X)
 import 'package:http/http.dart' as http;
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AccountUserCertification extends StatefulWidget {
   const AccountUserCertification({super.key});
@@ -427,7 +428,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/auth/otp/request'),
+        Uri.parse('${AppConfig.apiBaseUrl}/auth/otp/request'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'phone': rawPhone}),
       );
@@ -480,7 +481,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/auth/otp/verify'),
+        Uri.parse('${AppConfig.apiBaseUrl}/auth/otp/verify'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'phone': rawPhone, 'code': code}),
       );
@@ -542,7 +543,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
     try {
       final uri = Uri.parse(
-          'https://api.itlab.io.kr/user/check-phone?phone=$rawPhone');
+          '${AppConfig.apiBaseUrl}/user/check-phone?phone=$rawPhone');
       final response = await http.get(uri);
 
       if (response.statusCode == 200) {

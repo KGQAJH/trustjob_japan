@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// ───────────────────────── 커뮤니티 인기글 위젯 ─────────────────────────
 /// 페이지 진입 시 랜덤으로 1개의 게시글을 선택하여 note_type.png 배경 위에 표시합니다.
@@ -18,7 +19,7 @@ class CommunityPostsCorp extends StatefulWidget {
 
 class _CommunityPostsCorpState extends State<CommunityPostsCorp>
     with TickerProviderStateMixin {
-  static const String baseUrl = 'https://api.itlab.io.kr';
+  static final String baseUrl = '${AppConfig.apiBaseUrl}';
   Map<String, dynamic>? _selectedPost; // 랜덤으로 선택된 1개의 게시글
   bool _isLoading = true;
   String? _error;
@@ -64,13 +65,13 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
   
   void _checkAndStartAnimation() {
     if (_hasAnimated || _isLoading) return;
-    
+
     // Scrollable 위젯 찾기
     final scrollable = Scrollable.maybeOf(context);
     if (scrollable != null && scrollable.position.pixels.isFinite) {
       final scrollOffset = scrollable.position.pixels;
       print('📜 [CommunityPostsCorp] Current scroll offset: $scrollOffset');
-      
+
       if (scrollOffset >= _triggerScrollOffset) {
         print('✅ [CommunityPostsCorp] Scroll offset reached, starting animation');
         _hasAnimated = true;
@@ -454,17 +455,24 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                       text: snippetText,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: Colors.black87,
+      color: Colors.black87,
                         fontFamily: 'NotoSansKR',
-                        height: 1.4,
+      height: 1.4,
                       ),
                     ),
                     maxLines: null,
                     textDirection: TextDirection.ltr,
                   );
                   textPainter.layout(maxWidth: cardWidth - finalX - 10 - 32.r); // right 여백 + 좌우 패딩
-                  final contentHeight = textPainter.size.height + (currentCircleSize / 2 + 16.r) + 16.r; // top padding + bottom padding (여유 공간 제거)
-                  final grayBoxHeight = contentHeight;
+                  // 실제 패딩: top = circleSize / 2 + 16.r, bottom = 16.r
+                  // 텍스트 높이에 패딩을 더하되, 불필요한 여유 공간 제거
+                  final textHeight = textPainter.size.height;
+                  final topPadding = currentCircleSize / 2 + 16.r;
+                  final bottomPadding = 16.r;
+                  final calculatedGrayBoxHeight = textHeight + topPadding + bottomPadding;
+                  // 회색 박스 최대 높이 설정 (내용에 맞게 자동 조절, 최대값 제한)
+                  final maxGrayBoxHeight = 600.h;
+                  final grayBoxHeight = calculatedGrayBoxHeight < maxGrayBoxHeight ? calculatedGrayBoxHeight : maxGrayBoxHeight;
                   
                   // 전체 카드 높이 = 회색 박스 시작 위치 + 회색 박스 높이
                   final totalCardHeight = tipRectangleMiddle + grayBoxHeight;
@@ -492,7 +500,10 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12.r),
-                              child: _buildContent(post, currentCircleSize),
+                              child: SizedBox(
+                                height: grayBoxHeight,
+                                child: _buildContent(post, currentCircleSize),
+                              ),
                             ),
                           ),
                         ),
@@ -535,18 +546,18 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Colors.white, // 흰색 배경
-                        border: Border.all(
+        border: Border.all(
                           color: Color(0xFFEAB349), // 노란색 외곽선
                           width: 2.0,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
+        ),
+        boxShadow: [
+          BoxShadow(
                             color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
                       child: Center(
                         child: SvgPicture.asset(
                           'assets/daily/teach.svg',

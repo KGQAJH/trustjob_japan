@@ -9,6 +9,7 @@ import 'chat_detail_page.dart';
 import '../components/popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ChatMainPage extends StatefulWidget {
   final String? userId;
@@ -54,9 +55,9 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
-      url = Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
+      url = Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
-      url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
+      url = Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms?corpId=$corpId');
     } else {
       debugPrint('corpId와 userId 모두 없음.');
       return;

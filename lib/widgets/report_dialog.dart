@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// 신고하기 다이얼로그 위젯
 /// 유저가 기업을 신고하거나, 기업이 유저를 신고할 때 사용
@@ -277,7 +278,7 @@ class ReportDialog {
       };
       debugPrint('[신고 API 요청] $requestBody');
 
-      final url = Uri.parse('https://api.itlab.io.kr/reports');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/reports');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -315,7 +316,7 @@ class ReportDialog {
     VoidCallback? onComplete,
   }) async {
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/reports');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/reports');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},

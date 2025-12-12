@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class MatchingResultPopup extends StatefulWidget {
   final String userId; // 유저 ID
@@ -26,7 +27,7 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
     final String userId = widget.userId;
     try {
       final url = Uri.parse(
-          "https://api.itlab.io.kr/matching_user_corp?userId=$userId");
+          "${AppConfig.apiBaseUrl}/matching_user_corp?userId=$userId");
       final response = await http.get(url);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);

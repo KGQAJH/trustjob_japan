@@ -6,6 +6,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../maching_card/user/match_card_all_list.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerbasicState extends StatefulWidget {
   final bool isEditMode;
@@ -39,19 +40,19 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
   // 옵션 리스트
-  final List<String> _smokeOptions = [
+  static final List<String> smokeOptions = [
     "비흡연", "금연중", "전자담배", "흡연중",
   ];
   
-  final List<String> _drunkOptions = [
+  static final List<String> drunkOptions = [
     '안 마셔요', '가끔 마셔요', '즐기는 편',
   ];
   
-  final List<String> _religionOptions = [
+  static final List<String> religionOptions = [
     "무교", "기독교", "천주교", "불교", "원불교", "기타", "선택안함",
   ];
   
-  final List<String> _specialtyOptions = [
+  static final List<String> specialtyOptions = [
     "커뮤니케이션", "문제 해결 능력", "팀워크/협업", "빠른 학습 능력",
     "리더십", "시간 관리", "멀티태스킹", "문서 작성",
     "프레젠테이션/발표", "서비스 마인드", "외국어 능력", "데이터 분석",
@@ -177,7 +178,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -248,7 +249,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -385,7 +386,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
           ),
         ),
         SizedBox(height: 20.h),
-        ..._smokeOptions.map((smoke) {
+        ...smokeOptions.map((smoke) {
           final isSelected = selectedSmoke.contains(smoke);
           return _buildCheckboxItem(
             label: smoke,
@@ -419,7 +420,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
           ),
         ),
         SizedBox(height: 20.h),
-        ..._drunkOptions.map((drunk) {
+        ...drunkOptions.map((drunk) {
           final isSelected = selectedDrunk.contains(drunk);
           return _buildCheckboxItem(
             label: drunk,
@@ -453,7 +454,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
           ),
         ),
         SizedBox(height: 20.h),
-        ..._religionOptions.map((religion) {
+        ...religionOptions.map((religion) {
           final isSelected = selectedReligion.contains(religion);
           return _buildCheckboxItem(
             label: religion,
@@ -487,7 +488,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
           ),
         ),
         SizedBox(height: 20.h),
-        ..._specialtyOptions.map((specialty) {
+        ...specialtyOptions.map((specialty) {
           final isSelected = selectedSpecialty.contains(specialty);
           return _buildCheckboxItem(
             label: specialty,
@@ -802,6 +803,8 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 8,
+              totalSteps: 8,
             ),
           ),
         ],

@@ -11,6 +11,7 @@ import '../../components/input_bottom_navigation.dart';
 import '5_select_personality.dart';
 import '../../components/popup/popup_complete.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerUploadFileJob extends StatefulWidget {
   final void Function(Map<String, dynamic>) onUploadSuccess;
@@ -48,7 +49,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input4/files?userId=$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/files?userId=$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -111,7 +112,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
 
       try {
         final response = await http.delete(
-          Uri.parse('https://api.itlab.io.kr/user_career_input4/files/$fileId?userId=$userId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/files/$fileId?userId=$userId'),
         );
 
         if (response.statusCode == 200) {
@@ -235,7 +236,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
 
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
+        Uri.parse('${AppConfig.apiBaseUrl}/checkDocumentType'),
       );
 
       request.fields['requiredDocType'] = requiredDocType;
@@ -348,7 +349,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
 
           var request = http.MultipartRequest(
             'POST',
-            Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+            Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/uploadFiles'),
           );
 
           request.fields['userId'] = userId;
@@ -413,7 +414,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
     try {
       final response = await http.get(
         Uri.parse(
-            "https://api.itlab.io.kr/getUserGrade?userId=$userId&type=user"),
+            "${AppConfig.apiBaseUrl}/getUserGrade?userId=$userId&type=user"),
       );
 
       print("API 응답 상태 코드: ${response.statusCode}");

@@ -12,8 +12,9 @@ import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../utils/location_permission_disclosure.dart'; // ✅ Google Play 정책 준수용 명시적 고지
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
-const String kApiBase = 'https://api.itlab.io.kr'; // ← 서버 주소
+final String kApiBase = '${AppConfig.apiBaseUrl}'; // ← 서버 주소
 
 class NearbyCorpsScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
@@ -548,7 +549,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         debugPrint('🔍 [니어 탭] 검색 반경: ${radius}km로 시도...');
         final startTime = DateTime.now();
 
-        final uri = Uri.parse('https://api.itlab.io.kr/nearby-corps').replace(
+        final uri = Uri.parse('${AppConfig.apiBaseUrl}/nearby-corps').replace(
           queryParameters: {
             'lat': _userLatLng!.latitude.toString(),
             'lng': _userLatLng!.longitude.toString(),

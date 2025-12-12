@@ -32,7 +32,6 @@ import 'package:trustjob/input_data/corp/6_select_target_type.dart';
 import 'package:trustjob/input_data/corp/7_select_target_personality.dart';
 import 'account/sns/signup.dart';
 import 'login.dart';
-import 'components/popup/popup_sort.dart';
 import 'my_profile/corp/profile_corp.dart';
 import 'my_profile/user/profile_user.dart';
 import 'maching_card/user/match_card_all_list.dart';
@@ -68,7 +67,6 @@ Map<String, WidgetBuilder> getAppRoutes() {
     '/splash': (context) => SplashStoryPage(),
     '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
     '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
-    '/popup_sort': (context) => PopupSort(),
 
     // 회원가입
     '/account_type': (context) => AccountType(),

@@ -107,6 +107,7 @@ const checkAppVersion = require('./middleware/version_check');
 
 require('./chat_cleanup_cron');
 require('./ad_expiry_notifications');
+const cardResetNotifications = require('./card_reset_notifications');
 
 // Express 앱 설정
 const app = express();
@@ -611,6 +612,9 @@ console.log("[DEBUG] /api/admin/jobposts 라우트 마운트 완료.");
 
 app.use('/', jobReviewRoutes);
 console.log("[DEBUG] /job_review 라우트 마운트 완료.");
+
+app.use('/card_load', cardResetNotifications);
+console.log("[DEBUG] /card_load 라우트 마운트 완료 (카드 리셋 알림).");
 
 // 기본 라우트 - index.html 제공은 express.static이 자동으로 처리
 // app.get("/", (req, res) => {

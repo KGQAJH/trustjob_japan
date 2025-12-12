@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// ───────────────────────── 커뮤니티 인기글 위젯 ─────────────────────────
 /// 페이지 진입 시 랜덤으로 1개의 게시글을 선택하여 note_type.png 배경 위에 표시합니다.
@@ -18,7 +19,7 @@ class CommunityPosts extends StatefulWidget {
 
 class _CommunityPostsState extends State<CommunityPosts>
     with TickerProviderStateMixin {
-  static const String baseUrl = 'https://api.itlab.io.kr';
+  static final String baseUrl = '${AppConfig.apiBaseUrl}';
   Map<String, dynamic>? _selectedPost; // 랜덤으로 선택된 1개의 게시글
   bool _isLoading = true;
   String? _error;
@@ -71,13 +72,13 @@ class _CommunityPostsState extends State<CommunityPosts>
   
   void _checkAndStartAnimation() {
     if (_hasAnimated || _isLoading) return;
-    
+
     // Scrollable 위젯 찾기
     final scrollable = Scrollable.maybeOf(context);
     if (scrollable != null && scrollable.position.pixels.isFinite) {
       final scrollOffset = scrollable.position.pixels;
       print('📜 [CommunityPosts] Current scroll offset: $scrollOffset');
-      
+
       if (scrollOffset >= _triggerScrollOffset) {
         print('✅ [CommunityPosts] Scroll offset reached, starting animation');
         _hasAnimated = true;
@@ -423,7 +424,9 @@ class _CommunityPostsState extends State<CommunityPosts>
                   );
                   textPainter.layout(maxWidth: cardWidth - finalX - 10 - 32.r); // right 여백 + 좌우 패딩
                   final contentHeight = textPainter.size.height + (currentCircleSize / 2 + 16.r) + 16.r + 10; // top padding + bottom padding + 여유 공간
-                  final grayBoxHeight = contentHeight;
+                  // 회색 박스 최대 높이 설정 (내용에 맞게 자동 조절, 최대값 제한)
+                  final maxGrayBoxHeight = 600.h;
+                  final grayBoxHeight = contentHeight < maxGrayBoxHeight ? contentHeight : maxGrayBoxHeight;
                   
                   // 전체 카드 높이 = 회색 박스 시작 위치 + 회색 박스 높이
                   final totalCardHeight = tipRectangleMiddle + grayBoxHeight;

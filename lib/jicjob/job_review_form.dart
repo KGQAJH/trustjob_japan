@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class JobReviewFormPage extends StatefulWidget {
   final int matchId;
@@ -41,7 +42,7 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
   bool _isSubmitting = false;
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr";
+  final String serverUrl = "${AppConfig.apiBaseUrl}";
 
   // 체크박스 라벨 (상대방이 지원자인지 게시자인지에 따라 다름)
   List<String> get checkboxLabels {

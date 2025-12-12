@@ -7,6 +7,8 @@ class TopNavigationBarNomalForm extends StatelessWidget {
   final VoidCallback? onBack;
   final bool isScrolled; // Scroll state for gradient effect
   final double bottomPadding;
+  final int? currentStep; // 현재 단계 (1부터 시작)
+  final int? totalSteps; // 전체 단계 수
 
   const TopNavigationBarNomalForm({
     Key? key,
@@ -14,6 +16,8 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     this.onBack,
     this.isScrolled = false,
     this.bottomPadding = 0,
+    this.currentStep,
+    this.totalSteps,
   }) : super(key: key);
 
   @override
@@ -23,6 +27,10 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
 
     final baseColor = const Color(0xFFEAB349);
+
+    // 프로그레스 바 표시 여부
+    final bool showProgress = currentStep != null && totalSteps != null && totalSteps! > 0;
+    final double progress = showProgress ? (currentStep! / totalSteps!) : 0.0;
 
     final navBar = Container(
       decoration: BoxDecoration(
@@ -44,25 +52,94 @@ class TopNavigationBarNomalForm extends StatelessWidget {
           right: 10.w,
           bottom: bottomPadding,
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (onBack != null)
-              SizedBox(
-                width: 40.w,
-                child: BackActButton(onPressed: onBack),
-              )
-            else
-              SizedBox(width: 8.w), // 백 버튼이 없을 때 좌측 공백
-            SizedBox(width: 8.w),
-            Text(
-              title,
-              style: TextStyle(
-                fontFamily: 'NotoSansKR',
-                fontSize: 23.sp,
-                fontWeight: FontWeight.bold,
-                color: baseColor,
-              ),
+            Row(
+              children: [
+                if (onBack != null)
+                  SizedBox(
+                    width: 40.w,
+                    child: BackActButton(onPressed: onBack),
+                  )
+                else
+                  SizedBox(width: 8.w), // 백 버튼이 없을 때 좌측 공백
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontSize: 23.sp,
+                      fontWeight: FontWeight.bold,
+                      color: baseColor,
+                    ),
+                  ),
+                ),
+                // 단계 표시 텍스트
+                if (showProgress)
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: baseColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Text(
+                      '$currentStep / $totalSteps',
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: baseColor,
+                      ),
+                    ),
+                  ),
+              ],
             ),
+            // 프로그레스 바
+            if (showProgress) ...[
+              SizedBox(height: 12.h),
+              Container(
+                margin: EdgeInsets.symmetric(horizontal: 8.w),
+                height: 6.h,
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(3.r),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Stack(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          width: constraints.maxWidth * progress,
+                          height: 6.h,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                baseColor,
+                                baseColor.withOpacity(0.8),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(3.r),
+                            boxShadow: [
+                              BoxShadow(
+                                color: baseColor.withOpacity(0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 8.h),
+            ],
           ],
         ),
       ),

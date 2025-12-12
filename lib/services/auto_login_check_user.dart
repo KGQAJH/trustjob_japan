@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// MaterialApp의 home 위젯을 AutoLoginScreen으로 지정하여
 /// 앱 실행 시 자동 로그인 여부와 사용자/기업 정보를 체크합니다.
@@ -68,7 +69,7 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
+              Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=$userId'),
             )
             .timeout(const Duration(seconds: 10));
 
@@ -103,7 +104,7 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
+              Uri.parse('${AppConfig.apiBaseUrl}/corp-data?corpId=$corpId'),
             )
             .timeout(const Duration(seconds: 10));
 
