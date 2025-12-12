@@ -5,7 +5,7 @@
  */
 
 // 최소 요구 버전 설정
-const MINIMUM_APP_VERSION = '1.5.4';
+const MINIMUM_APP_VERSION = '1.5.5';
 const MINIMUM_BUILD_NUMBER = 15; // +10 (실제 배포용)
 
 /**
