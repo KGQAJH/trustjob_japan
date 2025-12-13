@@ -269,7 +269,7 @@ class _SearchMainPageState extends State<SearchMainPage>
           // 그라데이션 오버레이 (필터칩 프레임 하단에만 표시)
           if (_isScrolled && _tabController.index == 1)
             Positioned(
-              top: navHeight + searchBarHeight + 56, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
+              top: navHeight + searchBarHeight + 56.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
               left: 0,
               right: 0,
               child: IgnorePointer(
