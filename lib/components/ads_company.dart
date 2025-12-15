@@ -2,11 +2,107 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:trustjob/components/vip_ribbon.dart';
+import 'dart:ui';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'dart:async';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+
+// 스켈레톤 UI 위젯 (흰색 그라데이션 애니메이션)
+class ShimmerSkeleton extends StatefulWidget {
+  final double width;
+  final double height;
+  final BorderRadius? borderRadius;
+
+  const ShimmerSkeleton({
+    Key? key,
+    required this.width,
+    required this.height,
+    this.borderRadius,
+  }) : super(key: key);
+
+  @override
+  State<ShimmerSkeleton> createState() => _ShimmerSkeletonState();
+}
+
+class _ShimmerSkeletonState extends State<ShimmerSkeleton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // NaN, infinity 방지를 위한 유효값 검증
+    final validWidth = (widget.width.isFinite && widget.width > 0) ? widget.width : 100.0;
+    final validHeight = (widget.height.isFinite && widget.height > 0) ? widget.height : 100.0;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Container(
+          width: validWidth,
+          height: validHeight,
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
+          ),
+          child: ClipRRect(
+            borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
+            child: Stack(
+              children: [
+                // 배경 (회색)
+                Container(
+                  width: validWidth,
+                  height: validHeight,
+                  color: Colors.grey[300],
+                ),
+                // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
+                Positioned.fill(
+                  child: Transform.translate(
+                    offset: Offset(
+                      (validWidth * 2) * _controller.value - validWidth,
+                      0,
+                    ),
+                    child: Container(
+                      width: validWidth * 0.6,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.6),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class AdComponent extends StatefulWidget {
   final String corpId; // 미래 확장용
@@ -22,37 +118,21 @@ class AdComponent extends StatefulWidget {
 class _AdComponentState extends State<AdComponent> {
   List<Map<String, dynamic>> ads = [];
   bool _loading = true;
-  String? _userId; // 로그인한 유저(id)
   // 전체 이미지 캐시: corpId -> [urls...]
   final Map<int, List<String>> _corpImages = {};
   // 중복 호출 방지
   final Set<int> _loadingCorpImages = {};
-  // 슬라이드 위치: corpId -> index
-  final Map<int, int> _currentPage = {};
+  final Map<int, int> _bgImageIndex = {}; // 각 corp_id별 배경 이미지 인덱스 저장
 
   // ★ 자동 슬라이드 추가
   final PageController _cardPageController = PageController();
   Timer? _autoSlideTimer;
   int _currentCardIndex = 0;
 
-  // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
-  String _formatList(dynamic raw) {
-    if (raw is List) return raw.join(', ');
-    if (raw is String) {
-      try {
-        final decoded = jsonDecode(raw);
-        if (decoded is List) return decoded.join(', ');
-      } catch (_) {}
-      return raw;
-    }
-    return '';
-  }
-
   @override
   void initState() {
     super.initState();
     _fetchAds(); // 첫 로딩
-    _loadUserId(); // ★ 추가
   }
 
   @override
@@ -82,18 +162,12 @@ class _AdComponentState extends State<AdComponent> {
           .cast<String>()
           .toList();
       _corpImages[corpId] = urls;
-      _currentPage.putIfAbsent(corpId, () => 0);
       return urls;
     } catch (_) {
       return const [];
     } finally {
       _loadingCorpImages.remove(corpId);
     }
-  }
-
-  Future<void> _loadUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() => _userId = prefs.getString('userId'));
   }
 
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
@@ -132,9 +206,6 @@ class _AdComponentState extends State<AdComponent> {
                 (a['activated_at'] ?? a['activatedAt'] ?? '') as String) ??
             DateTime.fromMillisecondsSinceEpoch(0);
         final tsB = DateTime.tryParse(
-                (b['activated_at'] ?? b['activatedAt'] ?? '') as String) ??
-            DateTime.fromMillisecondsSinceEpoch(0);
-        final tsC = DateTime.tryParse(
                 (b['activated_at'] ?? b['activatedAt'] ?? '') as String) ??
             DateTime.fromMillisecondsSinceEpoch(0);
         return tsB.compareTo(tsA);
@@ -213,25 +284,6 @@ class _AdComponentState extends State<AdComponent> {
     }
   }
 
-  // ── 텍스트 아이템 빌더 (라벨 + 값) ──
-  Widget _buildTextItem(String label, String? value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text("$label: ",
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                    fontSize: 12)),
-            Expanded(
-                child: Text(value ?? "-",
-                    style: const TextStyle(color: Colors.black, fontSize: 12),
-                    overflow: TextOverflow.ellipsis)),
-          ],
-        ),
-      );
-
   /// 빈 슬롯 플레이스홀더 카드
   Widget _buildPlaceholderCard(Map<String, dynamic> placeholder) {
     final cardWidth = MediaQuery.of(context).size.width - 20;
@@ -245,20 +297,17 @@ class _AdComponentState extends State<AdComponent> {
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-            color: Colors.grey.shade300, width: 2, style: BorderStyle.solid),
+        border: Border.all(color: Colors.grey.shade300, width: 2),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // 빈 슬롯 아이콘
           Icon(
-            Icons.business_outlined,
+            Icons.search_outlined,
             size: 48,
             color: Colors.grey.shade400,
           ),
           const SizedBox(height: 12),
-          // 슬롯 이름
           Text(
             slotName,
             style: TextStyle(
@@ -269,7 +318,6 @@ class _AdComponentState extends State<AdComponent> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          // 설명
           Text(
             slotDesc,
             style: TextStyle(
@@ -280,7 +328,6 @@ class _AdComponentState extends State<AdComponent> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          // 안내 텍스트
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -310,24 +357,289 @@ class _AdComponentState extends State<AdComponent> {
       return _buildPlaceholderCard(ad);
     }
 
-    final images = (ad['corp_images'] as List?)?.cast<String>() ?? [];
     final company = ad;
-    final corpId = '${company['corpId'] ?? company['corp_id'] ?? ''}'; // ★ ② 대비
+    final corpId = int.tryParse('${company['corpId'] ?? company['corp_id'] ?? '0'}') ?? 0;
 
-    final adType = ad['adType'] ?? ''; // 'A'~'F'
+    // FutureBuilder로 이미지 가져오기
+    return FutureBuilder<List<String>>(
+      future: _fetchCompanyImages(corpId),
+      builder: (context, snapshot) {
+        final images = snapshot.data ?? (ad['corp_images'] as List?)?.cast<String>() ?? [];
+        return _buildAdCardContent(ad, images, index);
+      },
+    );
+  }
 
-    final workTypeText = _formatList(company['corpWorkTypes']);
-    final workPeriodText = _formatList(company['workPeriod']);
+  Widget _buildAdCardContent(Map<String, dynamic> ad, List<String> images, int index) {
+    final company = ad;
+    final corpId = '${company['corpId'] ?? company['corp_id'] ?? ''}';
+    final corpIdInt = int.tryParse(corpId) ?? 0;
 
-    // ① 가로 전체 폭(카테고리 카드 크기)로 변경
-    final cardWidth = MediaQuery.of(context).size.width - 20; // 좌우 12px 여백
-    // ─── Stack 으로 카드  리본 겹치기 ──────────────────
-    return InkWell(
-      // ★ 터치 감지
+    // 배경 이미지 인덱스 결정 (최초 1회만, 이후 캐시 사용)
+    if (!_bgImageIndex.containsKey(corpIdInt) && images.length >= 2) {
+      _bgImageIndex[corpIdInt] = Random().nextInt(2) + 1; // 1 또는 2
+      debugPrint('🎲 [광고 $corpId] 배경 이미지 인덱스 최초 선택: ${_bgImageIndex[corpIdInt]}');
+    }
+    final bgIndex = _bgImageIndex[corpIdInt] ?? 1; // 기본값 1
+
+    final adType = ad['adType'] ?? ''; // 'A', 'B', 'C'
+
+    // 슬롯 타입에 따른 레이블 설정
+    String slotLabel = '';
+    Color slotColor = Colors.transparent;
+    if (adType == 'A') {
+      slotLabel = '프리미엄';
+      slotColor = Colors.purple;
+    } else if (adType == 'B') {
+      slotLabel = '프라임';
+      slotColor = Colors.green;
+    } else if (adType == 'C') {
+      slotLabel = '클래식';
+      slotColor = Colors.blue;
+    }
+
+    // 데이터 처리 함수들 (회사 카드와 동일)
+    String _asText(dynamic v) {
+      if (v == null) return '-';
+      if (v is List) {
+        // 빈 문자열 필터링
+        final filtered = v.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+        if (filtered.isEmpty) return '-';
+        return filtered.join(', ');
+      }
+      return v.toString();
+    }
+
+    final dynamic worktypeRaw = company["corpWorkTypes"] ?? company["work_types"];
+    List<String> worktypeList = [];
+    if (worktypeRaw is List) {
+      worktypeList = worktypeRaw.map((e) => e.toString()).toList();
+    } else if (worktypeRaw is String) {
+      try {
+        final decoded = jsonDecode(worktypeRaw);
+        if (decoded is List) {
+          worktypeList = decoded.map((e) => e.toString()).toList();
+        } else {
+          worktypeList = [worktypeRaw];
+        }
+      } catch (_) {
+        worktypeList = [worktypeRaw];
+      }
+    }
+    final String worktypeText = worktypeList.join(", ");
+
+    final nameText = company["corpName"] ?? company["name"] ?? "회사명 없음";
+    final addrText = company["corpAdrees"] ?? company["address"] ?? company["corpAddress"] ?? "-";
+    
+    // 위치 정보 (원본 주소 그대로 사용)
+    final locationText = (addrText != null && addrText != '-' && addrText.isNotEmpty) ? addrText : '';
+
+    String _scaleLabel(String raw) {
+      if (raw.isEmpty || raw == '-') return '-';
+      
+      // 규모 값 치환 로직
+      final trimmed = raw.trim();
+      
+      // 쉼표로 구분된 여러 값이 있을 수 있음
+      final parts = trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      
+      // 각 부분을 확인하여 치환
+      final has500 = parts.any((p) => p.contains('500명 이상'));
+      final has300 = parts.any((p) => p.contains('300명 이상'));
+      final has30 = parts.any((p) => p.contains('30명 이상'));
+      final has50 = parts.any((p) => p.contains('50명 이상'));
+      final has100 = parts.any((p) => p.contains('100명 이상') || p.contains('인원 수 100명 이상'));
+      final has10Over = parts.any((p) => p.contains('10명 이상'));
+      final has10Under = parts.any((p) => p.contains('10명 미만'));
+      
+      // 우선순위: 대기업 > 중견기업 > 중소기업 > 스타트업 > 업체
+      if (has500) {
+        return '#대기업';
+      }
+      
+      if (has300) {
+        return '#중견기업';
+      }
+      
+      if (has30 || has50 || has100) {
+        return '#중소기업';
+      }
+      
+      if (has10Over) {
+        return '#스타트업';
+      }
+      
+      if (has10Under) {
+        return '#업체';
+      }
+      
+      // 매칭되지 않으면 원본 반환
+      return raw;
+    }
+
+    /// 쉼표로 구분된 문자열을 파싱하는 헬퍼 함수
+    /// "/" 문자가 포함된 직군명도 정확히 파싱 (예: "앱개발,프론트엔드/백엔드,IT기획/PM")
+    List<String> _parseCommaSeparatedString(String input) {
+      if (input.isEmpty) return [];
+      
+      final List<String> result = [];
+      final List<int> commaIndices = [];
+      
+      // 모든 쉼표의 위치를 찾기
+      for (int i = 0; i < input.length; i++) {
+        if (input[i] == ',') {
+          commaIndices.add(i);
+        }
+      }
+      
+      if (commaIndices.isEmpty) {
+        // 쉼표가 없으면 전체를 하나의 항목으로
+        final trimmed = input.trim();
+        if (trimmed.isNotEmpty) {
+          result.add(trimmed);
+        }
+        return result;
+      }
+      
+      // 첫 번째 항목 (시작부터 첫 번째 쉼표까지)
+      int start = 0;
+      for (final commaIndex in commaIndices) {
+        final item = input.substring(start, commaIndex).trim();
+        if (item.isNotEmpty) {
+          result.add(item);
+        }
+        start = commaIndex + 1;
+      }
+      
+      // 마지막 항목 (마지막 쉼표 이후)
+      if (start < input.length) {
+        final item = input.substring(start).trim();
+        if (item.isNotEmpty) {
+          result.add(item);
+        }
+      }
+      
+      return result;
+    }
+
+    String _jobFromTarget(Map<String, dynamic> data) {
+      // /allcorp API는 corpJobs 키로 직종을 반환
+      final rawJobs = data['corpJobs'] ?? data['jobs'];
+      
+      if (rawJobs == null) return '-';
+      
+      List<String> jobList = [];
+      
+      // JSON 문자열인 경우 파싱
+      // "/" 문자가 포함된 직군명도 정확히 파싱되도록 개선
+      if (rawJobs is String) {
+        final trimmedRaw = rawJobs.trim();
+        if (trimmedRaw.isEmpty) {
+          jobList = [];
+        } else {
+          try {
+            // JSON 배열인지 확인 (예: ["앱개발","프론트엔드/백엔드","IT기획/PM"])
+            final decoded = jsonDecode(trimmedRaw);
+            if (decoded is List) {
+              jobList = decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+            } else {
+              // JSON 객체이거나 다른 형식인 경우, 쉼표로 구분된 문자열로 처리
+              jobList = _parseCommaSeparatedString(trimmedRaw);
+            }
+          } catch (_) {
+            // JSON 파싱 실패 시 쉼표로 구분된 문자열로 처리
+            jobList = _parseCommaSeparatedString(trimmedRaw);
+          }
+        }
+      } else if (rawJobs is List) {
+        // 이미 List인 경우
+        jobList = rawJobs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      } else if (rawJobs.toString().trim().isNotEmpty) {
+        jobList = _parseCommaSeparatedString(rawJobs.toString().trim());
+      }
+      
+      // 빈 리스트인 경우
+      if (jobList.isEmpty) return '-';
+      
+      // 원본 데이터 그대로 반환 (모든 직군 표시)
+      return jobList.join(', ');
+    }
+
+    // 규모 데이터 확인 (디버깅용)
+    final rawScaleValue = company["corpemployee"] ?? 
+                         company["employee"] ?? 
+                         company["corpEmp"] ?? 
+                         company["scale"] ??
+                         company["corp_employee"] ??
+                         company["corpEmployee"];
+    
+    debugPrint('🔍 광고 규모 데이터: rawScaleValue=$rawScaleValue, keys=${company.keys.toList()}');
+    
+    final rawScale = _asText(rawScaleValue);
+    debugPrint('🔍 광고 규모 처리 후: rawScale=$rawScale');
+    
+    final scaleText = _scaleLabel(rawScale);
+    debugPrint('🔍 광고 규모 최종: scaleText=$scaleText');
+    
+    final jobText = _jobFromTarget(company);
+    debugPrint('🔍 광고 직군: jobText=$jobText');
+
+    String _salaryText(String raw) {
+      if (raw.isEmpty || raw == '-') return '-';
+      final trimmed = raw.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is List) {
+            final filtered = decoded.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+            if (filtered.isEmpty) return '-';
+            final joined = filtered.join(', ');
+            if (joined.contains('협의')) return '회사 내규에 따라 협의';
+            return joined;
+          }
+        } catch (_) {}
+      }
+      if (trimmed.contains(',')) {
+        final parts = trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        if (parts.isEmpty) return '-';
+        final joined = parts.join(', ');
+        if (joined.contains('협의')) return '회사 내규에 따라 협의';
+        return joined;
+      }
+      if (trimmed.isEmpty) return '-';
+      if (trimmed.contains('협의')) return '회사 내규에 따라 협의';
+      return trimmed;
+    }
+
+    final salaryText = _salaryText(_asText(company["salary"] ?? company["corpSalary"] ?? company["workPay"]));
+    final contractText = worktypeText.isNotEmpty ? worktypeText : "-";
+
+    // 복지 데이터 확인 (work_holidays, work_benefits 각각 null이 아니면 1건씩)
+    int welfareCount = 0;
+
+    // work_holidays 확인
+    final holidays = company["workHolidays"] ?? company["work_holidays"];
+    if (holidays != null && holidays.toString().trim().isNotEmpty &&
+        holidays.toString().toLowerCase() != 'null' && holidays.toString() != '[]') {
+      welfareCount++;
+      debugPrint('🎁 [광고 $corpId] work_holidays 있음: $holidays');
+    }
+
+    // work_benefits 확인
+    final benefits = company["workBenefits"] ?? company["work_benefits"];
+    if (benefits != null && benefits.toString().trim().isNotEmpty &&
+        benefits.toString().toLowerCase() != 'null' && benefits.toString() != '[]') {
+      welfareCount++;
+      debugPrint('🎁 [광고 $corpId] work_benefits 있음: $benefits');
+    }
+
+    final welfareText = welfareCount >= 2 ? '#다양한 복지' : '';
+    debugPrint('🎁 [광고 $corpId] 복지 총 $welfareCount건, 표시: "$welfareText"');
+
+    return GestureDetector(
       onTap: () async {
         final prefs = await SharedPreferences.getInstance();
         final viewerId = prefs.getString('userId') ?? '';
-        /* ② 페이지 이동 */
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -341,165 +653,370 @@ class _AdComponentState extends State<AdComponent> {
             ),
           ),
         ).then((applied) {
-          /* applied == true → 즉시 목록 갱신 */
           if (applied == true) {
             debugPrint('[ADS] reloading after apply…');
-            _fetchAds(); // 또는 setState(()=> _ads[index]['applied']=true);
+            _fetchAds();
           }
         });
       },
-      child: Container(
-        width: cardWidth,
-        child: Stack(
-          clipBehavior: Clip.none,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ▶ 1. 실제 카드 ◀
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey.shade300),
-                // ✨ 2-단(레이어) 그림자 → 입체감 ↑
-                boxShadow: [
-                  // 부드러운 베이스 그림자
-                  BoxShadow(
-                    color: Color.fromARGB(60, 0, 0, 0),
-                    blurRadius: 15,
-                    offset: Offset(0, 0),
+            // "프리미엄 채용 (광고ⓘ)" 레이블
+            Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: const Text(
+                  '프리미엄 채용 (광고ⓘ)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey,
                   ),
-                ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 🔽 1/2 사이즈 이미지 블록 (100 × 48 × 48)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            // 메인 카드
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  height: 320,
+                  child: Stack(
                     children: [
-                      // ② 왼쪽 큰 이미지: 여러 장일 경우 슬라이드(PageView)
-                      Expanded(
-                        flex: 1,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: SizedBox(
-                            height: 230, // 전체 높이의 2/3 (375 * 2/3 = 250)
-                            child: FutureBuilder<List<String>>(
-                              // 서버에서 최대 3장(corp_images)만 받은 경우가 많으므로
-                              // 1장 이하일 땐 전체 이미지 지연 로딩
-                              future: images.length > 1
-                                  ? Future.value(images)
-                                  : _fetchCompanyImages(
-                                      int.tryParse(corpId) ?? 0),
-                              builder: (context, snap) {
-                                final urls = (snap.data ?? images);
-                                if (urls.isEmpty) {
-                                  return Container(
-                                    color: const Color(0xFFEFEFEF),
-                                    alignment: Alignment.center,
-                                    child: const Icon(Icons.business, size: 40),
-                                  );
-                                }
-                                final id = int.tryParse(corpId) ?? 0;
-                                final controller = PageController(
-                                  initialPage: _currentPage[id] ?? 0,
-                                );
-                                return Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Expanded(
-                                      child: PageView.builder(
-                                        controller: controller,
-                                        itemCount: urls.length,
-                                        onPageChanged: (p) => setState(
-                                            () => _currentPage[id] = p),
-                                        itemBuilder: (_, i) => Image.network(
-                                            urls[i],
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) {
-                                              return Container(
-                                                color: Colors.grey.shade300,
-                                                child: Icon(
-                                                  Icons.image_not_supported,
-                                                  color: Colors.grey.shade500,
-                                                ),
-                                              );
-                                            },
+                      // 블러 처리된 배경 이미지 (sub1 또는 sub2 랜덤 선택 - 페이지 진입 시 1회만)
+                      Positioned.fill(
+                        child: images.length > bgIndex
+                            ? ImageFiltered(
+                                imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), // 블러 강도 약하게
+                                child: Transform.scale(
+                                  scale: 1.2, // 확대
+                                  child: Image.network(
+                                    images[bgIndex], // 캐시된 인덱스 사용
+                                    fit: BoxFit.cover,
+                                    loadingBuilder: (context, child, loadingProgress) {
+                                      if (loadingProgress == null) {
+                                        return child;
+                                      }
+                                      return ShimmerSkeleton(
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                      );
+                                    },
+                                    errorBuilder: (context, error, stackTrace) {
+                                      debugPrint('❌ [광고] 배경 이미지 로드 실패: ${images[bgIndex]}, 에러: $error');
+                                      return Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Colors.blue.shade200,
+                                              Colors.white,
+                                            ],
                                           ),
+                                        ),
+                                        child: Center(
+                                          child: Image.asset(
+                                            'assets/icon_img/match/no_img_corp.png',
+                                            width: 200,
+                                            height: 200,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              )
+                            : images.isNotEmpty
+                                ? ImageFiltered(
+                                    imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), // 블러 강도 약하게
+                                    child: Transform.scale(
+                                      scale: 1.2, // 확대
+                                      child: Image.network(
+                                        images[0], // 2번째 이미지가 없으면 1번째 사용
+                                        fit: BoxFit.cover,
+                                        loadingBuilder: (context, child, loadingProgress) {
+                                          if (loadingProgress == null) {
+                                            return child;
+                                          }
+                                          return ShimmerSkeleton(
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                          );
+                                        },
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return Container(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                                colors: [
+                                                  Colors.blue.shade200,
+                                                  Colors.white,
+                                                ],
+                                              ),
+                                            ),
+                                            child: Center(
+                                              child: Image.asset(
+                                                'assets/icon_img/match/no_img_corp.png',
+                                                width: 200,
+                                                height: 200,
+                                              ),
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: List.generate(urls.length, (i) {
-                                        final active =
-                                            (_currentPage[id] ?? 0) == i;
-                                        return AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 200),
-                                          margin: const EdgeInsets.symmetric(
-                                              horizontal: 3),
-                                          height: 4,
-                                          width: active ? 12 : 4,
-                                          decoration: BoxDecoration(
-                                            color: active
-                                                ? Colors.black
-                                                : Colors.black26,
-                                            borderRadius:
-                                                BorderRadius.circular(2),
-                                          ),
-                                        );
-                                      }),
+                                  )
+                                : Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.blue.shade200,
+                                          Colors.white,
+                                        ],
+                                      ),
                                     ),
-                                  ],
-                                );
-                              },
+                                    child: Center(
+                                      child: Image.asset(
+                                        'assets/icon_img/match/no_img_corp.png',
+                                        width: 200,
+                                        height: 200,
+                                      ),
+                                    ),
+                                  ),
+                      ),
+                      // 딤드 오버레이 (30%)
+                      Positioned.fill(
+                        child: Container(
+                          color: Colors.black.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      // 좌측 이미지 (160x250)
+                      Positioned(
+                        left: 24,
+                        top: 40,
+                        child: Container(
+                          width: 160,
+                          height: 250,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.3),
+                                blurRadius: 8,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: images.isNotEmpty
+                                ? Image.network(
+                                    images[0],
+                                    fit: BoxFit.cover,
+                                    loadingBuilder: (context, child, loadingProgress) {
+                                      if (loadingProgress == null) {
+                                        debugPrint('✅ [광고] 메인 이미지 로드 성공: ${images[0]}');
+                                        return child;
+                                      }
+                                      debugPrint('⏳ [광고] 메인 이미지 로딩 중: ${images[0]}');
+                                      return ShimmerSkeleton(
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                        borderRadius: BorderRadius.circular(8),
+                                      );
+                                    },
+                                    errorBuilder: (context, error, stackTrace) {
+                                      debugPrint('❌ [광고] 메인 이미지 로드 실패: ${images[0]}, 에러: $error');
+                                      return Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Colors.blue.shade200,
+                                              Colors.white,
+                                            ],
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Image.asset(
+                                            'assets/icon_img/match/no_img_corp.png',
+                                            width: 80,
+                                            height: 80,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.blue.shade200,
+                                          Colors.white,
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Image.asset(
+                                        'assets/icon_img/match/no_img_corp.png',
+                                        width: 80,
+                                        height: 80,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      // 우측 상단 슬롯 타입 레이블
+                      if (slotLabel.isNotEmpty)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: slotColor,
+                              borderRadius: BorderRadius.zero,
+                            ),
+                            child: Text(
+                              slotLabel,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
+                        ),
+                      // 우측 정보 영역
+                      Positioned(
+                        left: 210,
+                        right: 24,
+                        top: 40,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 회사명
+                            Text(
+                              nameText,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                            const SizedBox(height: 2),
+                            // 규모와 복지
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    scaleText,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                ),
+                                if (welfareText.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      welfareText,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        color: Colors.white,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            // 위치 정보
+                            if (locationText.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                locationText,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            ],
+                            const SizedBox(height: 70),
+                            // 채용 정보 헤더
+                            const Text(
+                              '#채용 정보',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            // 직군
+                            Text(
+                              '[직군] $jobText',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                            // 급여
+                            Text(
+                              '[급여] $salaryText',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                            // 형태
+                            Text(
+                              '[형태] $contractText',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 8),
-
-                  // 🔽 텍스트 영역
-                  Text(
-                    company['corpName'] ?? '회사명 없음',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  // 모집 직종
-                  _buildTextItem(
-                      "💼 모집 직종",
-                      company['category'] ??
-                          (company['corpJobs'] is List
-                              ? (company['corpJobs'] as List).join(', ')
-                              : company['corpJobs']?.toString())),
-                  // 근무형태
-                  _buildTextItem("🧭 근무 형태",
-                      workTypeText.isNotEmpty ? workTypeText : null),
-                  // 근무 위치
-                  _buildTextItem("📍 근무 위치", company['corpAdrees']),
-                  // 급여
-                  _buildTextItem(
-                      "💰 급여",
-                      company['salary']?.toString() ??
-                          company['corpSalary']?.toString() ??
-                          company['workPay']?.toString()),
-                ],
+                ),
               ),
             ),
-            // ── VIP 리본 ──────────────────────────────
-            const VipRibbon(), // 필요하면 VipRibbon(label:'HOT') 등으로 재사용
-          ],
+        ],
         ),
       ),
     );
@@ -507,12 +1024,27 @@ class _AdComponentState extends State<AdComponent> {
 
   @override
   Widget build(BuildContext context) {
-    // 광고가 없거나 로딩 중이면 아무것도 렌더링하지 않음
-    if (_loading || ads.isEmpty) return const SizedBox.shrink();
+    // 로딩 중일 때는 로딩 인디케이터 표시
+    if (_loading) {
+      return Container(
+        height: 480,
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: 100,
+          height: 100,
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    
+    // 광고가 없으면 미노출
+    if (ads.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     // ★ PageView로 변경 + 자동 슬라이드
     return SizedBox(
-      height: 375, // 카드 높이 + 인디케이터 (250 * 1.5 = 375)
+      height: 400, // 카드 높이 + 인디케이터
       child: Stack(
         children: [
           PageView.builder(

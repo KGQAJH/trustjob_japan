@@ -1065,7 +1065,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             ),
           ),
         ),
-        SliverToBoxAdapter(child: SizedBox(height: 8.h)),
         // ✅ 공지사항 버튼 (블루 컬러)
         SliverToBoxAdapter(
           child: Padding(
@@ -1232,7 +1231,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       children: [
         // 섹션 헤더
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

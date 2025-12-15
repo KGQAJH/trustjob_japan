@@ -614,18 +614,32 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
             child: ElevatedButton(
               onPressed:
                   stepIndex > 0 ? () => setState(() => stepIndex--) : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade300,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                padding: EdgeInsets.symmetric(vertical: 16.h),
+              style: ButtonStyle(
+                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                  if (states.contains(MaterialState.disabled)) {
+                    return Colors.grey.shade300;
+                  }
+                  return Colors.grey.shade300;
+                }),
+                foregroundColor: MaterialStateProperty.all(Colors.black),
+                elevation: MaterialStateProperty.all(0),
+                shadowColor: MaterialStateProperty.all(Colors.transparent),
+                surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
+                shape: MaterialStateProperty.all(
+                  RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                ),
+                padding: MaterialStateProperty.all(
+                  EdgeInsets.symmetric(vertical: 16.h),
+                ),
               ),
               child: Text(
                 '이전',
                 style: TextStyle(
-                    color: Colors.black,
-                    fontSize: 18.sp,
-                    fontFamily: 'NotoSansKR'),
+                  color: Colors.black,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                ),
               ),
             ),
           ),
@@ -699,7 +713,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                 backgroundColor:
                     MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade300;
+                    return Colors.grey.shade400;
                   }
                   return const Color.fromARGB(255, 234, 179, 73);
                 }),
@@ -714,10 +728,11 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               ),
               child: Text(
                 buttonText,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                  fontSize: 18.sp,
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
             ),

@@ -22,6 +22,11 @@ void main() async {
     environment: 'qa',
   );
 
+  // ✅ 디버그: 설정된 API URL 확인
+  print('🔧 [QA] API Base URL: ${AppConfig.apiBaseUrl}');
+  print('🔧 [QA] Environment: ${AppConfig.environment}');
+  print('🔧 [QA] Is QA: ${AppConfig.isQA}');
+
   // 공통 초기화 실행
   await initializeApp();
 

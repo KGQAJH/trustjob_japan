@@ -63,39 +63,10 @@ class _ShimmerSkeletonState extends State<ShimmerSkeleton>
           ),
           child: ClipRRect(
             borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
-            child: Stack(
-              children: [
-                // 배경 (회색)
-                Container(
-                  width: validWidth,
-                  height: validHeight,
-                  color: Colors.grey[300],
-                ),
-                // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
-                Positioned.fill(
-                  child: Transform.translate(
-                    offset: Offset(
-                      (validWidth * 2) * _controller.value - validWidth,
-                      0,
-                    ),
-                    child: Container(
-                      width: validWidth * 0.6,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            Colors.transparent,
-                            Colors.white.withValues(alpha: 0.6),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.5, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            child: Container(
+              width: validWidth,
+              height: validHeight,
+              color: Colors.grey[300],
             ),
           ),
         );
@@ -124,6 +95,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
   final PageController _cardPageController = PageController();
   Timer? _autoSlideTimer;
   int _currentCardIndex = 0;
+  bool _isPaused = false; // 일시정지 상태
 
   // 이미지 캐시 관련
   final Map<int, List<String>> _corpImages = {};
@@ -271,9 +243,9 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
       _autoSlideTimer?.cancel();
-      if (ads.length > 1) {
+      if (ads.length > 1 && !_isPaused) {
         _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-          if (!mounted || ads.isEmpty) return;
+          if (!mounted || ads.isEmpty || _isPaused) return;
           final next = (_currentCardIndex + 1) % ads.length;
           _cardPageController.animateToPage(
             next,
@@ -677,19 +649,72 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // "프리미엄 채용 (광고ⓘ)" 레이블
+            // "프리미엄 채용 (광고ⓘ)" 레이블과 페이지 인디케이터, 일시정지 버튼
             Padding(
-              padding: const EdgeInsets.only(left: 12, bottom: 0),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: const Text(
-                  '프리미엄 채용 (광고ⓘ)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
+              padding: const EdgeInsets.only(left: 12, right: 12, bottom: 0),
+              child: Row(
+                children: [
+                  // "프리미엄 채용 (광고ⓘ)" 텍스트
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: const Text(
+                        '프리미엄 채용 (광고ⓘ)',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  // 일시정지 버튼 (우측에서 두 번째)
+                  if (ads.length > 1)
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _isPaused = !_isPaused;
+                          if (_isPaused) {
+                            _autoSlideTimer?.cancel();
+                          } else {
+                            _autoSlideTimer?.cancel();
+                            _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+                              if (!mounted || ads.isEmpty || _isPaused) return;
+                              final next = (_currentCardIndex + 1) % ads.length;
+                              _cardPageController.animateToPage(
+                                next,
+                                duration: const Duration(milliseconds: 500),
+                                curve: Curves.easeInOut,
+                              );
+                              setState(() => _currentCardIndex = next);
+                            });
+                          }
+                        });
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          _isPaused ? Icons.play_arrow : Icons.pause,
+                          color: Colors.black,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  // 페이지 인디케이터 (가장 우측)
+                  if (ads.length > 1)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${_currentCardIndex + 1} / ${ads.length}',
+                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                    ),
+                ],
               ),
             ),
             // 메인 카드
@@ -1069,23 +1094,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
               child: _buildAdCard(ads[i], i),
             ),
           ),
-          // 페이지 인디케이터 (우측 하단)
-          if (ads.length > 1)
-            Positioned(
-              right: 16,
-              bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${_currentCardIndex + 1} / ${ads.length}',
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                ),
-              ),
-            ),
         ],
       ),
     );

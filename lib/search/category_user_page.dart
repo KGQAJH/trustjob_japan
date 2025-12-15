@@ -1,6 +1,7 @@
 //회사 로그인 > 유저 노출
 
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:ui';
@@ -75,39 +76,10 @@ class _ShimmerSkeletonState extends State<ShimmerSkeleton>
           ),
           child: ClipRRect(
             borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
-            child: Stack(
-              children: [
-                // 배경 (회색)
-                Container(
-                  width: widget.width,
-                  height: widget.height,
-                  color: Colors.grey[300],
-                ),
-                // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
-                Positioned.fill(
-                  child: Transform.translate(
-                    offset: Offset(
-                      (widget.width * 2) * _controller.value - widget.width,
-                      0,
-                    ),
-                    child: Container(
-                      width: widget.width * 0.6,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            Colors.transparent,
-                            Colors.white.withOpacity(0.6),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.5, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            child: Container(
+              width: widget.width,
+              height: widget.height,
+              color: Colors.grey[300],
             ),
           ),
         );
@@ -148,43 +120,22 @@ class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return SizedBox(
-      height: height,
-      child: Material(
-        color: Colors.white,
-        elevation: overlapsContent ? 2 : 0,
-        clipBehavior: Clip.none,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // 필터 칩 컨텐츠
-            Positioned.fill(
-              child: child,
-            ),
-            // 그라데이션 오버레이 (필터칩 프레임 하단에서 아래로)
-            if (isScrolled)
-              Positioned(
-                bottom: -50, // 필터칩 프레임 하단에서 아래로
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Container(
-                    height: 50,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFFEAB349).withOpacity(0.15),
-                          Colors.white.withOpacity(0.0),
-                        ],
-                      ),
-                    ),
+    return ClipRect(
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: Color(0xFFF5F5F5), // 필터 칩 배경색과 동일하게 설정
+          boxShadow: overlapsContent
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
                   ),
-                ),
-              ),
-          ],
+                ]
+              : null, // elevation 대신 BoxShadow 사용
         ),
+        child: child, // 클리핑 없이 자식 위젯 표시
       ),
     );
   }
@@ -426,32 +377,17 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               pinned: true,
               floating: false,
               delegate: _FilterHeaderDelegate(
-                child: SizedBox(height: 56, child: _buildSortChips()),
-                height: 56,
+                child: SizedBox(height: 56.h, child: _buildSortChips()),
+                height: 56.h,
                 isScrolled: _isScrolled,
               ),
             ),
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                child: const AdComponentUserSearch(userId: '', corpId: ''),
-              ),
-            ),
-            // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
-            SliverToBoxAdapter(
               child: Container(
-                margin: const EdgeInsets.only(top: 8, bottom: 12),
-                height: 2,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Color(0xFFEAB349),
-                      Color(0xFFEAB349),
-                      Colors.transparent,
-                    ],
-                    stops: [0.0, 0.15, 0.85, 1.0],
-                  ),
+                color: Color(0xFFF5F5F5), // 필터칩 프레임과 동일한 배경색
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 0),
+                  child: const AdComponentUserSearch(userId: '', corpId: ''),
                 ),
               ),
             ),
@@ -461,7 +397,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                   '검색을 진행해 주세요',
                   style: TextStyle(
                       color: Colors.black54,
-                      fontSize: 16,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w500),
                 ),
               ),
@@ -469,11 +405,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             // ✅ BigAds 항상 최하단 배치
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.only(top: 16, bottom: 8),
+                padding: EdgeInsets.only(top: 16.h, bottom: 8.h),
                 child: const AdSlider2(horizontalPadding: 0),
               ),
             ),
-            SliverToBoxAdapter(child: SizedBox(height: 20)),
+            SliverToBoxAdapter(child: SizedBox(height: 20.h)),
           ],
         ),
       );
@@ -511,26 +447,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 ),
               ),
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                  child: AdComponentUserSearch(userId: _userId ?? '', corpId: _corpId ?? ''),
-                ),
-              ),
-              // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
-              SliverToBoxAdapter(
                 child: Container(
-                  margin: const EdgeInsets.only(top: 8, bottom: 12),
-                  height: 2,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        Color(0xFFEAB349),
-                        Color(0xFFEAB349),
-                        Colors.transparent,
-                      ],
-                      stops: [0.0, 0.15, 0.85, 1.0],
-                    ),
+                  color: Color(0xFFF5F5F5), // 필터칩 프레임과 동일한 배경색
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 0),
+                    child: AdComponentUserSearch(userId: _userId ?? '', corpId: _corpId ?? ''),
                   ),
                 ),
               ),
@@ -547,7 +468,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               else if (_hasSearched && filtered.isEmpty)
                 SliverToBoxAdapter(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    padding: EdgeInsets.symmetric(vertical: 40.h),
                     alignment: Alignment.center,
                     child: Text(
                       '검색 결과가 없습니다',
@@ -562,25 +483,25 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               if (_isLoading && hasMore)
                 SliverToBoxAdapter(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 30),
+                    padding: EdgeInsets.symmetric(vertical: 30.h),
                     child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           SizedBox(
-                            width: 100,
-                            height: 100,
+                            width: 100.w,
+                            height: 100.h,
                             child: Lottie.asset(
                               'assets/lottie/loading_ui.json',
                               fit: BoxFit.contain,
                             ),
                           ),
-                          SizedBox(height: 12),
+                          SizedBox(height: 12.h),
                           Text(
                             '추가 목록을 불러오는 중...',
                             style: TextStyle(
                               color: Colors.black54,
-                              fontSize: 14,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -592,11 +513,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               // ✅ BigAds 항상 최하단 배치
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  padding: EdgeInsets.only(top: 16.h, bottom: 8.h),
                   child: const AdSlider2(horizontalPadding: 0),
                 ),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: 20)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
             ],
           ),
         ),
@@ -657,6 +578,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
         children: [
           // 필터 아이콘 (가장 좌측, 3D 뉴모피즘 스타일)
           if (hasSelectedFilters)
@@ -671,8 +593,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       _showAllFiltersPopup();
                     },
                     child: Container(
-                      width: 48,
-                      height: 48,
+                      width: 48.w,
+                      height: 48.h,
                       decoration: BoxDecoration(
                         color: Color(0xFFE8E8E8),
                         shape: BoxShape.circle,
@@ -680,16 +602,16 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                           // 외곽 어두운 그림자 (오른쪽 아래)
                           BoxShadow(
                             color: Colors.grey.shade400,
-                            offset: Offset(4, 4),
-                            blurRadius: 8,
-                            spreadRadius: 1,
+                            offset: Offset(4.w, 4.h),
+                            blurRadius: 8.r,
+                            spreadRadius: 1.w,
                           ),
                           // 외곽 밝은 그림자 (왼쪽 위)
                           BoxShadow(
                             color: Colors.white,
-                            offset: Offset(-4, -4),
-                            blurRadius: 8,
-                            spreadRadius: 1,
+                            offset: Offset(-4.w, -4.h),
+                            blurRadius: 8.r,
+                            spreadRadius: 1.w,
                           ),
                         ],
                       ),
@@ -697,18 +619,18 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                         child: Icon(
                           Icons.tune,
                           color: Colors.grey[700],
-                          size: 24,
+                          size: 24.sp,
                         ),
                       ),
                     ),
                   ),
                   // 필터 개수 배지
                   Positioned(
-                    top: -4,
-                    right: -4,
+                    top: -4.h,
+                    right: -4.w,
                     child: Container(
-                      width: 20,
-                      height: 20,
+                      width: 20.w,
+                      height: 20.h,
                       decoration: BoxDecoration(
                         color: Colors.red,
                         shape: BoxShape.circle,
@@ -719,7 +641,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                         textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
-                          fontSize: 11,
+                          fontSize: 11.sp,
                             fontWeight: FontWeight.bold,
                           height: 1,
                         ),
@@ -732,12 +654,16 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Wrap(
-                spacing: 8,
+              physics: const BouncingScrollPhysics(), // 스크롤 물리 효과
+              child: Row(
+                mainAxisSize: MainAxisSize.min, // 필요한 만큼만 공간 차지
                 children: [
                   _buildDropdownChip('직종'),
+                  SizedBox(width: 8.w),
                   _buildDropdownChip('지역'),
+                  SizedBox(width: 8.w),
                   _buildDropdownChip('채용정보'),
+                  SizedBox(width: 8.w),
                   _buildDropdownChip('기타'),
                 ],
               ),
@@ -949,39 +875,38 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         await _handleChipTap(label);
       },
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        constraints: BoxConstraints(minWidth: 0), // 최소 너비 제약 제거
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h), // vertical padding 증가로 텍스트 잘림 방지
         decoration: BoxDecoration(
           color: Color(0xFFE8E8E8),
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(25.r),
           boxShadow: [
             // 외곽 어두운 그림자 (오른쪽 아래)
             BoxShadow(
               color: Colors.grey.shade400,
-              offset: Offset(3, 3),
-              blurRadius: 6,
-              spreadRadius: 1,
+              offset: Offset(2.w, 2.h),
+              blurRadius: 5.r,
+              spreadRadius: 0.w,
             ),
             // 외곽 밝은 그림자 (왼쪽 위)
             BoxShadow(
               color: Colors.white,
-              offset: Offset(-3, -3),
-              blurRadius: 6,
-              spreadRadius: 1,
+              offset: Offset(-2.w, -2.h),
+              blurRadius: 5.r,
+              spreadRadius: 0.w,
             ),
           ],
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-        label,
-        style: TextStyle(
-                color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 14,
-              ),
+        child: Center(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              fontSize: 13.sp,
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -2325,14 +2250,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         );
       },
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Container(
-            height: 320,
+        child: Container(
+          height: 320.h,
             child: Stack(
               children: [
                 // 블러 처리된 배경 이미지 (2번째 이미지 사용, 없으면 그라데이션)
@@ -2369,8 +2294,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                   child: Center(
                                     child: Image.asset(
                                       'assets/icon_img/match/no_img_user.png',
-                                      width: 200,
-                                      height: 200,
+                                      width: 200.w,
+                                      height: 200.h,
                                     ),
                                   ),
                                 );
@@ -2437,8 +2362,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                   child: Center(
                                     child: Image.asset(
                                       'assets/icon_img/match/no_img_user.png',
-                                      width: 200,
-                                      height: 200,
+                                      width: 200.w,
+                                      height: 200.h,
                                     ),
                                   ),
                                 ),
@@ -2453,23 +2378,23 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 ),
                 // 좌측 이미지 (160x250)
                 Positioned(
-                  left: 24,
-                  top: 40,
+                  left: 24.w,
+                  top: 40.h,
                   child: Container(
-                    width: 160,
-                    height: 250,
+                    width: 160.w,
+                    height: 250.h,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8.r),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: Offset(0, 4),
+                          blurRadius: 8.r,
+                          offset: Offset(0, 4.h),
                         ),
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8.r),
                       child: images.isNotEmpty
                           ? WatermarkedNetworkImage(
                               imageUrl: images[0],
@@ -2477,7 +2402,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                               placeholder: ShimmerSkeleton(
                                 width: double.infinity,
                                 height: double.infinity,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(8.r),
                               ),
                               errorWidget: Container(
                                 decoration: BoxDecoration(
@@ -2493,8 +2418,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                 child: Center(
                                   child: Image.asset(
                                     'assets/icon_img/match/no_img_user.png',
-                                    width: 80,
-                                    height: 80,
+                                    width: 80.w,
+                                    height: 80.h,
                                   ),
                                 ),
                               ),
@@ -2513,8 +2438,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                               child: Center(
                                 child: Image.asset(
                                   'assets/icon_img/match/no_img_user.png',
-                                  width: 80,
-                                  height: 80,
+                                  width: 80.w,
+                                  height: 80.h,
                                 ),
                               ),
                             ),
@@ -2523,78 +2448,78 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 ),
                 // 우측 정보 영역
                 Positioned(
-                  left: 210,
-                  right: 24,
-                  top: 40,
+                  left: 210.w,
+                  right: 24.w,
+                  top: 40.h,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 이름(나이)
                       Text(
                         nameWithAge,
-                        style: const TextStyle(
-                          fontSize: 24,
+                        style: TextStyle(
+                          fontSize: 24.sp,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2.h),
                       // 위치, 성별, 국적
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
+                        spacing: 8.w,
+                        runSpacing: 4.h,
                         children: [
                           if (locationText.isNotEmpty)
                             Text(
                               '#$locationText',
-                              style: const TextStyle(
-                                fontSize: 16,
+                              style: TextStyle(
+                                fontSize: 16.sp,
                                 color: Colors.white,
                               ),
                             ),
                           if (genderText.isNotEmpty)
                             Text(
                               '#$genderText',
-                              style: const TextStyle(
-                                fontSize: 16,
+                              style: TextStyle(
+                                fontSize: 16.sp,
                                 color: Colors.white,
                               ),
                             ),
                           if (nationalText.isNotEmpty)
                             Text(
                               '#$nationalText',
-                              style: const TextStyle(
-                                fontSize: 16,
+                              style: TextStyle(
+                                fontSize: 16.sp,
                                 color: Colors.white,
                               ),
                             ),
                           if (educationText.isNotEmpty)
                             Text(
                               '#$educationText',
-                              style: const TextStyle(
-                                fontSize: 16,
+                              style: TextStyle(
+                                fontSize: 16.sp,
                                 color: Colors.white,
                               ),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20.h),
                       // 채용 조건 헤더
-                      const Text(
+                      Text(
                         '#채용 조건',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 16.sp,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4.h),
                       // 직종
                       Text(
                         '[직종] $jobText',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
@@ -2604,8 +2529,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       // 급여
                       Text(
                         '[급여] $salaryText',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
@@ -2615,8 +2540,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       // 형태
                       Text(
                         '[형태] ${worktypeText.isNotEmpty ? worktypeText : "-"}',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
@@ -2626,8 +2551,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       // 경력
                       Text(
                         '[경력] $careerText',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
