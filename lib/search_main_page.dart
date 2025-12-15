@@ -239,11 +239,14 @@ class _SearchMainPageState extends State<SearchMainPage>
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (notification) {
                       if (notification is ScrollUpdateNotification) {
-                        final bool scrolled = notification.metrics.pixels > 10;
-                        if (scrolled != _isScrolled) {
-                          setState(() {
-                            _isScrolled = scrolled;
-                          });
+                        // 수직 스크롤만 감지 (axis가 vertical인 경우만)
+                        if (notification.metrics.axis == Axis.vertical) {
+                          final bool scrolled = notification.metrics.pixels > 10;
+                          if (scrolled != _isScrolled) {
+                            setState(() {
+                              _isScrolled = scrolled;
+                            });
+                          }
                         }
                       }
                       return false;
@@ -269,7 +272,7 @@ class _SearchMainPageState extends State<SearchMainPage>
           // 그라데이션 오버레이 (필터칩 프레임 하단에만 표시)
           if (_isScrolled && _tabController.index == 1)
             Positioned(
-              top: navHeight + searchBarHeight + 56.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
+              top: navHeight + searchBarHeight + 48.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
               left: 0,
               right: 0,
               child: IgnorePointer(

@@ -13,10 +13,17 @@ import 'main_common.dart';
 import 'app_routes.dart';
 import 'utils/http_client.dart';
 import 'services/app_navigator.dart';
+import 'config/app_config.dart';
 
 void main() async {
+  // Production 환경 설정 (기본값 사용, 필요시 오버라이드 가능)
   // Flavor를 Real로 설정 (Android/iOS 빌드 시 자동 설정됨)
   // 명시적으로 설정하려면: --dart-define=FLAVOR=real
+  
+  // ✅ 디버그: 설정된 API URL 확인
+  print('🔧 [REAL] API Base URL: ${AppConfig.apiBaseUrl}');
+  print('🔧 [REAL] Environment: ${AppConfig.environment}');
+  print('🔧 [REAL] Is Production: ${AppConfig.isProduction}');
   
   // 공통 초기화 실행
   await initializeApp();

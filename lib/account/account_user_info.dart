@@ -512,21 +512,30 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             child: ElevatedButton(
               onPressed:
                   stepIndex > 0 ? () => setState(() => stepIndex--) : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade300,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                shadowColor: Colors.transparent, // 그림자 제거
-                surfaceTintColor: Colors.transparent, // Material 틴트 제거
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                padding: EdgeInsets.symmetric(vertical: 16.h),
+              style: ButtonStyle(
+                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                  if (states.contains(MaterialState.disabled)) {
+                    return Colors.grey.shade300;
+                  }
+                  return Colors.grey.shade300;
+                }),
+                foregroundColor: MaterialStateProperty.all(Colors.black),
+                elevation: MaterialStateProperty.all(0),
+                shadowColor: MaterialStateProperty.all(Colors.transparent),
+                surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
+                shape: MaterialStateProperty.all(
+                  RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                ),
+                padding: MaterialStateProperty.all(
+                  EdgeInsets.symmetric(vertical: 16.h),
+                ),
               ),
               child: Text(
                 '이전',
                 style: TextStyle(
                   fontSize: 18.sp,
-                  fontWeight: FontWeight.bold, // 이전 버튼도 bold 적용
-                  color: Colors.black, // 이전 버튼
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
                   fontFamily: 'NotoSansKR',
                 ),
               ),
@@ -633,7 +642,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 backgroundColor:
                     MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade300;
+                    return Colors.grey.shade400;
                   }
                   return const Color.fromARGB(255, 234, 179, 73);
                 }),

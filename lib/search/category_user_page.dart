@@ -76,39 +76,10 @@ class _ShimmerSkeletonState extends State<ShimmerSkeleton>
           ),
           child: ClipRRect(
             borderRadius: widget.borderRadius ?? BorderRadius.circular(8),
-            child: Stack(
-              children: [
-                // 배경 (회색)
-                Container(
-                  width: widget.width,
-                  height: widget.height,
-                  color: Colors.grey[300],
-                ),
-                // 흰색 그라데이션이 좌측에서 우측으로 흘러가는 효과
-                Positioned.fill(
-                  child: Transform.translate(
-                    offset: Offset(
-                      (widget.width * 2) * _controller.value - widget.width,
-                      0,
-                    ),
-                    child: Container(
-                      width: widget.width * 0.6,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            Colors.transparent,
-                            Colors.white.withOpacity(0.6),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.5, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            child: Container(
+              width: widget.width,
+              height: widget.height,
+              color: Colors.grey[300],
             ),
           ),
         );
@@ -149,43 +120,22 @@ class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return SizedBox(
-      height: height,
-      child: Material(
-        color: Colors.white,
-        elevation: overlapsContent ? 2 : 0,
-        clipBehavior: Clip.none,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // 필터 칩 컨텐츠
-            Positioned.fill(
-              child: child,
-            ),
-            // 그라데이션 오버레이 (필터칩 프레임 하단에서 아래로)
-            if (isScrolled)
-              Positioned(
-                bottom: -50.h, // 필터칩 프레임 하단에서 아래로
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Container(
-                    height: 50.h,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFFEAB349).withOpacity(0.15),
-                          Colors.white.withOpacity(0.0),
-                        ],
-                      ),
-                    ),
+    return ClipRect(
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: Color(0xFFF5F5F5), // 필터 칩 배경색과 동일하게 설정
+          boxShadow: overlapsContent
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
                   ),
-                ),
-              ),
-          ],
+                ]
+              : null, // elevation 대신 BoxShadow 사용
         ),
+        child: child, // 클리핑 없이 자식 위젯 표시
       ),
     );
   }
@@ -433,26 +383,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               ),
             ),
             SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 0),
-                child: const AdComponentUserSearch(userId: '', corpId: ''),
-              ),
-            ),
-            // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
-            SliverToBoxAdapter(
               child: Container(
-                margin: const EdgeInsets.only(top: 8, bottom: 12),
-                height: 2,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Color(0xFFEAB349),
-                      Color(0xFFEAB349),
-                      Colors.transparent,
-                    ],
-                    stops: [0.0, 0.15, 0.85, 1.0],
-                  ),
+                color: Color(0xFFF5F5F5), // 필터칩 프레임과 동일한 배경색
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 0),
+                  child: const AdComponentUserSearch(userId: '', corpId: ''),
                 ),
               ),
             ),
@@ -512,26 +447,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 ),
               ),
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 0),
-                  child: AdComponentUserSearch(userId: _userId ?? '', corpId: _corpId ?? ''),
-                ),
-              ),
-              // ✅ 프리미엄 광고 하단 구분선 (골드 그라데이션)
-              SliverToBoxAdapter(
                 child: Container(
-                  margin: EdgeInsets.only(top: 8.h, bottom: 12.h),
-                  height: 2.h,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        Color(0xFFEAB349),
-                        Color(0xFFEAB349),
-                        Colors.transparent,
-                      ],
-                      stops: [0.0, 0.15, 0.85, 1.0],
-                    ),
+                  color: Color(0xFFF5F5F5), // 필터칩 프레임과 동일한 배경색
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 0),
+                    child: AdComponentUserSearch(userId: _userId ?? '', corpId: _corpId ?? ''),
                   ),
                 ),
               ),
@@ -658,6 +578,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
         children: [
           // 필터 아이콘 (가장 좌측, 3D 뉴모피즘 스타일)
           if (hasSelectedFilters)
@@ -733,12 +654,16 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Wrap(
-                spacing: 8.w,
+              physics: const BouncingScrollPhysics(), // 스크롤 물리 효과
+              child: Row(
+                mainAxisSize: MainAxisSize.min, // 필요한 만큼만 공간 차지
                 children: [
                   _buildDropdownChip('직종'),
+                  SizedBox(width: 8.w),
                   _buildDropdownChip('지역'),
+                  SizedBox(width: 8.w),
                   _buildDropdownChip('채용정보'),
+                  SizedBox(width: 8.w),
                   _buildDropdownChip('기타'),
                 ],
               ),
@@ -950,7 +875,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         await _handleChipTap(label);
       },
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+        constraints: BoxConstraints(minWidth: 0), // 최소 너비 제약 제거
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h), // vertical padding 증가로 텍스트 잘림 방지
         decoration: BoxDecoration(
           color: Color(0xFFE8E8E8),
           borderRadius: BorderRadius.circular(25.r),
@@ -958,31 +884,29 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             // 외곽 어두운 그림자 (오른쪽 아래)
             BoxShadow(
               color: Colors.grey.shade400,
-              offset: Offset(3.w, 3.h),
-              blurRadius: 6.r,
-              spreadRadius: 1.w,
+              offset: Offset(2.w, 2.h),
+              blurRadius: 5.r,
+              spreadRadius: 0.w,
             ),
             // 외곽 밝은 그림자 (왼쪽 위)
             BoxShadow(
               color: Colors.white,
-              offset: Offset(-3.w, -3.h),
-              blurRadius: 6.r,
-              spreadRadius: 1.w,
+              offset: Offset(-2.w, -2.h),
+              blurRadius: 5.r,
+              spreadRadius: 0.w,
             ),
           ],
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-        label,
-        style: TextStyle(
-                color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 14.sp,
-              ),
+        child: Center(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              fontSize: 13.sp,
             ),
-          ],
+          ),
         ),
       ),
     );

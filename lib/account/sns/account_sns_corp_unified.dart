@@ -688,15 +688,32 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
               onPressed: stepIndex > 0
                 ? () => setState(() => stepIndex--)
                 : () => _showLoginConfirmDialog(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade300,
-                elevation: 0,
-                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                padding: EdgeInsets.symmetric(vertical: 16.h),
+              style: ButtonStyle(
+                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                  if (states.contains(MaterialState.disabled)) {
+                    return Colors.grey.shade300;
+                  }
+                  return Colors.grey.shade300;
+                }),
+                foregroundColor: MaterialStateProperty.all(Colors.black),
+                elevation: MaterialStateProperty.all(0),
+                shadowColor: MaterialStateProperty.all(Colors.transparent),
+                surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
+                shape: MaterialStateProperty.all(
+                  const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                ),
+                padding: MaterialStateProperty.all(
+                  EdgeInsets.symmetric(vertical: 16.h),
+                ),
               ),
               child: Text(
                 '이전',
-                style: TextStyle(color: Colors.black, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                ),
               ),
             ),
           ),
@@ -715,7 +732,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade300;
+                    return Colors.grey.shade400;
                   }
                   return const Color.fromARGB(255, 234, 179, 73);
                 }),
@@ -729,10 +746,11 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
               ),
               child: Text(
                 buttonText,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                  fontSize: 18.sp,
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
             ),
