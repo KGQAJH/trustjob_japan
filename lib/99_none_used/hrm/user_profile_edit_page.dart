@@ -54,7 +54,7 @@ class _UserProfileEditPageState extends State<UserProfileEditPage> {
         }
         birthDate = DateTime.parse(birthDateStr);
       } catch (e) {
-        print('생년월일 파싱 오류: $e');
+        // 생년월일 파싱 오류
       }
     }
 
@@ -176,7 +176,6 @@ class _UserProfileEditPageState extends State<UserProfileEditPage> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('저장 실패: $e'),

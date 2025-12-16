@@ -164,6 +164,8 @@ class KakaoLoginService {
       debugPrint('✅ 카카오 로그아웃 완료');
     } catch (error) {
       debugPrint('❌ 카카오 로그아웃 오류: $error');
+    } finally {
+      _busy = false;
     }
   }
 }

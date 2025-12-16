@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 스크린 유틸 추가
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -120,7 +121,6 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         }
         return true; // ✅ 캐시 데이터 로드 성공
       } catch (e) {
-        debugPrint('캐시 데이터 로드 오류: $e');
         setState(() => _loading = false);
         return false; // ✅ 캐시 데이터 로드 실패
       }
@@ -196,7 +196,6 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         );
       }
     } catch (e, st) {
-      debugPrint('[_init] error: $e\n$st');
       if (mounted) {
         // 에러 메시지 노출이 필요하면 상태에 저장하세요.
         // _errorMessage = '위치 초기화에 실패했습니다.';
@@ -228,14 +227,12 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       try {
         await controller.deleteOverlay(marker.info);
       } catch (e) {
-        debugPrint('마커 삭제 오류: $e');
       }
     }
     _markers.clear();
     _markerPayloadById.clear();
 
     // 2) 새 마커 모두 추가
-    debugPrint('[마커 동기화] ${_pickedCorps.length}개 마커 추가 시작');
 
     for (final c in _pickedCorps) {
       final id = 'corp_${c['corpId']}';
@@ -259,13 +256,10 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         await controller.addOverlay(marker);
         _markers[id] = marker;
         _markerPayloadById[id] = Map<String, dynamic>.from(c);
-        debugPrint('[마커 추가] $id - ${c['corpName']}');
       } catch (e) {
-        debugPrint('[마커 추가 오류] $id: $e');
       }
     }
 
-    debugPrint('[마커 동기화 완료] 총 ${_markers.length}개 마커 추가됨');
   }
 
   // ✅ 마커 탭 시: 기업 팝업 노출
@@ -291,11 +285,9 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   Future<LatLng?> _getCurrentPosition() async {
     try {
-      debugPrint('🔍 위치 서비스 확인 중...');
 
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        debugPrint('❌ 위치 서비스 비활성화됨');
         // 위치 서비스 비활성화 시 설정 화면 안내
         if (mounted) {
           await _showLocationServiceDisabledDialog();
@@ -303,56 +295,42 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         return null;
       }
 
-      debugPrint('✅ 위치 서비스 활성화됨, 권한 확인 중...');
 
       // ✅ Google Play 정책 준수: 명시적 고지 다이얼로그 → 런타임 권한 요청
       LocationPermission permission = await Geolocator.checkPermission();
-      debugPrint('📋 현재 권한 상태: $permission');
 
       if (permission == LocationPermission.denied) {
         if (!mounted) return null;
 
         // ✅ 명시적 고지 다이얼로그 표시 (Google Play 필수 요구사항)
-        debugPrint('📋 위치 권한 명시적 고지 다이얼로그 표시 중...');
         permission = await LocationPermissionDisclosure
             .requestLocationPermissionWithDisclosure(context);
-        debugPrint('📋 권한 요청 결과: $permission');
 
         if (permission == LocationPermission.denied) {
-          debugPrint('❌ 위치 권한 거부됨');
           return null;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        debugPrint('❌ 위치 권한 영구 거부됨');
         return null;
       }
 
-      debugPrint('📍 현재 위치 획득 중...');
 
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 15),
       );
 
-      debugPrint(
-          '✅ 위치 획득 성공: lat=${position.latitude}, lng=${position.longitude}');
       return LatLng(position.latitude, position.longitude);
     } catch (e) {
-      debugPrint('❌ 현재 위치 가져오기 실패: $e');
 
       // 마지막 알려진 위치 시도
       try {
-        debugPrint('🔄 마지막 알려진 위치 확인 중...');
         final lastPosition = await Geolocator.getLastKnownPosition();
         if (lastPosition != null) {
-          debugPrint(
-              '📍 마지막 위치 사용: lat=${lastPosition.latitude}, lng=${lastPosition.longitude}');
           return LatLng(lastPosition.latitude, lastPosition.longitude);
         }
       } catch (e2) {
-        debugPrint('❌ 마지막 위치도 실패: $e2');
       }
 
       return null;
@@ -366,18 +344,18 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(16.r),
           ),
           title: Row(
             children: [
               Icon(Icons.location_off,
-                  color: Color.fromARGB(255, 234, 179, 73), size: 28),
-              SizedBox(width: 12),
+                  color: Color.fromARGB(255, 234, 179, 73), size: 28.sp),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Text(
                   '위치 서비스 비활성화',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'NotoSansKR',
                   ),
@@ -388,7 +366,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
           content: Text(
             '주변 기업 검색 기능을 사용하려면 기기의 위치 서비스를 활성화해 주세요.',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 15.sp,
               fontFamily: 'NotoSansKR',
               height: 1.5,
             ),
@@ -400,7 +378,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                 '취소',
                 style: TextStyle(
                   color: Colors.grey,
-                  fontSize: 16,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'NotoSansKR',
                 ),
@@ -414,15 +392,15 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color.fromARGB(255, 234, 179, 73),
                 foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(8.r),
                 ),
               ),
               child: Text(
                 '설정 열기',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'NotoSansKR',
                 ),
@@ -466,13 +444,11 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   Future<void> _loadUserAndCorps() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
-    debugPrint('🔑 userId = $userId');
 
     // (userId 가 다른 곳에 필요하면 그대로 사용)
 
     // ★ 주소 대신, 실시간 GPS 좌표 사용 ★
     final latlng = await _getCurrentLatLng();
-    debugPrint('📍 현재 좌표 = $latlng');
 
     if (latlng != null && mounted) {
       setState(() => _userLatLng = latlng);
@@ -485,28 +461,22 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       final uri =
           Uri.parse('$kApiBase/map/geocode?q=${Uri.encodeComponent(address)}');
       final res = await http.get(uri);
-      debugPrint('🔎 geocode status=${res.statusCode} | 요청: $address');
-      debugPrint('📦 geocode raw = ${res.body}');
 
       final json = jsonDecode(res.body);
       // ✅ NCP 공식 문서에 맞춘 응답 구조 처리
       final addresses = json['addresses'];
       if (addresses == null || addresses.isEmpty) {
-        debugPrint('❌ geocode 결과 없음');
         return null;
       }
       // ✅ 공식 문서: x(경도), y(위도) 형태
       final x = double.tryParse(addresses[0]['x'] ?? ''); // 경도
       final y = double.tryParse(addresses[0]['y'] ?? ''); // 위도
       if (x == null || y == null) {
-        debugPrint('❌ 좌표 파싱 실패: x=$x, y=$y');
         return null;
       }
 
-      debugPrint('✅ geocode 성공: lat=$y, lng=$x');
       return LatLng(y, x); // LatLng(위도, 경도) 순서
     } catch (e) {
-      debugPrint('❗ 지오코딩 예외: $e');
       return null;
     }
   }
@@ -516,7 +486,6 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       final uri = Uri.parse(
           '$kApiBase/map/reverse?lon=${latLng.longitude}&lat=${latLng.latitude}');
       final response = await http.get(uri);
-      debugPrint('🔎 reversegeocode status=${response.statusCode}');
 
       final json = jsonDecode(response.body);
       // ✅ 응답 구조에 따라 처리 (실제 응답 확인 후 수정)
@@ -529,14 +498,12 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
       return null;
     } catch (e) {
-      debugPrint('❌ reverse geocoding 오류: $e');
       return null;
     }
   }
 
   Future<List<Map<String, dynamic>>> _fetchNearbyCorps() async {
     if (_userLatLng == null) {
-      debugPrint('❌ _fetchNearbyCorps: 사용자 위치 없음');
       return [];
     }
 
@@ -546,7 +513,6 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
     try {
       for (final radius in radiusList) {
-        debugPrint('🔍 [니어 탭] 검색 반경: ${radius}km로 시도...');
         final startTime = DateTime.now();
 
         final uri = Uri.parse('${AppConfig.apiBaseUrl}/nearby-corps').replace(
@@ -561,21 +527,16 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         final res = await http.get(uri);
 
         if (res.statusCode != 200) {
-          debugPrint('⚠️ ${radius}km 검색 실패, 다음 반경 시도...');
           continue;
         }
 
         final responseData = json.decode(res.body);
         final elapsed = DateTime.now().difference(startTime).inMilliseconds;
 
-        debugPrint('✅ [니어 탭] API 응답 성공: ${elapsed}ms');
-        debugPrint('📊 반환된 기업 수: ${responseData['meta']['returned']}개');
-        debugPrint('📊 총 주변 기업: ${responseData['meta']['total']}개');
 
         final List data = responseData['data'] ?? [];
 
         if (data.length >= targetCount) {
-          debugPrint('✅ ${radius}km에서 ${data.length}개 발견! 검색 완료');
 
           return data.map<Map<String, dynamic>>((corp) {
             return <String, dynamic>{
@@ -604,11 +565,9 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
             };
           }).toList();
         } else {
-          debugPrint('⚠️ ${radius}km에서 ${data.length}개만 발견, 반경 확장...');
 
           // 마지막 반경인 경우, 찾은 만큼이라도 반환
           if (radius == radiusList.last && data.isNotEmpty) {
-            debugPrint('ℹ️ 최대 반경(${radius}km) 도달, ${data.length}개 반환');
 
             return data.map<Map<String, dynamic>>((corp) {
               return <String, dynamic>{
@@ -640,10 +599,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         }
       }
 
-      debugPrint('❌ 모든 반경에서 충분한 기업을 찾지 못함');
       return [];
     } catch (e) {
-      debugPrint('❌ _fetchNearbyCorps 오류: $e');
       return [];
     }
   }
@@ -748,23 +705,23 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                           onPressed: () async {
                             await _init();
                           },
-                          icon: const Icon(Icons.search, size: 24),
-                          label: const Text(
+                          icon: Icon(Icons.search, size: 24.sp),
+                          label: Text(
                             '주변 검색',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 18.sp,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Color.fromARGB(255, 234, 179, 73),
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 32,
-                              vertical: 16,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 32.w,
+                              vertical: 16.h,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
+                              borderRadius: BorderRadius.circular(30.r),
                             ),
                             elevation: 8,
                           ),
@@ -778,25 +735,25 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                   top: false,
                   bottom: false,
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                            offset: Offset(0, -2),
+                            blurRadius: 10.r,
+                            spreadRadius: 2.r,
+                            offset: Offset(0, -2.h),
                             color: Color(0x22000000))
                       ],
                       borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(16)),
+                          BorderRadius.vertical(top: Radius.circular(16.r)),
                     ),
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 8.h),
                     height: listH,
-                    child: const Center(
+                    child: Center(
                       child: Text(
                         '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 16.sp,
                           color: Colors.black54,
                           fontWeight: FontWeight.w600,
                         ),
@@ -928,7 +885,6 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
           if (_userLatLng == null) {
             return const Center(child: Text('위치 정보를 가져올 수 없습니다.'));
           }
-          debugPrint('📡 build(): _userLatLng = $_userLatLng');
 
           final double listH = MediaQuery.of(context).size.height * 0.25;
           return Column(
@@ -1027,8 +983,6 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
                           // 현재 위치 다시 가져오기
                           final newPosition = await _getCurrentPosition();
-                          debugPrint(
-                              '[새로고침] 현재 위치: lat=${newPosition?.latitude}, lng=${newPosition?.longitude}');
 
                           if (newPosition != null) {
                             _userLatLng = newPosition;
@@ -1036,11 +990,9 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                             // 주소 업데이트
                             final addr =
                                 await _getAddressFromLatLng(newPosition);
-                            debugPrint('[새로고침] 주소: $addr');
 
                             // 주변 기업 재검색
                             final corps = await _fetchNearbyCorps();
-                            debugPrint('[새로고침] 검색된 기업 수: ${corps.length}');
 
                             if (mounted) {
                               setState(() {
@@ -1062,14 +1014,11 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                               try {
                                 await _syncMapMarkers();
                               } catch (e) {
-                                debugPrint('[새로고침] 마커 업데이트 오류: $e');
                               }
 
                               // 카메라 이동
                               if (_mapController != null) {
                                 try {
-                                  debugPrint(
-                                      '[새로고침] 카메라 이동 시작: lat=${newPosition.latitude}, lng=${newPosition.longitude}, zoom=12');
                                   await _mapController!.updateCamera(
                                     NCameraUpdate.scrollAndZoomTo(
                                       target: NLatLng(newPosition.latitude,
@@ -1077,9 +1026,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                                       zoom: 12,
                                     ),
                                   );
-                                  debugPrint('[새로고침] 카메라 이동 완료');
                                 } catch (e) {
-                                  debugPrint('[새로고침] 카메라 업데이트 오류: $e');
                                 }
                               }
                             }

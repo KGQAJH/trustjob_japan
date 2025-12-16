@@ -137,9 +137,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
           .where((s) => s.isNotEmpty)
           .cast<String>()
           .toList();
-      debugPrint('📸 [광고 $corpId] 이미지 ${urls.length}개 로드:');
       for (int i = 0; i < urls.length; i++) {
-        debugPrint('   [$i] ${urls[i]}');
       }
       _corpImages[corpId] = urls;
       _currentPage.putIfAbsent(corpId, () => 0);
@@ -163,7 +161,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
       if (res.statusCode == 404) return []; // 광고 없음
       if (res.statusCode != 200) {
-        debugPrint('❌ ads/active[$type] HTTP ${res.statusCode}');
         return [];
       }
       final jsonRes = jsonDecode(res.body);
@@ -174,7 +171,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
           .map((e) => {...e, 'adType': type})
           .toList();
     } catch (e) {
-      debugPrint('❌ 광고[$type] 로드 실패: $e');
       return [];
     }
   }
@@ -236,9 +232,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
         _currentCardIndex = 0;
         _loading = false; // 로딩 완료
       });
-      debugPrint('▶ 슬롯형 광고 로드 완료: ads length = ${ads.length}');
       if (ads.isEmpty) {
-        debugPrint('⚠️ 슬롯형 광고가 없습니다. SEARCH_A, SEARCH_B, SEARCH_C 타입의 활성화된 광고가 필요합니다.');
       }
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
@@ -359,14 +353,10 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     // 배경 이미지 인덱스 결정 (최초 1회만, 이후 캐시 사용)
     if (!_bgImageIndex.containsKey(corpIdInt) && images.length >= 2) {
       _bgImageIndex[corpIdInt] = Random().nextInt(2) + 1; // 1 또는 2
-      debugPrint('🎲 [슬롯형 광고 $corpId] 배경 이미지 인덱스 최초 선택: ${_bgImageIndex[corpIdInt]}');
     }
     final bgIndex = _bgImageIndex[corpIdInt] ?? 1; // 기본값 1
 
     // 이미지 로드 상태 디버깅
-    debugPrint('🖼️ [슬롯형 광고 $corpId] 이미지 개수: ${images.length}');
-    debugPrint('   좌측(메인) 사용: images[0] = ${images.isNotEmpty ? images[0] : "없음"}');
-    debugPrint('   배경 사용: images[$bgIndex] = ${images.length > bgIndex ? images[bgIndex] : "없음"}');
 
     final adType = ad['adType'] ?? ''; // 'SEARCH_A', 'SEARCH_B', 'SEARCH_C'
 
@@ -559,16 +549,12 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                          company["corp_employee"] ??
                          company["corpEmployee"];
     
-    debugPrint('🔍 슬롯형 광고 규모 데이터: rawScaleValue=$rawScaleValue, keys=${company.keys.toList()}');
     
     final rawScale = _asText(rawScaleValue);
-    debugPrint('🔍 슬롯형 광고 규모 처리 후: rawScale=$rawScale');
     
     final scaleText = _scaleLabel(rawScale);
-    debugPrint('🔍 슬롯형 광고 규모 최종: scaleText=$scaleText');
     
     final jobText = _jobFromTarget(company);
-    debugPrint('🔍 슬롯형 광고 직군: jobText=$jobText');
 
     String _salaryText(String raw) {
       if (raw.isEmpty || raw == '-') return '-';
@@ -608,7 +594,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     if (holidays != null && holidays.toString().trim().isNotEmpty &&
         holidays.toString().toLowerCase() != 'null' && holidays.toString() != '[]') {
       welfareCount++;
-      debugPrint('🎁 [슬롯형 광고 $corpId] work_holidays 있음: $holidays');
     }
 
     // work_benefits 확인
@@ -616,11 +601,9 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     if (benefits != null && benefits.toString().trim().isNotEmpty &&
         benefits.toString().toLowerCase() != 'null' && benefits.toString() != '[]') {
       welfareCount++;
-      debugPrint('🎁 [슬롯형 광고 $corpId] work_benefits 있음: $benefits');
     }
 
     final welfareText = welfareCount >= 2 ? '#다양한 복지' : '';
-    debugPrint('🎁 [슬롯형 광고 $corpId] 복지 총 $welfareCount건, 표시: "$welfareText"');
 
     return GestureDetector(
       onTap: () async {
@@ -640,7 +623,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
           ),
         ).then((applied) {
           if (applied == true) {
-            debugPrint('[ADS] reloading after apply…');
             _fetchAds();
           }
         });
@@ -749,7 +731,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                                       );
                                     },
                                     errorBuilder: (context, error, stackTrace) {
-                                      debugPrint('❌ [슬롯형 광고] 배경 이미지 로드 실패: ${images[bgIndex]}, 에러: $error');
                                       return Container(
                                         decoration: BoxDecoration(
                                           gradient: LinearGradient(
@@ -865,10 +846,8 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                                     fit: BoxFit.cover,
                                     loadingBuilder: (context, child, loadingProgress) {
                                       if (loadingProgress == null) {
-                                        debugPrint('✅ [슬롯형 광고] 메인 이미지 로드 성공: ${images[0]}');
                                         return child;
                                       }
-                                      debugPrint('⏳ [슬롯형 광고] 메인 이미지 로딩 중: ${images[0]}');
                                       return ShimmerSkeleton(
                                         width: double.infinity,
                                         height: double.infinity,
@@ -876,7 +855,6 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                                       );
                                     },
                                     errorBuilder: (context, error, stackTrace) {
-                                      debugPrint('❌ [슬롯형 광고] 메인 이미지 로드 실패: ${images[0]}, 에러: $error');
                                       return Container(
                                         decoration: BoxDecoration(
                                           gradient: LinearGradient(
@@ -1066,12 +1044,29 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     // 로딩 중일 때는 로딩 인디케이터 표시
     if (_loading) {
       return Container(
-        height: 480,
-        alignment: Alignment.center,
-        child: SizedBox(
-          width: 100,
-          height: 100,
-          child: CircularProgressIndicator(),
+        height: 400,
+        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 프리미엄 채용 레이블 스켈레톤
+            Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 8),
+              child: ShimmerSkeleton(
+                width: 150,
+                height: 20,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            // 카드 스켈레톤
+            Expanded(
+              child: ShimmerSkeleton(
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ],
         ),
       );
     }

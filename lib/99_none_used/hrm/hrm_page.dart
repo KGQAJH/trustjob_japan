@@ -64,7 +64,6 @@ class _HrmPageState extends State<HrmPage>
 
     SharedPreferences.getInstance().then((prefs) {
       prefs.setBool('event_popup_active', false);
-      print("✅ didChangeDependencies에서 popup_active false 초기화");
     });
 
     if (!_initialized) {
@@ -77,7 +76,6 @@ class _HrmPageState extends State<HrmPage>
       if (passedUserId != null && passedUserId.isNotEmpty) {
         userId = passedUserId;
         _backRoute = 'user';
-        print("✅ 전달받은 userId: $userId");
         _loadUserInfoFromServer(userId!);
       } else if (passedCorpId != null && passedCorpId.isNotEmpty) {
         corpId = passedCorpId;
@@ -85,7 +83,6 @@ class _HrmPageState extends State<HrmPage>
         _backRoute = 'corp';
         _initializeData();
       } else {
-        print("❌ userId 또는 corpId 전달되지 않음");
         msgbox(
           context,
           "접근 오류",
@@ -112,13 +109,8 @@ class _HrmPageState extends State<HrmPage>
   void didPopNext() {
     super.didPopNext();
 
-    print(
-        "🔁 [didPopNext] 돌아왔을 때 _tabController.index: ${_tabController.index}");
-    print("🔁 [didPopNext] 현재 _currentTabIndex: $_currentTabIndex");
-
     // ✅ 뒤로 돌아왔을 때 탭 인덱스 초기화 및 데이터 재불러오기 보장
     if (_currentTabIndex == 1 && employeeList.isEmpty) {
-      print("🔁 [didPopNext] employeeList 비어있음. 강제 재로딩 실행");
       _initializeData();
     }
   }
@@ -159,29 +151,22 @@ class _HrmPageState extends State<HrmPage>
   void _resetPopupImmediately() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('event_popup_active', false);
-    print("✅ initState에서 popup_active 즉시 초기화 완료");
   }
 
   Future<void> _loadUserInfoFromServer(String userId) async {
     final url = '$baseUrl/hrm/employees/user/$userId/profile'; // ✅ 수정
-    print('📡 호출 URL: $url');
 
     try {
       final res = await http.get(Uri.parse(url));
-      print('📡 응답 코드: ${res.statusCode}');
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         corpId = data['corpId']?.toString() ?? '';
         userRole = data['role']?.toString() ?? '일반';
-        print("📡 서버에서 받아온 user 정보: $data");
-        print("📡 corpId: $corpId | userRole: $userRole");
         _initializeData();
-      } else {
-        print("❌ 사용자 정보 조회 실패: ${res.statusCode}");
       }
     } catch (e) {
-      print("❌ 사용자 정보 로딩 에러: $e");
+      // 사용자 정보 로딩 에러
     }
   }
 
@@ -194,11 +179,6 @@ class _HrmPageState extends State<HrmPage>
 
   Future<void> _fetchEmployees() async {
     try {
-      print("📡 직원 정보 요청 시작 (corpId: $corpId)");
-      print("📌 직원 데이터 로드 완료");
-      print(
-          "📌 첫 번째 직원 샘플: ${employeeList.isNotEmpty ? employeeList[0] : '없음'}");
-      print("📌 현재 userId: $userId");
       final uri = corpId.isNotEmpty
           ? Uri.parse('$baseUrl/hrm/employees/$corpId/list')
           : Uri.parse('$baseUrl/hrm/employees/user/$userId/info');
@@ -225,14 +205,10 @@ class _HrmPageState extends State<HrmPage>
             isExpanded =
                 List<bool>.filled(employeeList.length, false); // ⬅️ 여기 추가!
           });
-        } else {
-          print("직원 정보 호출 실패: 응답 구조 오류");
         }
-      } else {
-        print("직원 정보 호출 실패: ${response.statusCode}");
       }
     } catch (e) {
-      print("직원 정보 불러오기 예외: $e");
+      // 직원 정보 불러오기 예외
     }
   }
 
@@ -274,18 +250,10 @@ class _HrmPageState extends State<HrmPage>
 
           _eventDetails.clear();
           _eventDetails.addAll(detailMap);
-          print("✅ [이벤트 불러오기 완료]");
-          _eventDetails.forEach((k, v) {
-            print("📆 ${k.toIso8601String()} → ${v.length}건");
-          });
-
-          print("✅ [선택일: ${selectedDay?.toIso8601String()}]");
         });
-      } else {
-        print("❌ 캘린더 이벤트 요청 실패: ${res.statusCode}");
       }
     } catch (e) {
-      print("❌ 이벤트 불러오기 예외: $e");
+      // 이벤트 불러오기 예외
     }
   }
 
@@ -331,11 +299,9 @@ class _HrmPageState extends State<HrmPage>
           _eventDetails.clear(); // ✅ 꼭 지우고 덮어쓰기
           _eventDetails.addAll(parsedDetail);
         });
-      } else {
-        print("❌ 월별 이벤트 요청 실패: ${res.statusCode}");
       }
     } catch (e) {
-      print("❌ 월별 이벤트 불러오기 예외: $e");
+      // 월별 이벤트 불러오기 예외
     }
   }
 
@@ -349,7 +315,7 @@ class _HrmPageState extends State<HrmPage>
         setState(() => pendingRequests = List<Map<String, dynamic>>.from(reqs));
       }
     } catch (e) {
-      print("요청 불러오기 실패: $e");
+      // 요청 불러오기 실패
     }
   }
 
@@ -359,20 +325,14 @@ class _HrmPageState extends State<HrmPage>
 
       final res = await http.get(Uri.parse('$baseUrl/hrm/corp/$corpId/info'));
 
-      print("🔍 회사 정보 응답 상태: ${res.statusCode}");
-      print("📦 응답 내용: ${res.body}");
-
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         setState(() {
           corpName = data['corp']['business_name'] ?? '';
-          print("✅ 회사명: $corpName");
         });
-      } else {
-        print("회사 정보 조회 실패: ${res.statusCode}");
       }
     } catch (e) {
-      print("회사 정보 조회 예외: $e");
+      // 회사 정보 조회 예외
     }
   }
 
@@ -386,13 +346,9 @@ class _HrmPageState extends State<HrmPage>
 
     final url =
         "https://api.itlab.io.kr/hrm/salary-detail/$userId?month=$month";
-    print("[DEBUG] 급여 상세 요청 URL: $url");
 
     try {
       final response = await http.get(Uri.parse(url));
-
-      print("[DEBUG] 응답 상태 코드: ${response.statusCode}");
-      print("[DEBUG] 응답 바디: ${response.body}");
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -406,13 +362,12 @@ class _HrmPageState extends State<HrmPage>
           ),
         );
       } else {
-        print("[ERROR] 급여 상세 정보 요청 실패: ${response.statusCode}");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("급여 정보를 불러올 수 없습니다.")),
         );
       }
     } catch (e) {
-      print("[EXCEPTION] 급여 팝업 호출 오류: $e");
+      // 급여 팝업 호출 오류
     }
   }
 
@@ -435,8 +390,6 @@ class _HrmPageState extends State<HrmPage>
         }),
       );
 
-      print("📡 상태 저장 응답: ${statusRes.statusCode} | ${statusRes.body}");
-
       /// 2️⃣ 임금 정보 저장
       final salaryRes = await http.post(
         Uri.parse("https://api.itlab.io.kr/hrm/salaries"),
@@ -457,8 +410,6 @@ class _HrmPageState extends State<HrmPage>
           ],
         }),
       );
-
-      print("📡 임금 저장 응답: ${salaryRes.statusCode} | ${salaryRes.body}");
 
       /// 3️⃣ 수당 정보 저장 (고정연장근무수당, 식대)
       final extraItems = [];
@@ -482,10 +433,8 @@ class _HrmPageState extends State<HrmPage>
           "items": extraItems,
         }),
       );
-
-      print("📡 수당 저장 응답: ${allowanceRes.statusCode} | ${allowanceRes.body}");
     } catch (e) {
-      print("❌ 저장 중 예외 발생: $e");
+      // 저장 중 예외 발생
     }
   }
 
@@ -587,14 +536,12 @@ class _HrmPageState extends State<HrmPage>
   Future<void> _resetEventPopupFlag() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('event_popup_active', false);
-    print("✅ 팝업 상태 초기화 완료");
   }
 
   Future<void> _showAddEventPopup(DateTime date) async {
     final prefs = await SharedPreferences.getInstance();
 
     if (prefs.getBool('event_popup_active') ?? false) {
-      print("⛔ 이벤트 팝업 중이므로 자동 이동 중지");
       return;
     }
 
@@ -611,7 +558,6 @@ class _HrmPageState extends State<HrmPage>
       );
     } finally {
       await prefs.setBool('event_popup_active', false); // ✅ 무조건 초기화
-      print("✅ 팝업 상태 false로 초기화됨");
     }
 
     if (userRole == '관리자' || userRole == '매니저') {
@@ -621,9 +567,6 @@ class _HrmPageState extends State<HrmPage>
 
   @override
   Widget build(BuildContext context) {
-    print("✅ [build()] 현재 탭 index: ${_tabController.index}");
-    print("✅ [build()] 현재 선택된 인덱스(_currentTabIndex): $_currentTabIndex");
-
     return WillPopScope(
       onWillPop: () async {
         if (_backRoute == 'corp') {
@@ -685,7 +628,6 @@ class _HrmPageState extends State<HrmPage>
             Expanded(
               child: Builder(
                 builder: (_) {
-                  print("🔁 TabBarView 재생성 시도");
                   return TabBarView(
                     key: ValueKey(_currentTabIndex),
                     controller: _tabController,
@@ -814,7 +756,6 @@ class _HrmPageState extends State<HrmPage>
         endTime == null ||
         startTime.isEmpty ||
         endTime.isEmpty) {
-      print("❌ 출근 이벤트 저장 실패: 필수값 누락");
       return;
     }
 
@@ -840,8 +781,6 @@ class _HrmPageState extends State<HrmPage>
         "username": username,
       }),
     );
-
-    print("📡 출근 이벤트 저장 응답: ${response.statusCode} | ${response.body}");
 
     // ✅ 저장 후 UI 동기화
     final nowDate = DateTime.now();
@@ -996,7 +935,6 @@ class _HrmPageState extends State<HrmPage>
                                   if (userIdParsed != null) {
                                     _openSalaryPopup(userIdParsed, userName);
                                   } else {
-                                    print("[ERROR] 유효하지 않은 userId: $idStr");
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                           content: Text("유효하지 않은 사용자 ID입니다.")),

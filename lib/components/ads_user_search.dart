@@ -156,7 +156,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
 
       if (res.statusCode == 404) return [];
       if (res.statusCode != 200) {
-        debugPrint('❌ ads_user/active[$type] HTTP ${res.statusCode}');
         return [];
       }
       final jsonRes = jsonDecode(res.body);
@@ -167,7 +166,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           .map((e) => {...e, 'adType': type})
           .toList();
     } catch (e) {
-      debugPrint('❌ 광고[$type] 로드 실패: $e');
       return [];
     }
   }
@@ -212,7 +210,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
       if (premiumAds.isNotEmpty) {
         final selected = premiumAds[random.nextInt(premiumAds.length)];
         // 원래 타입 유지 (SEARCH_A 또는 SEARCH_B)
-        debugPrint('✅ [슬롯형 유저 광고] 프리미엄 선택: adType=${selected['adType']}');
         ordered.add(selected);
       }
 
@@ -221,7 +218,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
       if (primeAds.isNotEmpty) {
         final selected = primeAds[random.nextInt(primeAds.length)];
         // 원래 타입 유지 (SEARCH_C 또는 SEARCH_D)
-        debugPrint('✅ [슬롯형 유저 광고] 프라임 선택: adType=${selected['adType']}');
         ordered.add(selected);
       }
 
@@ -230,7 +226,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
       if (classicAds.isNotEmpty) {
         final selected = classicAds[random.nextInt(classicAds.length)];
         // 원래 타입 유지 (SEARCH_E 또는 SEARCH_F)
-        debugPrint('✅ [슬롯형 유저 광고] 클래식 선택: adType=${selected['adType']}');
         ordered.add(selected);
       }
 
@@ -241,9 +236,7 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
         _currentCardIndex = 0;
         _loading = false;
       });
-      debugPrint('▶ 슬롯형 유저 광고 로드 완료: ads length = ${ads.length}');
       if (ads.isEmpty) {
-        debugPrint('⚠️ 슬롯형 유저 광고가 없습니다. 프리미엄(SEARCH_A, SEARCH_B), 프라임(SEARCH_C, SEARCH_D), 클래식(SEARCH_E, SEARCH_F) 타입의 활성화된 광고가 필요합니다.');
       }
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
@@ -370,7 +363,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
     // 배경 이미지 인덱스 결정 (최초 1회만, 이후 캐시 사용)
     if (!_bgImageIndex.containsKey(userIdInt) && images.length >= 2) {
       _bgImageIndex[userIdInt] = Random().nextInt(2) + 1; // 1 또는 2
-      debugPrint('🎲 [슬롯형 유저 광고 $userId] 배경 이미지 인덱스 최초 선택: ${_bgImageIndex[userIdInt]}');
     }
     final bgIndex = _bgImageIndex[userIdInt] ?? 1; // 기본값 1
 
@@ -378,7 +370,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
     final adType = adTypeRaw.toString().trim().toUpperCase();
     
     // 디버깅: adType 값 확인
-    debugPrint('🔍 [슬롯형 유저 광고] adType: "$adTypeRaw" -> "$adType"');
 
     // 슬롯 타입에 따른 레이블 설정
     // 프리미엄: SEARCH_A, SEARCH_B
@@ -396,7 +387,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
       slotLabel = '클래식';
       slotColor = Colors.blue;
     } else {
-      debugPrint('⚠️ [슬롯형 유저 광고] 알 수 없는 adType: "$adType"');
     }
 
     // 데이터 처리 함수들
@@ -475,49 +465,37 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
 
     // 최종 학력 처리: #level(state) 형식
     String _formatEducation(dynamic education) {
-      debugPrint('[광고최종학력] ========== 최종 학력 처리 시작 ==========');
-      debugPrint('[광고최종학력] education: $education (type: ${education.runtimeType})');
       
       if (education == null) {
-        debugPrint('[광고최종학력] ⚠️ education이 null');
         return '';
       }
       
       // user_education 배열에서 최종 학력 확인
       if (education is List && education.isNotEmpty) {
-        debugPrint('[광고최종학력] education은 List, 길이: ${education.length}');
         final latestEducation = education[0];
-        debugPrint('[광고최종학력] latestEducation: $latestEducation (type: ${latestEducation.runtimeType})');
         
         if (latestEducation is Map) {
           final level = latestEducation['level']?.toString() ?? '';
           final state = latestEducation['state']?.toString() ?? '';
-          debugPrint('[광고최종학력] level: "$level", state: "$state"');
           
           if (level.isNotEmpty) {
             if (state.isNotEmpty) {
               final result = '$level($state)';
-              debugPrint('[광고최종학력] 최종 결과: "$result"');
               return result;
             } else {
-              debugPrint('[광고최종학력] 최종 결과: "$level"');
               return level;
             }
           } else {
-            debugPrint('[광고최종학력] ⚠️ level이 비어있음');
           }
         } else {
-          debugPrint('[광고최종학력] ⚠️ latestEducation이 Map이 아님');
         }
       } else {
-        debugPrint('[광고최종학력] ⚠️ education이 List가 아니거나 비어있음');
       }
       return '';
     }
 
     // 여러 키 확인: user_education, education
     final educationText = _formatEducation(user['user_education'] ?? user['education']);
-    debugPrint('[광고최종학력] 최종 educationText: "$educationText"');
 
     // 직종 처리: 상위 항목 제거, 하위 항목만 표시
     String _jobFromTarget(Map<String, dynamic> data) {
@@ -766,7 +744,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
       onTap: () async {
         // userId가 없으면 이동 불가
         if (userIdInt == 0) {
-          debugPrint('[ERROR] userId is invalid - cannot open match page');
           return;
         }
 
@@ -778,7 +755,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
         Map<String, dynamic> fullMatchScore = user['matchScore'] ?? {}; // 기본값은 광고 데이터의 matchScore
         
         try {
-          debugPrint('[ADS] 🔍 Fetching user detail for userId=$userId');
           
           // InquireUser API로 유저 상세 정보 가져오기
           final url = Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId');
@@ -799,7 +775,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
               final imageFiles = userFiles.where((f) => f['file_type'] == 'image').toList();
               final imageUrls = imageFiles.map((f) => f['compressed_s3_url'] ?? f['original_s3_url'] ?? '').where((url) => url.isNotEmpty).toList();
               
-              debugPrint('[ADS] ✅ Found user detail data');
               
               // match_card_corp 형식으로 변환
               fullUserData = Map<String, dynamic>.from(user);
@@ -853,13 +828,10 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                 'isLiked': user['isLiked'] ?? false,
               });
             } else {
-              debugPrint('[ADS] ⚠️ User detail API returned error, using ad data');
             }
           } else {
-            debugPrint('[ADS] ⚠️ Failed to fetch user detail: ${response.statusCode}');
           }
         } catch (e) {
-          debugPrint('[ADS] ⚠️ Error fetching user detail: $e');
           // 에러 발생 시 광고 데이터 사용
         }
 
@@ -885,12 +857,10 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
         ).then((result) {
           if (result == null) return;
           if (result is Map && result['applied'] == true) {
-            debugPrint('[ADS] apply done → reload ads');
             _fetchAds();
             return;
           }
           if (result is Map && result.containsKey('liked')) {
-            debugPrint('[ADS] like toggle index=$index → ${result['liked']}');
             setState(() => ads[index]['isLiked'] = result['liked']);
           }
         });
@@ -1317,12 +1287,29 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
     // 로딩 중일 때는 로딩 인디케이터 표시
     if (_loading) {
       return Container(
-        height: 480,
-        alignment: Alignment.center,
-        child: SizedBox(
-          width: 100,
-          height: 100,
-          child: CircularProgressIndicator(),
+        height: 400,
+        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 프리미엄 채용 레이블 스켈레톤
+            Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 8),
+              child: ShimmerSkeleton(
+                width: 150,
+                height: 20,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            // 카드 스켈레톤
+            Expanded(
+              child: ShimmerSkeleton(
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ],
         ),
       );
     }

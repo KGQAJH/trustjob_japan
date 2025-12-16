@@ -82,7 +82,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
       if (args.containsKey('targetStep')) {
         setState(() {
           stepIndex = args['targetStep'];
-          debugPrint('[DEBUG] 전달된 stepIndex: $stepIndex');
         });
       }
 
@@ -328,7 +327,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   Future<void> debugDumpCache(List<String> keys) async {
     final prefs = await SharedPreferences.getInstance();
     for (final k in keys) {
-      debugPrint('[CACHE] $k = ${prefs.get(k)}');
+      // 캐시 값 확인
     }
   }
 
@@ -348,7 +347,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           setState(() {
             errorMessage = null;
           });
-          debugPrint('✅ [SMS] 인증번호 발송 성공');
         } else {
           setState(() {
             errorMessage = 'SMS 발송 실패';
@@ -363,7 +361,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
       setState(() {
         errorMessage = '오류 발생: $e';
       });
-      debugPrint('❌ [SMS] 발송 오류: $e');
     }
   }
 
@@ -401,7 +398,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           setState(() {
             errorMessage = null;
           });
-          debugPrint('✅ [SMS] 인증 성공');
           return true;
         } else {
           setState(() {
@@ -419,7 +415,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
       setState(() {
         errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
       });
-      debugPrint('❌ [SMS] 인증 오류: $e');
       return false;
     }
   }

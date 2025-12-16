@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PopupSelectJob extends StatefulWidget {
   final Map<String, String>? existingSelectedJob;
@@ -559,43 +560,37 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                     ),
                   ),
                 ),
-                // 하위 항목 프레임 (상위 항목이 선택되었을 때만 표시)
+                // 하위 항목 리스트 (상위 항목이 선택되었을 때만 표시)
                 if (isCategorySelected)
-                  Container(
-                    width: double.infinity,
-                    color: Colors.grey.shade100,
-                    child: Column(
-                      children: items.map((item) {
-                        final isItemSelected = item == selectedItem;
-                        
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              selectedItem = item;
-                            });
-                            addLocation(item);
-                          },
-                          child: Container(
-                            height: 50,
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(left: 40),
-                            decoration: BoxDecoration(
-                              color: isItemSelected
-                                  ? Colors.black.withOpacity(0.2)
-                                  : Colors.transparent,
-                            ),
-                            child: Text(
-                              item,
-                              style: TextStyle(
-                                color: Colors.black,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                  ...items.map((item) {
+                    final isItemSelected = item == selectedItem;
+                    
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          selectedItem = item;
+                        });
+                        addLocation(item);
+                      },
+                      child: Container(
+                        height: 50,
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.only(left: 40),
+                        decoration: BoxDecoration(
+                          color: isItemSelected
+                              ? Colors.black.withOpacity(0.2)
+                              : Colors.white,
+                        ),
+                        child: Text(
+                          item,
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
                           ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
               ],
             );
           },
@@ -619,15 +614,15 @@ class _PopupSelectJobState extends State<PopupSelectJob>
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-              minimumSize: const Size(150, 40),
+              minimumSize: Size(150.w, 40.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(5.r),
               ),
             ),
-            child: const Text(
+            child: Text(
               '닫기',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 15.sp,
                 fontWeight: FontWeight.bold,
                 color: Color.fromARGB(255, 0, 0, 0),
               ),
@@ -650,7 +645,7 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                   : Color.fromARGB(255, 0, 0, 0), // 비활성화된 상태의 배경색
               minimumSize: const Size(150, 40),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(5.r),
               ),
             ),
             child: const Text(

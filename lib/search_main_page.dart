@@ -111,7 +111,6 @@ class _SearchMainPageState extends State<SearchMainPage>
         }
       }
     } catch (e) {
-      print('검색 접근 권한 확인 오류: $e');
       if (mounted) {
         setState(() {
           _hasSearchUnlock = false;
@@ -272,18 +271,18 @@ class _SearchMainPageState extends State<SearchMainPage>
           // 그라데이션 오버레이 (필터칩 프레임 하단에만 표시)
           if (_isScrolled && _tabController.index == 1)
             Positioned(
-              top: navHeight + searchBarHeight + 48.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
+              top: navHeight + searchBarHeight + 44.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
               left: 0,
               right: 0,
               child: IgnorePointer(
                 child: Container(
-                  height: 8.h,
+                  height: 50.h,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.08),
+                        const Color(0xFFEAB349).withOpacity(0.3), // 노란색 그라데이션
                         Colors.transparent,
                       ],
                     ),

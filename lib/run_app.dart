@@ -79,7 +79,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         });
       }
     } catch (e) {
-      debugPrint('[Splash] 버전 정보 로드 실패: $e');
+      // 버전 정보 로드 실패
     }
   }
 
@@ -98,14 +98,12 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
       // 426 응답 (업데이트 필요) 체크
       if (res.statusCode == 426) {
-        debugPrint('[Splash Prefetch] 426 Update Required - 플래그 설정');
         main_file.updateRequired = true;
         setState(() => _loadingPercent = 30.0);
         return;
       }
 
       if (res.statusCode != 200) {
-        debugPrint('[Splash Prefetch] HTTP ${res.statusCode}');
         setState(() => _loadingPercent = 30.0);
         return;
       }
@@ -121,16 +119,13 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       final url = enabled ? adUrl : fbUrl;
 
       if (url == null || url.isEmpty) {
-        debugPrint('[Splash Prefetch] no url (enabled=$enabled)');
         setState(() => _loadingPercent = 30.0);
         return;
       }
 
-      debugPrint('[Splash Prefetch] precache: $url');
       await precacheImage(NetworkImage(url), context);
       setState(() => _loadingPercent = 30.0); // 이미지 캐시 완료
     } catch (e) {
-      debugPrint('[Splash Prefetch] error: $e');
       setState(() => _loadingPercent = 30.0);
     }
   }
@@ -162,10 +157,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
     // ✅ 2단계: 모든 로딩 완료 후 광고 표시
     final shouldShow = await OverlayFullAdsHelper.shouldShow();
-    debugPrint('[AD] shouldShow: $shouldShow');
 
     if (shouldShow && mounted) {
-      debugPrint('[AD] 광고 다이얼로그 표시 시작');
 
       // 광고 다이얼로그를 non-await로 표시 (백그라운드에서 실행)
       final adFuture = showGeneralDialog(
@@ -194,7 +187,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
       // 광고 다이얼로그가 완전히 닫힐 때까지 대기
       await adFuture;
-      debugPrint('[AD] 광고 다이얼로그 종료됨');
     }
 
     // ✅ 3단계: 광고 종료 후 최종 페이지로 이동
@@ -264,26 +256,21 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         if (response.statusCode == 200) {
           final responseBody = response.body;
           if (responseBody.isEmpty) {
-            debugPrint("⚠️ 개인 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동");
+            // 개인 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동
           } else {
             final responseData =
                 jsonDecode(responseBody) as Map<String, dynamic>?;
-            debugPrint("✅ 개인 사용자 데이터 응답: $responseData");
 
             if (responseData != null) {
               // 안전하게 boolean 값 추출 (null이면 false로 처리)
               final hasCareer = responseData['hasCareer'] == true;
               final hasEducation = responseData['hasEducation'] == true;
 
-              debugPrint(
-                  "📊 hasCareer: $hasCareer, hasEducation: $hasEducation");
-
               // 진행 상태 체크
               final careerProgress =
                   prefs.getString('career_input_progress_$userId');
 
               if (careerProgress != null) {
-                debugPrint("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
                 return _getCareerPageWidget(userId, careerProgress);
               }
 
@@ -291,32 +278,22 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               final additionalProgress =
                   prefs.getString('additional_input_progress_$userId');
               if (additionalProgress != null) {
-                debugPrint("📍 추가 정보 입력 진행 중 ($additionalProgress) - 선택 사항이므로 홈으로 이동");
                 // 진행 상태 삭제
                 await prefs.remove('additional_input_progress_$userId');
                 await prefs.remove('selfintro_input_progress_$userId');
-                debugPrint("🗑️ 추가 정보 입력 진행 상태 삭제");
               }
 
               // 경력과 학력 정보가 모두 없는 경우에만 입력 페이지로 이동
               if (!hasCareer && !hasEducation) {
-                debugPrint("🔔 경력/학력 없음 - 경력 입력 페이지로 이동");
                 // 팝업은 네비게이션 단계에서 표시
                 _needsInfoPopup = true;
                 return UserCareerImage(userId: userId);
               }
-
-              debugPrint("✅ 경력/학력 있음 - 홈 화면으로 이동");
-            } else {
-              debugPrint("⚠️ 개인 사용자 데이터 응답이 null - 홈 화면으로 이동");
             }
           }
-        } else {
-          debugPrint(
-              "⚠️ 개인 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
         }
       } catch (e) {
-        debugPrint('❌ 개인 사용자 데이터 조회 오류: $e - 홈 화면으로 이동');
+        // 개인 사용자 데이터 조회 오류
       }
 
       // 제안 알림 서비스 시작
@@ -339,11 +316,10 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         if (response.statusCode == 200) {
           final responseBody = response.body;
           if (responseBody.isEmpty) {
-            debugPrint("⚠️ 기업 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동");
+            // 기업 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동
           } else {
             final responseData =
                 jsonDecode(responseBody) as Map<String, dynamic>?;
-            debugPrint("✅ 기업 사용자 데이터 응답: $responseData");
 
             if (responseData != null) {
               // 안전하게 boolean 값 추출 (null이면 false로 처리)
@@ -354,12 +330,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                   ? proofOkRaw
                   : int.tryParse(proofOkRaw?.toString() ?? '') ?? 0;
 
-              debugPrint("📊 hasCorpinformation: $hasCorpInfo, proof_ok: $proofOk (raw: $proofOkRaw)");
-
               // ✅ proof_ok = 2인 경우 팝업 표시 플래그 설정 (매번 앱 실행 시 표시)
               if (proofOk == 2) {
                 _needsProofOkPopup = true;
-                debugPrint("🔔 proof_ok=2 - 사업자등록증 추가 확인 팝업 표시 예정");
               }
 
               // 진행 상태 체크
@@ -367,36 +340,26 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                   prefs.getString('corp_career_input_progress_$corpId');
 
               if (corpCareerProgress != null) {
-                debugPrint("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
                 // ✅ corp_4 이후는 선택 사항이므로 null 반환 시 홈으로 이동
                 final targetPage = _getCorpCareerPageWidget(corpId, corpCareerProgress);
                 if (targetPage != null) {
                   return targetPage;
                 }
                 // null이면 진행 상태 삭제 후 홈으로 이동
-                debugPrint("🗑️ 선택적 입력 단계 - 진행 상태 삭제");
                 await prefs.remove('corp_career_input_progress_$corpId');
               }
 
               // 기업 정보가 입력되지 않은 경우에만 입력 페이지로 이동
               if (!hasCorpInfo) {
-                debugPrint("🔔 기업 정보 없음 - 기업 정보 입력 페이지로 이동");
                 // 팝업은 네비게이션 단계에서 표시
                 _needsInfoPopup = true;
                 return CorpCareerImage(corpId: corpId);
               }
-
-              debugPrint("✅ 기업 정보 있음 - 홈 화면으로 이동");
-            } else {
-              debugPrint("⚠️ 기업 사용자 데이터 응답이 null - 홈 화면으로 이동");
             }
           }
-        } else {
-          debugPrint(
-              "⚠️ 기업 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
         }
       } catch (e) {
-        debugPrint('❌ 기업 사용자 데이터 조회 오류: $e - 홈 화면으로 이동');
+        // 기업 사용자 데이터 조회 오류
       }
 
       // 제안 알림 서비스 시작
@@ -455,7 +418,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       case 'corp_4_2':
       case 'corp_4_3':
       case 'corp_5':
-        debugPrint('📍 선택적 입력 단계 ($progress) - 홈 화면으로 이동');
         return null; // null 반환 시 홈 화면으로 이동
       default:
         return CorpCareerImage(corpId: corpId);
@@ -473,7 +435,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     try {
       if (!loggedIn) {
         // 비로그인 상태: 로그인 팝업 제거됨 (LoginPopup 사용 안 함)
-        debugPrint('[POPUP] 비로그인 상태 - 팝업 표시 안 함');
         // await _showConstrainedDialog(
         //   context: context,
         //   child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
@@ -481,7 +442,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         // );
       } else if (_needsProofOkPopup && mounted) {
         // ✅ proof_ok=2: 사업자등록증 추가 확인 필요 팝업
-        debugPrint('[POPUP] 사업자등록증 추가 확인 필요 팝업 표시');
         await showDialog(
           context: context,
           barrierDismissible: false,
@@ -504,7 +464,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         _needsProofOkPopup = false; // 한 번 표시 후 플래그 리셋
       } else if (_needsInfoPopup && mounted) {
         // 로그인 상태 + 추가 정보 필요: 추가 정보 입력 팝업 표시
-        debugPrint('[POPUP] 추가 정보 입력 필요 팝업 표시 (광고 위)');
         await showDialog(
           context: context,
           barrierDismissible: false,
@@ -526,28 +485,22 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     } finally {
       // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
       await prefs.setBool('event_popup_active', false);
-      debugPrint('[POPUP] 팝업 닫힘 - 광고 타이머 재개');
     }
   }
 
   // ✅ 광고 종료 후 최종 페이지로 이동
   Future<void> _navigateToFinalPage() async {
-    debugPrint('[NAV] _navigateToFinalPage 호출됨');
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool('isLoggedIn') ?? false;
 
     if (!loggedIn) {
-      debugPrint('[NAV] ❌ 비로그인 상태 - LoginScreen으로 이동 (팝업은 광고 중에 이미 표시됨)');
-
       // 팝업은 광고 중에 이미 표시되었으므로 바로 LoginScreen으로 이동
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     } else {
-      debugPrint('[NAV] ✅ 로그인 상태 - 사전 준비된 페이지로 이동');
-
       // 사전에 준비된 타겟 페이지로 즉시 이동 (팝업은 광고 중에 이미 표시됨)
       if (_targetPage != null && mounted) {
         Navigator.of(context).pushReplacement(

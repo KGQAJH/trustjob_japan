@@ -70,7 +70,6 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
 
       return [];
     } catch (e) {
-      print("parseList 오류: $e");
       return [];
     }
   }
@@ -99,12 +98,6 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
         "급여": _selectedWorkPay.isNotEmpty ? "${_selectedWorkPay}만원" : "",
       };
     });
-
-    print("🔍 [_loadWorkTypeData] 로드된 데이터:");
-    print("  - selectedWorkTypes: $selectedWorkTypes");
-    print("  - _selectedWorkPeriod: $_selectedWorkPeriod");
-    print("  - _selectedWorkDate: $_selectedWorkDate");
-    print("  - _selectedWorkPay: $_selectedWorkPay");
   }
 
   Future<void> _saveWorkTypeData() async {
@@ -133,16 +126,11 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
       if (_selectedWorkPay.isNotEmpty) wc['pay'] = _selectedWorkPay;
       if (wc.isNotEmpty) jobData['workingConditions'] = wc;
 
-      print('💾 [근무형태] 저장할 데이터: $jobData');
-
       final response = await http.post(
         url,
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(jobData),
       );
-
-      print('📡 응답 상태: ${response.statusCode}');
-      print('📡 응답 내용: ${response.body}');
 
       if (response.statusCode == 200) {
         if (!mounted) return;
@@ -157,7 +145,6 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

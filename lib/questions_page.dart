@@ -445,15 +445,8 @@ class _InquiryPageState extends State<QuestionsPage> {
         );
       }
 
-      // 디버그
-      debugPrint('[INQUIRY] fields=${req.fields}');
-      debugPrint(
-          '[INQUIRY] files=${req.files.map((f) => f.filename).toList()}');
-
       final streamed = await req.send();
       final res = await http.Response.fromStream(streamed);
-      debugPrint('[INQUIRY] status=${res.statusCode}');
-      debugPrint('[INQUIRY] body=${res.body}');
       if (res.statusCode == 200) {
         if (mounted) {
           Navigator.pop(context); // 이전 페이지로
@@ -465,7 +458,6 @@ class _InquiryPageState extends State<QuestionsPage> {
         throw Exception('status ${res.statusCode}');
       }
     } catch (e) {
-      debugPrint('[INQUIRY] EXCEPTION=$e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('전송 실패: $e')),

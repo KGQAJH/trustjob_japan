@@ -145,7 +145,7 @@ class _MainContainerState extends State<MainContainer>
         });
       }
     } catch (e) {
-      debugPrint('[MainContainer] 읽지 않은 상태 체크 오류: $e');
+      // 읽지 않은 상태 체크 오류
     }
   }
 

@@ -77,10 +77,8 @@ class _CommunityPostsState extends State<CommunityPosts>
     final scrollable = Scrollable.maybeOf(context);
     if (scrollable != null && scrollable.position.pixels.isFinite) {
       final scrollOffset = scrollable.position.pixels;
-      print('📜 [CommunityPosts] Current scroll offset: $scrollOffset');
 
       if (scrollOffset >= _triggerScrollOffset) {
-        print('✅ [CommunityPosts] Scroll offset reached, starting animation');
         _hasAnimated = true;
         _startAnimation();
       } else {
@@ -89,7 +87,6 @@ class _CommunityPostsState extends State<CommunityPosts>
       }
     } else {
       // Scrollable을 찾을 수 없으면 일정 시간 후 자동 시작 (테스트용)
-      print('⚠️ [CommunityPosts] Scrollable not found, will auto-start after delay');
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted && !_hasAnimated) {
           _hasAnimated = true;
@@ -180,13 +177,9 @@ class _CommunityPostsState extends State<CommunityPosts>
 
   void _startAnimation() {
     if (!mounted) {
-      print('⚠️ [CommunityPosts] Cannot start animation: not mounted');
       return;
     }
     
-    print('🎬 [CommunityPosts] Starting animation sequence');
-    print('🎬 [CommunityPosts] Circle controller status: ${_circleController.status}');
-    print('🎬 [CommunityPosts] Circle controller value: ${_circleController.value}');
     
     // 1단계: 원 애니메이션 시작 (상단으로 이동)
     _circleController.forward();
@@ -195,17 +188,14 @@ class _CommunityPostsState extends State<CommunityPosts>
     void statusListener(AnimationStatus status) {
       if (!mounted) return;
       
-      print('🎬 [CommunityPosts] Circle animation status: $status, value: ${_circleController.value}');
       
       // 원 애니메이션이 완료되면 직사각형 애니메이션 시작
       if (status == AnimationStatus.completed) {
-        print('🎬 [CommunityPosts] Circle animation completed - starting rectangle animation');
         _circleController.removeStatusListener(statusListener);
         
         // 2단계: 직사각형 애니메이션 시작
         _rectangleController.forward().then((_) {
           if (mounted) {
-            print('🎬 [CommunityPosts] Rectangle animation completed - starting gray box animation');
             // 3단계: 회색 박스 애니메이션 시작
             _grayBoxController.forward();
             // 텍스트와 콘텐츠는 직사각형이 나타난 후 시작
@@ -213,7 +203,6 @@ class _CommunityPostsState extends State<CommunityPosts>
               if (mounted) {
                 _textController.forward();
                 _contentController.forward();
-                print('🎬 [CommunityPosts] All animations started');
               }
             });
           }
@@ -224,7 +213,6 @@ class _CommunityPostsState extends State<CommunityPosts>
     
     // 만약 애니메이션이 이미 완료되었으면 즉시 다음 단계 시작
     if (_circleController.status == AnimationStatus.completed) {
-      print('🎬 [CommunityPosts] Circle already completed, starting rectangle animation immediately');
       _rectangleController.forward().then((_) {
         if (mounted) {
           _grayBoxController.forward();
@@ -301,7 +289,6 @@ class _CommunityPostsState extends State<CommunityPosts>
         });
       }
     } catch (e) {
-      print('❌ 커뮤니티 게시글 로딩 오류: $e');
       setState(() {
         _error = '네트워크 오류가 발생했습니다';
         _isLoading = false;
