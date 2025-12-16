@@ -36,8 +36,6 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
   Future<void> _downloadAndOpenFile() async {
     final apiUrl = '${AppConfig.apiBaseUrl}/portfolio/download/${widget.userId}';
 
-    debugPrint('[PORTFOLIO-VIEWER] Downloading from: $apiUrl');
-
     try {
       setState(() {
         _isDownloading = true;
@@ -74,16 +72,10 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
         }
       }
 
-      debugPrint('[PORTFOLIO-VIEWER] Content-Type: $contentType');
-      debugPrint('[PORTFOLIO-VIEWER] Filename from header: $fileName');
-      debugPrint('[PORTFOLIO-VIEWER] Extension: $extension');
-
       // 2. 임시 디렉토리에 다운로드
       final tempDir = await getTemporaryDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final filePath = '${tempDir.path}/portfolio_${widget.userId}_$timestamp$extension';
-
-      debugPrint('[PORTFOLIO-VIEWER] Download path: $filePath');
 
       await dio.download(
         apiUrl,
@@ -93,12 +85,9 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
             setState(() {
               _downloadProgress = received / total;
             });
-            debugPrint('[PORTFOLIO-VIEWER] Progress: ${(_downloadProgress * 100).toStringAsFixed(0)}%');
           }
         },
       );
-
-      debugPrint('[PORTFOLIO-VIEWER] Download complete');
 
       // 2. 파일 존재 확인
       final file = File(filePath);
@@ -115,7 +104,6 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
       await _openFile(filePath);
 
     } catch (e) {
-      debugPrint('[PORTFOLIO-VIEWER] Error: $e');
       if (mounted) {
         setState(() {
           _isDownloading = false;
@@ -127,15 +115,11 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
 
   Future<void> _openFile(String filePath) async {
     try {
-      debugPrint('[PORTFOLIO-VIEWER] Opening file: $filePath');
-
       // 방법 1: open_file로 시도
       try {
         final result = await OpenFile.open(filePath);
-        debugPrint('[PORTFOLIO-VIEWER] Open result: ${result.type} - ${result.message}');
 
         if (result.type == ResultType.done) {
-          debugPrint('[PORTFOLIO-VIEWER] File opened successfully with open_file');
 
           // 파일이 열렸으므로 화면 닫기
           if (mounted) {
@@ -145,19 +129,16 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
           return; // 성공하면 함수 종료
         }
       } catch (e) {
-        debugPrint('[PORTFOLIO-VIEWER] open_file failed: $e, trying share_plus...');
+        // open_file 실패 시 share_plus로 시도
       }
 
       // 방법 2: open_file 실패 시 share_plus로 공유
-      debugPrint('[PORTFOLIO-VIEWER] Sharing file with share_plus');
 
       final xFile = XFile(filePath);
       final result = await Share.shareXFiles(
         [xFile],
         text: '${widget.userName}님의 포트폴리오',
       );
-
-      debugPrint('[PORTFOLIO-VIEWER] Share result: ${result.status}');
 
       if (mounted) {
         if (result.status == ShareResultStatus.success) {
@@ -172,7 +153,6 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
         }
       }
     } catch (e) {
-      debugPrint('[PORTFOLIO-VIEWER] All methods failed: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '파일을 열 수 없습니다.\n$e\n\n파일은 다운로드되었습니다:\n$filePath';
@@ -305,7 +285,6 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
       final file = File(_filePath!);
       if (file.existsSync()) {
         file.delete().catchError((e) {
-          debugPrint('[PORTFOLIO-VIEWER] Failed to delete temp file: $e');
           return file; // 에러 발생 시 원본 파일 반환
         });
       }

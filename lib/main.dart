@@ -112,22 +112,20 @@ final RouteObserver<ModalRoute<void>> routeObserver =
 bool updateRequired = false;
 
 void main() async {
-  debugPrint("===== 앱 시작 =====");
-
   try {
     WidgetsFlutterBinding.ensureInitialized();
 
     // 네이버 지도 초기화 (에러 처리 추가)
     await FlutterNaverMap().init(
       clientId: 'dh0dodl8y9',
-      onAuthFailed: (e) => debugPrint('❌ NaverMap auth failed: $e'),
+      onAuthFailed: (e) {},
     );
 
     // PackageInfo
     try {
       await PackageInfo.fromPlatform();
     } catch (e) {
-      debugPrint("❌ PackageInfo 실패: $e");
+      // PackageInfo 실패 무시
     }
 
     // ✅ HTTP 클라이언트 초기화 (앱 버전 헤더 추가)
@@ -154,17 +152,17 @@ void main() async {
           // run_app.dart의 SplashStoryPage에서 처리
         }
       } catch (e) {
-        debugPrint('⚠️  [Version Check] 버전 체크 실패: $e');
+        // 버전 체크 실패 무시
       }
     } catch (e) {
-      debugPrint("❌ HTTP Client 초기화 실패: $e");
+      // HTTP Client 초기화 실패 무시
     }
 
     // 날짜 초기화
     try {
       await initializeDateFormatting('ko', null);
     } catch (e) {
-      debugPrint("❌ 날짜 포맷 초기화 실패: $e");
+      // 날짜 포맷 초기화 실패 무시
     }
 
     // SharedPreferences
@@ -180,7 +178,7 @@ void main() async {
         }
       }
     } catch (e) {
-      debugPrint("❌ SharedPreferences 실패: $e");
+      // SharedPreferences 실패 무시
     }
 
     // Firebase 초기화 (에러 처리 강화)
@@ -192,7 +190,6 @@ void main() async {
       // ✅ FCM 초기화 추가
       await _initializeFCM();
     } catch (e) {
-      debugPrint("❌ Firebase 초기화 실패: $e");
       // Firebase 없이도 앱이 실행되도록 처리
     }
 
@@ -201,7 +198,7 @@ void main() async {
       await Hive.initFlutter();
       await Hive.openBox('aiSummary');
     } catch (e) {
-      debugPrint("❌ Hive 초기화 실패: $e");
+      // Hive 초기화 실패 무시
     }
 
     try {
@@ -213,7 +210,7 @@ void main() async {
         nativeAppKey: 'c6d113462e7c862436640538f70607b2', // 카카오 네이티브 앱 키 (프로덕션: 사잇)
       );
     } catch (e) {
-      debugPrint("❌ Kakao SDK 초기화 실패: $e");
+      // Kakao SDK 초기화 실패 무시
     }
 
     // Screen Protector (에러 처리 강화)
@@ -223,10 +220,8 @@ void main() async {
       await ScreenProtector.preventScreenshotOn();
       await ScreenProtector.protectDataLeakageOn();
     } catch (e) {
-      debugPrint("❌ Screen Protector 초기화 실패: $e");
+      // Screen Protector 초기화 실패 무시
     }
-
-    debugPrint("===== 앱 실행 준비 완료 =====");
 
     runApp(
       SecureGuard(
@@ -239,9 +234,7 @@ void main() async {
       ),
     );
   } catch (e, stackTrace) {
-    debugPrint("===== main() 함수에서 오류 발생 =====");
-    debugPrint("Error: $e");
-    debugPrint("StackTrace: $stackTrace");
+    // main() 함수에서 오류 발생 - 무시
   }
 }
 
@@ -265,7 +258,6 @@ Future<void> _initializeFCM() async {
             return; // APNS 토큰이 없으면 FCM 토큰 획득 불가
           }
         } catch (e) {
-          debugPrint('⚠️  APNS Token 획득 실패: $e');
           return;
         }
       }
@@ -301,10 +293,10 @@ Future<void> _initializeFCM() async {
         }
       });
     } else {
-      debugPrint('❌ FCM 알림 권한 거부됨');
+      // FCM 알림 권한 거부됨
     }
   } catch (e) {
-    debugPrint('❌ FCM 초기화 실패: $e');
+    // FCM 초기화 실패 무시
   }
 }
 
@@ -331,7 +323,7 @@ Future<void> _updateTokenOnServer(String token) async {
       );
     }
   } catch (e) {
-    debugPrint('❌ FCM 토큰 서버 업데이트 실패: $e');
+    // FCM 토큰 서버 업데이트 실패 무시
   }
 }
 
@@ -422,7 +414,6 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
         state == AppLifecycleState.inactive) {
       // 백그라운드로 진입 시 시간 기록
       _pausedTime = DateTime.now();
-      print('📱 앱이 백그라운드로 진입: $_pausedTime');
     } else if (state == AppLifecycleState.resumed) {
       // 화면 보호 재적용
       ScreenProtector.preventScreenshotOn();
@@ -434,14 +425,10 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
       // 백그라운드에서 돌아왔을 때 시간 체크
       if (_pausedTime != null) {
         final elapsed = DateTime.now().difference(_pausedTime!);
-        print('📱 앱이 포그라운드로 복귀: 경과 시간 ${elapsed.inSeconds}초');
 
         // 일정 시간 이상 백그라운드에 있었다면 자동 재시작
         if (elapsed > _autoReloadThreshold) {
-          print('⚠️ 백그라운드 ${elapsed.inMinutes}분 경과 - 자동 재시작');
           await _autoReloadApp();
-        } else {
-          print('✅ 백그라운드 시간이 짧아 정상 복귀');
         }
 
         _pausedTime = null;
@@ -468,12 +455,10 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
           ),
           (route) => false,
         );
-        print('✅ 자동 재시작 완료 - AppEntryScreen으로 이동');
       } else {
-        print('⚠️ 서버 응답 오류: ${response.statusCode} - 재시작 취소');
+        // 서버 응답 오류 - 재시작 취소
       }
     } catch (e) {
-      print('⚠️ 서버 연결 확인 실패: $e - 재시작 취소');
       // 연결 실패 시 재시작하지 않음 (팝업도 표시하지 않음)
     }
   }

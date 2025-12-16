@@ -50,7 +50,7 @@ class UserPersonalCharacteristicsEditState
           selectedSmoke = List<String>.from(smoke);
         }
       } catch (e) {
-        print('smoke 파싱 오류: $e');
+        // smoke 파싱 오류
       }
     }
 
@@ -86,7 +86,7 @@ class UserPersonalCharacteristicsEditState
           selectedReligion = List<String>.from(religion);
         }
       } catch (e) {
-        print('religion 파싱 오류: $e');
+        // religion 파싱 오류
       }
     }
 
@@ -128,16 +128,11 @@ class UserPersonalCharacteristicsEditState
         'specialty': selectedSpecialty.join(','),
       };
 
-      print('💾 [개인특성] 저장할 데이터: $data');
-
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
-
-      print('📡 응답 상태: ${response.statusCode}');
-      print('📡 응답 내용: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -161,7 +156,6 @@ class UserPersonalCharacteristicsEditState
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

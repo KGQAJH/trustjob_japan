@@ -77,7 +77,6 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
         });
       }
     } catch (e) {
-      print('❌ 제안 히스토리 로드 오류: $e');
       setState(() {
         _isLoading = false;
       });
@@ -373,7 +372,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
         _loadProposals(); // 목록 새로고침
       }
     } catch (e) {
-      print('❌ 제안 취소 오류: $e');
+      // 제안 취소 오류
     }
   }
 

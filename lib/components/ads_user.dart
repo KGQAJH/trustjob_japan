@@ -128,6 +128,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
   final PageController _cardPageController = PageController();
   Timer? _autoSlideTimer;
   int _currentCardIndex = 0;
+  bool _isPaused = false; // 일시정지 상태
 
   // 이미지 캐시 관련
   final Map<int, List<String>> _userImages = {};
@@ -207,7 +208,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
 
       if (res.statusCode == 404) return []; // 광고 없음
       if (res.statusCode != 200) {
-        debugPrint('❌ ads/active[$type] HTTP ${res.statusCode}');
         return [];
       }
       final jsonRes = jsonDecode(res.body);
@@ -218,7 +218,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           .map((e) => {...e, 'adType': type})
           .toList();
     } catch (e) {
-      debugPrint('❌ 광고[$type] 로드 실패: $e');
       return [];
     }
   }
@@ -321,9 +320,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
         _currentCardIndex = 0;
         _loading = false; // 로딩 완료
       });
-      debugPrint('▶ 슬롯형 유저 광고 로드 완료: ads length = ${ads.length}');
       if (ads.isEmpty) {
-        debugPrint('⚠️ 슬롯형 유저 광고가 없습니다. A, B, C, D, E, F 타입의 활성화된 광고가 필요합니다.');
       }
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
@@ -443,7 +440,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
     // 배경 이미지 인덱스 결정 (최초 1회만, 이후 캐시 사용)
     if (!_bgImageIndex.containsKey(userIdInt) && images.length >= 2) {
       _bgImageIndex[userIdInt] = Random().nextInt(2) + 1; // 1 또는 2
-      debugPrint('🎲 [유저 광고 $userId] 배경 이미지 인덱스 최초 선택: ${_bgImageIndex[userIdInt]}');
     }
     final bgIndex = _bgImageIndex[userIdInt] ?? 1; // 기본값 1
 
@@ -814,7 +810,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
       onTap: () async {
         // userId가 없으면 이동 불가
         if (userIdInt == 0) {
-          debugPrint('[ERROR] userId is invalid - cannot open match page');
           return;
         }
 
@@ -826,7 +821,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
         Map<String, dynamic> fullMatchScore = user['matchScore'] ?? {}; // 기본값은 광고 데이터의 matchScore
         
         try {
-          debugPrint('[ADS] 🔍 Fetching user detail for userId=$userId');
           
           // InquireUser API로 유저 상세 정보 가져오기
           final url = Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId');
@@ -847,7 +841,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
               final imageFiles = userFiles.where((f) => f['file_type'] == 'image').toList();
               final imageUrls = imageFiles.map((f) => f['compressed_s3_url'] ?? f['original_s3_url'] ?? '').where((url) => url.isNotEmpty).toList();
               
-              debugPrint('[ADS] ✅ Found user detail data');
               
               // match_card_corp 형식으로 변환
               fullUserData = Map<String, dynamic>.from(user);
@@ -901,13 +894,10 @@ class _AdComponentUserState extends State<AdComponentUser> {
                 'isLiked': user['isLiked'] ?? false,
               });
             } else {
-              debugPrint('[ADS] ⚠️ User detail API returned error, using ad data');
             }
           } else {
-            debugPrint('[ADS] ⚠️ Failed to fetch user detail: ${response.statusCode}');
           }
         } catch (e) {
-          debugPrint('[ADS] ⚠️ Error fetching user detail: $e');
           // 에러 발생 시 광고 데이터 사용
         }
 
@@ -933,12 +923,10 @@ class _AdComponentUserState extends State<AdComponentUser> {
         ).then((result) {
           if (result == null) return;
           if (result is Map && result['applied'] == true) {
-            debugPrint('[ADS] apply done → reload ads');
             _fetchAds();
             return;
           }
           if (result is Map && result.containsKey('liked')) {
-            debugPrint('[ADS] like toggle index=$index → ${result['liked']}');
             setState(() => ads[index]['isLiked'] = result['liked']);
           }
         });
@@ -947,19 +935,72 @@ class _AdComponentUserState extends State<AdComponentUser> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // "프리미엄 채용 (광고ⓘ)" 레이블
+            // "프리미엄 채용 (광고ⓘ)" 레이블과 페이지 인디케이터, 일시정지 버튼
             Padding(
-              padding: const EdgeInsets.only(left: 12, bottom: 0),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: const Text(
-                  '프리미엄 채용 (광고ⓘ)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
+              padding: const EdgeInsets.only(left: 12, right: 12, bottom: 0),
+              child: Row(
+                children: [
+                  // "프리미엄 채용 (광고ⓘ)" 텍스트
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: const Text(
+                        '프리미엄 채용 (광고ⓘ)',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  // 일시정지/재생 버튼
+                  if (ads.length > 1)
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _isPaused = !_isPaused;
+                          if (_isPaused) {
+                            _autoSlideTimer?.cancel();
+                          } else {
+                            _autoSlideTimer?.cancel();
+                            _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+                              if (!mounted || ads.isEmpty || _isPaused) return;
+                              final next = (_currentCardIndex + 1) % ads.length;
+                              _cardPageController.animateToPage(
+                                next,
+                                duration: const Duration(milliseconds: 500),
+                                curve: Curves.easeInOut,
+                              );
+                              setState(() => _currentCardIndex = next);
+                            });
+                          }
+                        });
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          _isPaused ? Icons.play_arrow : Icons.pause,
+                          color: Colors.black,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  // 페이지 인디케이터
+                  if (ads.length > 1)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${_currentCardIndex + 1} / ${ads.length}',
+                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                    ),
+                ],
               ),
             ),
             // 메인 카드
@@ -1312,12 +1353,29 @@ class _AdComponentUserState extends State<AdComponentUser> {
     // 로딩 중일 때는 로딩 인디케이터 표시
     if (_loading) {
       return Container(
-        height: 480,
-        alignment: Alignment.center,
-        child: SizedBox(
-          width: 100,
-          height: 100,
-          child: CircularProgressIndicator(),
+        height: 400,
+        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 프리미엄 채용 레이블 스켈레톤
+            Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 8),
+              child: ShimmerSkeleton(
+                width: 150,
+                height: 20,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            // 카드 스켈레톤
+            Expanded(
+              child: ShimmerSkeleton(
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -1340,23 +1398,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
               child: _buildAdCard(ads[i], i),
             ),
           ),
-          // 페이지 인디케이터 (우측 하단)
-          if (ads.length > 1)
-            Positioned(
-              right: 16,
-              bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${_currentCardIndex + 1} / ${ads.length}',
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                ),
-              ),
-            ),
         ],
       ),
     );

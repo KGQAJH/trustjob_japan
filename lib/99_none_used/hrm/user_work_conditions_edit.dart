@@ -53,11 +53,6 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
         "급여": _selectedWorkPay.isNotEmpty ? "${_selectedWorkPay}만원" : "",
       };
     });
-
-    print("🔍 [_loadWorkConditionsData] 로드된 데이터:");
-    print("  - _selectedWorkPeriod: $_selectedWorkPeriod");
-    print("  - _selectedWorkDate: $_selectedWorkDate");
-    print("  - _selectedWorkPay: $_selectedWorkPay");
   }
 
   Future<void> _saveWorkConditionsData() async {
@@ -78,16 +73,11 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
         'pay': _selectedWorkPay,
       };
 
-      print('💾 [근무조건] 저장할 데이터: $data');
-
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
-
-      print('📡 응답 상태: ${response.statusCode}');
-      print('📡 응답 내용: ${response.body}');
 
       if (response.statusCode == 200) {
         if (!mounted) return;
@@ -102,7 +92,6 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

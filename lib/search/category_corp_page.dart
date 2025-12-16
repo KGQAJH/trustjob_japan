@@ -312,7 +312,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       }
     } catch (e) {
       if (!mounted) return; // ⬅️ 에러 처리도 동일
-      debugPrint('회사 데이터 로딩 실패: $e');
     }
   }
 
@@ -349,8 +348,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               pinned: true,
               floating: false,
               delegate: _FilterHeaderDelegate(
-                child: SizedBox(height: 56.h, child: _buildSortChips()),
-                height: 56.h,
+                child: SizedBox(height: 44.h, child: _buildSortChips()),
+                height: 44.h,
                 isScrolled: _isScrolled,
               ),
             ),
@@ -485,7 +484,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     return Container(
       color: Color(0xFFF5F5F5), // 연한 회색 배경
       child: Padding(
-      padding: EdgeInsets.only(left: 8.w, right: 8.w, top: 8.h, bottom: 4.h),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
         children: [
@@ -785,24 +784,24 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       },
       child: Container(
         constraints: BoxConstraints(minWidth: 0), // 최소 너비 제약 제거
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h), // vertical padding 증가로 텍스트 잘림 방지
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h), // 높이 줄임
         decoration: BoxDecoration(
           color: Color(0xFFE8E8E8),
-          borderRadius: BorderRadius.circular(25.r),
+          borderRadius: BorderRadius.circular(20.r),
           boxShadow: [
             // 외곽 어두운 그림자 (오른쪽 아래)
             BoxShadow(
               color: Colors.grey.shade400,
               offset: Offset(2.w, 2.h),
               blurRadius: 5.r,
-              spreadRadius: 0.w,
+              spreadRadius: 1.w,
             ),
             // 외곽 밝은 그림자 (왼쪽 위)
             BoxShadow(
               color: Colors.white,
               offset: Offset(-2.w, -2.h),
-              blurRadius: 5.r,
-              spreadRadius: 0.w,
+              blurRadius: 2.r,
+              spreadRadius: 1.w,
             ),
           ],
         ),
@@ -813,7 +812,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             style: TextStyle(
               color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
             ),
           ),
         ),
@@ -1126,9 +1125,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             }
 
             // 디버깅: 필터링 로직 확인
-            debugPrint('🔍 [직군 필터링] 선택된 직군: $values');
-            debugPrint('🔍 [직군 필터링] 회사 직군 데이터 (raw): $raw');
-            debugPrint('🔍 [직군 필터링] 회사 직군 목록 (파싱 후): $corpJobs');
 
             // 사용자가 선택한 직군이 회사의 직군 목록에 포함되어 있으면 통과 (3개 선택 시 각각 매칭되는 회사 모두 노출)
             // 회원가입 시 저장 포맷("대분류 소분류")과 필터 선택값("소분류")이 다를 수 있으므로 contains로 검색
@@ -1143,19 +1139,16 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       trimmedCorpJob.contains(trimmedSelected) ||
                       trimmedSelected.contains(trimmedCorpJob)) {
                     hasMatch = true;
-                    debugPrint('✅ [직군 필터링] 매칭 성공: "$selectedJob" ⊆ "$corpJob"');
                     break;
                   }
                 }
                 if (hasMatch) break;
               }
               if (!hasMatch) {
-                debugPrint('❌ [직군 필터링] 매칭 실패: 선택된 직군 $values, 회사 직군 $corpJobs');
                 matches = false;
               }
             } else if (values.isNotEmpty && corpJobs.isEmpty) {
               // 회사에 직군 데이터가 없으면 제외
-              debugPrint('❌ [직군 필터링] 회사 직군 데이터 없음');
               matches = false;
             }
             break;
@@ -1393,7 +1386,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 }
               }
 
-              print('[🔍 appealStatus 검사] values=$values / corp=$appeals');
               if (!values.any(appeals.contains)) matches = false;
               break;
             }
@@ -1422,7 +1414,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 }
               }
 
-              print('[🔍 rawVal 검사] values=$values / corp=$rawVal');
               if (!values.any(rawVal.contains)) matches = false;
               break;
             }
@@ -1448,10 +1439,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                   mbtis = raw.split(',').map((e) => e.trim()).toList();
                 }
               }
-
-              print('[🔍 mbti 검사] values=$values / corp=$mbtis');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => mbtis.contains(v))}');
 
               // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
               if (mbtis.isEmpty || !values.any((v) => mbtis.contains(v))) {
@@ -1593,10 +1580,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 }
               }
 
-              print('[🔍 mbti 검사] values=$values / corp=$specs');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => specs.contains(v))}');
-
               // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
               if (specs.isEmpty || !values.any((v) => specs.contains(v))) {
                 matches = false;
@@ -1626,10 +1609,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                   position = raw.split(',').map((e) => e.trim()).toList();
                 }
               }
-
-              print('[🔍 mbti 검사] values=$values / corp=$position');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => position.contains(v))}');
 
               // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
               if (position.isEmpty ||
@@ -1727,10 +1706,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                   hod = raw.split(',').map((e) => e.trim()).toList();
                 }
               }
-
-              print('[🔍 mbti 검사] values=$values / corp=$hod');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => hod.contains(v))}');
 
               // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
               if (hod.isEmpty || !values.any((v) => hod.contains(v))) {
@@ -1916,7 +1891,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                   (v) => sales.contains(v.toString().toLowerCase().trim()),
                 )) {
               matches = false;
-              print('[DEBUG] key=$key values=$values / corp=$sales');
             }
             break;
 
@@ -2121,7 +2095,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     if (holidays != null && holidays.toString().trim().isNotEmpty &&
         holidays.toString().toLowerCase() != 'null' && holidays.toString() != '[]') {
       welfareCount++;
-      debugPrint('🎁 [회사목록 $corpId] work_holidays 있음: $holidays');
     }
 
     // work_benefits 확인 (서버: workbenefits, workBenefits, work_benefits)
@@ -2129,11 +2102,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     if (benefits != null && benefits.toString().trim().isNotEmpty &&
         benefits.toString().toLowerCase() != 'null' && benefits.toString() != '[]') {
       welfareCount++;
-      debugPrint('🎁 [회사목록 $corpId] work_benefits 있음: $benefits');
     }
 
     final welfareText = welfareCount >= 2 ? '#다양한 복지' : '';
-    debugPrint('🎁 [회사목록 $corpId] 복지 총 $welfareCount건, 표시: "$welfareText"');
 
     return GestureDetector(
       onTap: () {

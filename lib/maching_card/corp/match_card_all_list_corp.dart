@@ -158,8 +158,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   /// 4. 보여줄 유저가 없으면 즉시 리셋 후 1번부터 진행
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
-    debugPrint('[CORP MATCH] 🎯 _getDisplayRecommended called');
-    debugPrint('[CORP MATCH]    Input list: ${recommendedList.length} items');
 
     final now = DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;
@@ -168,8 +166,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     if (_cacheTime != null &&
         now.difference(_cacheTime!) < kCacheDuration &&
         _cachedRecommendedList.isNotEmpty) {
-      debugPrint(
-          '[CORP MATCH]    ⚡ Using cached list: ${_cachedRecommendedList.length} items');
       return _cachedRecommendedList;
     }
 
@@ -184,7 +180,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     bool shouldFullReset = false;
     if (cycleStart == null ||
         now.difference(cycleStart) >= kCycleResetDuration) {
-      debugPrint('[CORP MATCH]    🔄 3일 경과 - 전체 리셋 진행');
       shouldFullReset = true;
     }
 
@@ -199,7 +194,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         } catch (_) {}
       }
     }
-    debugPrint('[CORP MATCH]    Previously shown: ${shownCards.length} cards');
 
     // ✅ 아직 보여지지 않은 카드 필터링
     final availableCards = recommendedList.where((item) {
@@ -207,12 +201,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return !shownCards.containsKey(oderId);
     }).toList();
 
-    debugPrint('[CORP MATCH]    Available cards: ${availableCards.length}');
 
     // ✅ 조건4: 보여줄 유저가 6명 미만이면 전체 리셋
     if (availableCards.length < 6 && !shouldFullReset) {
-      debugPrint(
-          '[CORP MATCH]    ⚠️ 남은 유저 부족 (${availableCards.length}명) - 전체 리셋');
       shouldFullReset = true;
       shownCards.clear();
     }
@@ -235,7 +226,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return scoreB.compareTo(scoreA); // 내림차순
     });
 
-    debugPrint('[CORP MATCH]    Sorted cards: ${sortedByScore.length}');
 
     // ✅ 조건1: 상위 3명 + 하위 3명 선택
     List<Map<String, dynamic>> selectedCards = [];
@@ -266,9 +256,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         }
       }
     }
-
-    debugPrint(
-        '[CORP MATCH]    ✅ Selected ${selectedCards.length} cards (top3 + bottom3)');
 
     // ✅ 선택된 카드를 보여진 목록에 추가
     for (var card in selectedCards) {
@@ -317,12 +304,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       final url = Uri.parse(
         '${AppConfig.apiBaseUrl}/matching_corp_user/company?corpId=${widget.corpId}$resetParam',
       );
-      debugPrint('[CORP MATCH] 🔍 Fetching URL: $url');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
         final rawList = jsonDecode(response.body) as List<dynamic>;
-        debugPrint('[CORP MATCH] ✅ Received ${rawList.length} users');
         setState(() {
           _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
           _isLoading = false;
@@ -331,26 +316,18 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         // ✅ 카드 로드 시간 기록 (12시간 후 푸시 알림용)
         _recordCardLoadTime();
 
-        debugPrint('[CORP MATCH] 📊 Total data: ${_allData.length}');
-        if (_allData.isNotEmpty) {
-          final firstItem = _allData.first;
-          debugPrint(
-              '[CORP MATCH] First item - applied: ${firstItem['applied']}, isLiked: ${firstItem['isLiked']}, hasApplied: ${firstItem['hasApplied']}');
-        }
+        // 첫 번째 아이템 정보 (디버그 제거됨)
 
         // ✅ 빈 리스트일 경우 자동으로 reset하여 다시 시도
         if (_allData.isEmpty && !reset) {
-          debugPrint('📝 모든 항목을 다 봤습니다. 처음부터 다시 시작합니다.');
           _busy = false; // 재귀 호출 전 플래그 해제
           await _fetchDataFromServer(reset: true);
           return;
         }
       } else {
-        debugPrint('Failed to load match list: ${response.statusCode}');
         setState(() => _isLoading = false);
       }
     } catch (e) {
-      debugPrint('Error fetching match list: $e');
       setState(() => _isLoading = false);
     } finally {
       _busy = false;
@@ -368,9 +345,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           'target_id': widget.corpId,
         }),
       );
-      debugPrint('[카드 로드] 시간 기록 완료: corp ${widget.corpId}');
     } catch (e) {
-      debugPrint('[카드 로드] 시간 기록 실패: $e');
     }
   }
 
@@ -398,21 +373,16 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   // ✅ 씨앗 잔액 조회
   Future<int> _getSeedBalance() async {
     try {
-      debugPrint('💰 [카드섞기] 씨앗 조회 시작: corpId=${widget.corpId}');
       final response = await http.get(
         Uri.parse(
             '${AppConfig.apiBaseUrl}/purchase/corp/total_balance?corp_id=${widget.corpId}'),
       );
-      debugPrint('💰 [카드섞기] 서버 응답: ${response.statusCode}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        debugPrint('💰 [카드섞기] 응답 데이터: $data');
         final balance = int.tryParse(data['balance'].toString()) ?? 0;
-        debugPrint('💰 [카드섞기] 잔액: $balance');
         return balance;
       }
     } catch (e) {
-      debugPrint('❌ [카드섞기] 씨앗 잔액 조회 실패: $e');
     }
     return 0;
   }
@@ -434,7 +404,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         return data['success'] == true;
       }
     } catch (e) {
-      debugPrint('씨앗 차감 실패: $e');
     }
     return false;
   }
@@ -623,7 +592,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     await _prefs.remove('cache_time_${widget.corpId}');
     await _prefs.remove('cache_list_${widget.corpId}');
 
-    debugPrint('[CORP MATCH] 🔄 다시 뽑기 - 캐시 초기화 (shown_cards 유지)');
 
     // 잠시 대기 (애니메이션 효과)
     await Future.delayed(const Duration(milliseconds: 800));
@@ -750,20 +718,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final likedList =
         _allData.where((item) => (item['isLiked'] ?? false) == true).toList();
 
-    debugPrint('[CORP MATCH] 📋 Filter results:');
-    debugPrint('[CORP MATCH]    Total: ${_allData.length}');
-    debugPrint('[CORP MATCH]    Recommended: ${recommendedList.length}');
-    debugPrint('[CORP MATCH]    Applied: ${appliedList.length}');
-    debugPrint('[CORP MATCH]    Liked: ${likedList.length}');
 
-    // ✅ 디버그: 첫 5개 항목의 필터링 관련 필드 출력
-    if (_allData.isNotEmpty) {
-      for (int i = 0; i < _allData.length && i < 5; i++) {
-        final item = _allData[i];
-        debugPrint(
-            '[CORP MATCH]    Item[$i] userId=${item['userId']} applied=${item['applied']} (type: ${item['applied'].runtimeType}) isLiked=${item['isLiked']} hasApplied=${item['hasApplied']}');
-      }
-    }
+    // ✅ 디버그: 첫 5개 항목의 필터링 관련 필드 출력 (제거됨)
 
     final displayRecommended = _getDisplayRecommended(recommendedList);
 
@@ -1122,7 +1078,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               setState(() {
                 _jobPosts = cachedList;
               });
-              debugPrint('📦 직잡 캐시 사용: ${_jobPosts.length}개');
             }
             return;
           } catch (_) {}
@@ -1135,7 +1090,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       final addressParts = corpAddress.split(' ');
       _corpCity = addressParts.isNotEmpty ? addressParts[0] : '';
 
-      debugPrint('🔍 직잡 로드 시작 - 기업 주소: $corpAddress, 시: $_corpCity');
 
       // 12시간 이내 보여진 직잡 ID 목록 가져오기
       final shownJobPostsJson = prefs.getString('shown_jobposts_corp_$corpId');
@@ -1160,14 +1114,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         Uri.parse('${AppConfig.apiBaseUrl}/job_posts?post_mode=도와드림&size=50'),
       );
 
-      debugPrint('📡 도와드림 응답: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
         List<Map<String, dynamic>> posts = data
             .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e))
             .toList();
-        debugPrint('📦 도와드림 전체: ${posts.length}개');
 
         // 위치 기반 필터링 (시 단위)
         if (_corpCity.isNotEmpty) {
@@ -1191,7 +1143,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             availablePosts.length >= 5 ? availablePosts : posts;
         postsToShuffle.shuffle();
         final selectedPosts = postsToShuffle.take(5).toList();
-        debugPrint('✅ 도와드림 선택: ${selectedPosts.length}개');
 
         // 선택된 직잡을 보여진 목록에 추가
         for (var post in selectedPosts) {
@@ -1214,11 +1165,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           setState(() {
             _jobPosts = selectedPosts;
           });
-          debugPrint('🎯 최종 직잡 목록: ${_jobPosts.length}개');
         }
       }
     } catch (e) {
-      debugPrint('❌ 직잡 게시글 로드 오류: $e');
     }
   }
 

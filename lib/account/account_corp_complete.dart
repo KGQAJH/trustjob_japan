@@ -39,7 +39,6 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
   Future<void> _setCurrentUserType() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('currentUserType', 'corp');
-    print('✅ 회사 회원가입 완료 - currentUserType: corp 설정됨');
   }
 
   // ✅ proof_ok 값 로드
@@ -48,7 +47,6 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
     setState(() {
       _proofOk = prefs.getInt('proof_ok') ?? 0;
     });
-    print('✅ proof_ok 값 로드: $_proofOk');
   }
 
   @override

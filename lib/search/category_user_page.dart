@@ -168,7 +168,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   String? _corpId;
   String? _userId;
   void _onLike(bool isLiked) {
-    print('찜 상태: $isLiked'); // 실제 구현 시 서버로 찜 상태 전송 등 처리 가능
   }
 
   /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
@@ -346,7 +345,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       }
     } catch (e) {
       if (!mounted) return; // ⬅️ 에러 처리도 동일
-      print('회사 데이터 로딩 실패: $e');
     }
   }
 
@@ -377,8 +375,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               pinned: true,
               floating: false,
               delegate: _FilterHeaderDelegate(
-                child: SizedBox(height: 56.h, child: _buildSortChips()),
-                height: 56.h,
+                child: SizedBox(height: 46.h, child: _buildSortChips()),
+                height: 46.h,
                 isScrolled: _isScrolled,
               ),
             ),
@@ -441,8 +439,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 pinned: true,
                 floating: false,
                 delegate: _FilterHeaderDelegate(
-                  child: SizedBox(height: 56, child: _buildSortChips()),
-                  height: 56,
+                  child: SizedBox(height: 44.h, child: _buildSortChips()),
+                  height: 44.h,
                   isScrolled: _isScrolled,
                 ),
               ),
@@ -576,7 +574,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     return Container(
       color: Color(0xFFF5F5F5), // 연한 회색 배경
       child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
         children: [
@@ -876,24 +874,24 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       },
       child: Container(
         constraints: BoxConstraints(minWidth: 0), // 최소 너비 제약 제거
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h), // vertical padding 증가로 텍스트 잘림 방지
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h), // 높이 줄임
         decoration: BoxDecoration(
           color: Color(0xFFE8E8E8),
-          borderRadius: BorderRadius.circular(25.r),
+          borderRadius: BorderRadius.circular(20.r),
           boxShadow: [
             // 외곽 어두운 그림자 (오른쪽 아래)
             BoxShadow(
               color: Colors.grey.shade400,
               offset: Offset(2.w, 2.h),
               blurRadius: 5.r,
-              spreadRadius: 0.w,
+              spreadRadius: 1.w,
             ),
             // 외곽 밝은 그림자 (왼쪽 위)
             BoxShadow(
               color: Colors.white,
               offset: Offset(-2.w, -2.h),
-              blurRadius: 5.r,
-              spreadRadius: 0.w,
+              blurRadius: 2.r,
+              spreadRadius: 1.w,
             ),
           ],
         ),
@@ -904,7 +902,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             style: TextStyle(
               color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
             ),
           ),
         ),
@@ -1494,7 +1492,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 }
               }
 
-              print('[🔍 appealStatus 검사] values=$values / user=$appeals');
               if (!values.any(appeals.contains)) matches = false;
               break;
             }
@@ -1523,7 +1520,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 }
               }
 
-              print('[🔍 rawVal 검사] values=$values / user=$rawVal');
               if (!values.any(rawVal.contains)) matches = false;
               break;
             }
@@ -1549,10 +1545,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                   mbtis = raw.split(',').map((e) => e.trim()).toList();
                 }
               }
-
-              print('[🔍 mbti 검사] values=$values / user=$mbtis');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => mbtis.contains(v))}');
 
               // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
               if (mbtis.isEmpty || !values.any((v) => mbtis.contains(v))) {
@@ -1749,10 +1741,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 }
               }
 
-              print('[🔍 mbti 검사] values=$values / corp=$specs');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => specs.contains(v))}');
-
               // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
               if (specs.isEmpty || !values.any((v) => specs.contains(v))) {
                 matches = false;
@@ -1826,21 +1814,13 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     String educationText = '';
     // 여러 키 확인: user_education, education
     dynamic userEducationRaw = user['user_education'] ?? user['education'] ?? [];
-    debugPrint('[카드최종학력] ========== 최종 학력 처리 시작 ==========');
-    debugPrint('[카드최종학력] user keys: ${user.keys.toList()}');
-    debugPrint('[카드최종학력] user_education: ${user['user_education']} (type: ${user['user_education']?.runtimeType})');
-    debugPrint('[카드최종학력] education: ${user['education']} (type: ${user['education']?.runtimeType})');
-    debugPrint('[카드최종학력] userEducationRaw: $userEducationRaw (type: ${userEducationRaw.runtimeType})');
     
     if (userEducationRaw is List && userEducationRaw.isNotEmpty) {
-      debugPrint('[카드최종학력] userEducationRaw는 List, 길이: ${userEducationRaw.length}');
       final latestEducation = userEducationRaw[0];
-      debugPrint('[카드최종학력] latestEducation: $latestEducation (type: ${latestEducation.runtimeType})');
       
       if (latestEducation is Map) {
         final level = latestEducation['level']?.toString() ?? '';
         final state = latestEducation['state']?.toString() ?? '';
-        debugPrint('[카드최종학력] level: "$level", state: "$state"');
         
         if (level.isNotEmpty) {
           if (state.isNotEmpty) {
@@ -1848,25 +1828,18 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           } else {
             educationText = level;
           }
-          debugPrint('[카드최종학력] 최종 educationText: "$educationText"');
         } else {
-          debugPrint('[카드최종학력] ⚠️ level이 비어있음');
         }
       } else {
-        debugPrint('[카드최종학력] ⚠️ latestEducation이 Map이 아님');
       }
     } else {
-      debugPrint('[카드최종학력] ⚠️ userEducationRaw가 List가 아니거나 비어있음');
     }
 
     // 직종 처리: 상위 항목 제거, 하위 항목만 표시
     String _jobFromTarget(Map<String, dynamic> data) {
       final rawJobs = data['userJobs'] ?? data['jobs'];
-      debugPrint('[카드직종] ========== 직종 처리 시작 ==========');
-      debugPrint('[카드직종] rawJobs type: ${rawJobs.runtimeType}, value: $rawJobs');
       
       if (rawJobs == null) {
-        debugPrint('[카드직종] rawJobs is null, returning "-"');
         return '-';
       }
       
@@ -1886,10 +1859,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         jobList = rawJobs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
       }
       
-      debugPrint('[카드직종] 파싱된 jobList: $jobList');
       
       if (jobList.isEmpty) {
-        debugPrint('[카드직종] jobList is empty, returning "-"');
         return '-';
       }
       
@@ -1902,11 +1873,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       // 각 직종에서 상위 항목 제거 처리
       final List<String> filteredJobs = [];
       for (final job in jobList) {
-        debugPrint('[카드직종] 처리 중인 직종: "$job"');
         
         // 1. 정확히 상위 항목과 일치하는 경우 제거
         if (parentCategories.contains(job)) {
-          debugPrint('[카드직종] 상위 항목으로 제거: "$job"');
           continue;
         }
         
@@ -1917,7 +1886,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           if (job.startsWith('$parent ')) {
             final childJob = job.substring(parent.length + 1).trim();
             if (childJob.isNotEmpty) {
-              debugPrint('[카드직종] "$job" -> "$childJob" (상위 항목 "$parent" 제거)');
               filteredJobs.add(childJob);
               foundParent = true;
               break;
@@ -1927,20 +1895,16 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         
         // 3. 상위 항목이 포함되지 않은 경우 그대로 추가
         if (!foundParent) {
-          debugPrint('[카드직종] 그대로 추가: "$job"');
           filteredJobs.add(job);
         }
       }
       
-      debugPrint('[카드직종] 최종 filteredJobs: $filteredJobs');
       
       if (filteredJobs.isEmpty) {
-        debugPrint('[카드직종] filteredJobs is empty, returning "-"');
         return '-';
       }
       
       final result = filteredJobs.join(', ');
-      debugPrint('[카드직종] 최종 결과: "$result"');
       return result;
     }
 
@@ -1993,94 +1957,66 @@ class _CategoryUserPageState extends State<CategoryUserPage>
 
     // 경력 처리: task(company) duration 형식, duration은 년차로 계산
     String _careerText(dynamic careerRaw) {
-      debugPrint('[카드경력] ========== 경력 처리 시작 ==========');
-      debugPrint('[카드경력] user keys: ${user.keys.toList()}');
-      debugPrint('[카드경력] careerRaw: $careerRaw (type: ${careerRaw.runtimeType})');
-      debugPrint('[카드경력] user_career: ${user['user_career']} (type: ${user['user_career']?.runtimeType})');
-      debugPrint('[카드경력] career: ${user['career']} (type: ${user['career']?.runtimeType})');
-      debugPrint('[카드경력] job_experience: ${user['job_experience']} (type: ${user['job_experience']?.runtimeType})');
-      debugPrint('[카드경력] careerCount: ${user['careerCount']}');
       
       // 여러 데이터 소스 확인: user_career -> career -> job_experience
       dynamic rawCareer = user['user_career'];
       
       if (rawCareer == null || (rawCareer is List && rawCareer.isEmpty)) {
-        debugPrint('[카드경력] user_career가 없거나 비어있음, career 필드 확인');
         rawCareer = user['career'] ?? careerRaw;
       }
       
       if (rawCareer == null || (rawCareer is List && rawCareer.isEmpty)) {
-        debugPrint('[카드경력] career도 없거나 비어있음, job_experience 필드 확인');
         rawCareer = user['job_experience'];
       }
       
-      debugPrint('[카드경력] 최종 rawCareer type: ${rawCareer.runtimeType}, value: $rawCareer');
       
       if (rawCareer == null) {
-        debugPrint('[카드경력] rawCareer is null, returning "-"');
         return '-';
       }
       
       List<Map<String, dynamic>> careerList = [];
       
       if (rawCareer is List) {
-        debugPrint('[카드경력] rawCareer는 List 타입, 길이: ${rawCareer.length}');
         careerList = rawCareer.asMap().entries.map((entry) {
           final index = entry.key;
           final e = entry.value;
-          debugPrint('[카드경력] List[$index] type: ${e.runtimeType}, value: $e');
           
           if (e is Map) {
             final map = Map<String, dynamic>.from(e);
-            debugPrint('[카드경력] List[$index] 파싱 성공: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
             return map;
           }
           return <String, dynamic>{};
         }).where((e) => e.isNotEmpty).toList();
       } else if (rawCareer is String && rawCareer.trim().isNotEmpty) {
-        debugPrint('[카드경력] rawCareer는 String 타입, JSON 파싱 시도');
         try {
           final decoded = jsonDecode(rawCareer);
-          debugPrint('[카드경력] JSON 파싱 성공, type: ${decoded.runtimeType}');
           
           if (decoded is List) {
-            debugPrint('[카드경력] decoded는 List, 길이: ${decoded.length}');
             careerList = decoded.asMap().entries.map((entry) {
               final index = entry.key;
               final e = entry.value;
-              debugPrint('[카드경력] decoded[$index]: $e');
               
               if (e is Map) {
                 final map = Map<String, dynamic>.from(e);
-                debugPrint('[카드경력] decoded[$index] 파싱 성공: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
                 return map;
               }
               return <String, dynamic>{};
             }).where((e) => e.isNotEmpty).toList();
           } else if (decoded is Map) {
-            debugPrint('[카드경력] decoded는 Map (단일 경력 객체)');
             final map = Map<String, dynamic>.from(decoded);
-            debugPrint('[카드경력] 단일 경력: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
             careerList = [map];
           }
         } catch (e) {
-          debugPrint('[카드경력] JSON 파싱 실패: $e');
         }
       } else if (rawCareer is Map) {
-        debugPrint('[카드경력] rawCareer는 Map 타입 (단일 경력 객체)');
         final map = Map<String, dynamic>.from(rawCareer);
-        debugPrint('[카드경력] 단일 경력: company=${map['company']}, task=${map['task']}, duration=${map['duration']}');
         careerList = [map];
       }
       
-      debugPrint('[카드경력] ========== 파싱 완료 ==========');
-      debugPrint('[카드경력] 파싱된 경력 수: ${careerList.length}');
       if (careerList.isNotEmpty) {
         for (int i = 0; i < careerList.length; i++) {
-          debugPrint('[카드경력] 경력[$i]: company=${careerList[i]['company']}, task=${careerList[i]['task']}, duration=${careerList[i]['duration']}');
         }
       } else {
-        debugPrint('[카드경력] ⚠️ 경력 리스트가 비어있습니다!');
         return '-';
       }
       
@@ -2089,16 +2025,13 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       
       for (int i = 0; i < careerList.length; i++) {
         final career = careerList[i];
-        debugPrint('[카드경력] 경력[$i] 처리 시작: $career');
         
         final task = career['task']?.toString() ?? '';
         final company = career['company']?.toString() ?? '';
         final duration = career['duration']?.toString() ?? '';
         
-        debugPrint('[카드경력] 경력[$i] task: "$task", company: "$company", duration: "$duration"');
         
         if (task.isEmpty && company.isEmpty) {
-          debugPrint('[카드경력] 경력[$i] task와 company가 모두 비어있음, 건너뜀');
           continue;
         }
         
@@ -2175,28 +2108,21 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         }
         
         if (careerText.isNotEmpty) {
-          debugPrint('[카드경력] 경력[$i] 최종 텍스트: "$careerText"');
           formattedCareers.add(careerText);
         } else {
-          debugPrint('[카드경력] 경력[$i] careerText가 비어있음, 추가하지 않음');
         }
       }
       
-      debugPrint('[카드경력] ========== 최종 결과 ==========');
-      debugPrint('[카드경력] formattedCareers: $formattedCareers');
       
       if (formattedCareers.isEmpty) {
-        debugPrint('[카드경력] formattedCareers is empty, returning "-"');
         return '-';
       }
       
       final result = formattedCareers.join(', ');
-      debugPrint('[카드경력] 최종 결과: "$result"');
       return result;
     }
 
     final careerText = _careerText(user['user_career'] ?? user['career'] ?? user['job_experience']);
-    debugPrint('[카드경력] 최종 careerText: "$careerText"');
     final List<String> images =
         (user['images'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
             [];

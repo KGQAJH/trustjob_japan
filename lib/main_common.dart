@@ -31,8 +31,6 @@ bool updateRequired = false;
 /// 공통 앱 초기화 함수
 /// 환경별로 다른 설정은 AppConfig를 통해 자동 적용
 Future<void> initializeApp() async {
-  debugPrint("===== 앱 시작 [${AppConfig.environment.toUpperCase()}] =====");
-  debugPrint("API URL: ${AppConfig.apiBaseUrl}");
 
   try {
     WidgetsFlutterBinding.ensureInitialized();
@@ -40,14 +38,14 @@ Future<void> initializeApp() async {
     // 네이버 지도 초기화
     await FlutterNaverMap().init(
       clientId: 'dh0dodl8y9',
-      onAuthFailed: (e) => debugPrint('❌ NaverMap auth failed: $e'),
+      onAuthFailed: (e) {},
     );
 
     // PackageInfo
     try {
       await PackageInfo.fromPlatform();
     } catch (e) {
-      debugPrint("❌ PackageInfo 실패: $e");
+      // PackageInfo 실패 무시
     }
 
     // HTTP 클라이언트 초기화
@@ -72,19 +70,17 @@ Future<void> initializeApp() async {
           updateRequired = true;
         }
       } catch (e) {
-        if (AppConfig.shouldLog) {
-          debugPrint('⚠️  [Version Check] 버전 체크 실패: $e');
-        }
+        // 버전 체크 실패 무시
       }
     } catch (e) {
-      debugPrint("❌ HTTP Client 초기화 실패: $e");
+      // HTTP Client 초기화 실패 무시
     }
 
     // 날짜 초기화
     try {
       await initializeDateFormatting('ko', null);
     } catch (e) {
-      debugPrint("❌ 날짜 포맷 초기화 실패: $e");
+      // 날짜 포맷 초기화 실패 무시
     }
 
     // SharedPreferences
@@ -100,7 +96,7 @@ Future<void> initializeApp() async {
         }
       }
     } catch (e) {
-      debugPrint("❌ SharedPreferences 실패: $e");
+      // SharedPreferences 실패 무시
     }
 
     // Firebase 초기화
@@ -115,7 +111,6 @@ Future<void> initializeApp() async {
       // FCM 초기화
       await _initializeFCM();
     } catch (e) {
-      debugPrint("❌ Firebase 초기화 실패: $e");
       // Firebase 없이도 앱이 실행되도록 처리
     }
 
@@ -124,7 +119,7 @@ Future<void> initializeApp() async {
       await Hive.initFlutter();
       await Hive.openBox('aiSummary');
     } catch (e) {
-      debugPrint("❌ Hive 초기화 실패: $e");
+      // Hive 초기화 실패 무시
     }
 
     // Kakao SDK 초기화
@@ -133,7 +128,7 @@ Future<void> initializeApp() async {
         nativeAppKey: 'c6d113462e7c862436640538f70607b2',
       );
     } catch (e) {
-      debugPrint("❌ Kakao SDK 초기화 실패: $e");
+      // Kakao SDK 초기화 실패 무시
     }
 
     // Screen Protector
@@ -141,14 +136,10 @@ Future<void> initializeApp() async {
       await ScreenProtector.preventScreenshotOn();
       await ScreenProtector.protectDataLeakageOn();
     } catch (e) {
-      debugPrint("❌ Screen Protector 초기화 실패: $e");
+      // Screen Protector 초기화 실패 무시
     }
-
-    debugPrint("===== 앱 실행 준비 완료 =====");
   } catch (e, stackTrace) {
-    debugPrint("===== 초기화 중 오류 발생 =====");
-    debugPrint("Error: $e");
-    debugPrint("StackTrace: $stackTrace");
+    // 초기화 중 오류 발생 - 무시
   }
 }
 
@@ -170,7 +161,6 @@ Future<void> _initializeFCM() async {
             return;
           }
         } catch (e) {
-          debugPrint('⚠️  APNS Token 획득 실패: $e');
           return;
         }
       }
@@ -198,10 +188,10 @@ Future<void> _initializeFCM() async {
         }
       });
     } else {
-      debugPrint('❌ FCM 알림 권한 거부됨');
+      // FCM 알림 권한 거부됨
     }
   } catch (e) {
-    debugPrint('❌ FCM 초기화 실패: $e');
+    // FCM 초기화 실패 무시
   }
 }
 
@@ -227,9 +217,7 @@ Future<void> _updateTokenOnServer(String token) async {
       );
     }
   } catch (e) {
-    if (AppConfig.shouldLog) {
-      debugPrint('❌ FCM 토큰 서버 업데이트 실패: $e');
-    }
+    // FCM 토큰 서버 업데이트 실패 무시
   }
 }
 
@@ -312,9 +300,6 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _pausedTime = DateTime.now();
-      if (AppConfig.shouldLog) {
-        print('📱 앱이 백그라운드로 진입: $_pausedTime');
-      }
     } else if (state == AppLifecycleState.resumed) {
       ScreenProtector.preventScreenshotOn();
       ScreenProtector.protectDataLeakageOn();
@@ -322,14 +307,8 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
 
       if (_pausedTime != null) {
         final elapsed = DateTime.now().difference(_pausedTime!);
-        if (AppConfig.shouldLog) {
-          print('📱 앱이 포그라운드로 복귀: 경과 시간 ${elapsed.inSeconds}초');
-        }
 
         if (elapsed > _autoReloadThreshold) {
-          if (AppConfig.shouldLog) {
-            print('⚠️ 백그라운드 ${elapsed.inMinutes}분 경과 - 자동 재시작');
-          }
           await _autoReloadApp();
         }
 
@@ -354,14 +333,9 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
           ),
           (route) => false,
         );
-        if (AppConfig.shouldLog) {
-          print('✅ 자동 재시작 완료');
-        }
       }
     } catch (e) {
-      if (AppConfig.shouldLog) {
-        print('⚠️ 서버 연결 확인 실패: $e');
-      }
+      // 서버 연결 확인 실패 무시
     }
   }
 

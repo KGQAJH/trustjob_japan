@@ -128,6 +128,7 @@ class _AdComponentState extends State<AdComponent> {
   final PageController _cardPageController = PageController();
   Timer? _autoSlideTimer;
   int _currentCardIndex = 0;
+  bool _isPaused = false; // 일시정지 상태
 
   @override
   void initState() {
@@ -177,7 +178,6 @@ class _AdComponentState extends State<AdComponent> {
 
       if (res.statusCode == 404) return []; // 광고 없음
       if (res.statusCode != 200) {
-        debugPrint('❌ ads/active[$type] HTTP ${res.statusCode}');
         return [];
       }
       final jsonRes = jsonDecode(res.body);
@@ -188,7 +188,6 @@ class _AdComponentState extends State<AdComponent> {
           .map((e) => {...e, 'adType': type})
           .toList();
     } catch (e) {
-      debugPrint('❌ 광고[$type] 로드 실패: $e');
       return [];
     }
   }
@@ -245,12 +244,7 @@ class _AdComponentState extends State<AdComponent> {
 
       if (!mounted) return;
 
-      // ★ 디버그: 급여 데이터 확인
-      if (ordered.isNotEmpty) {
-        debugPrint('📊 광고 데이터 샘플: ${ordered[0]}');
-        debugPrint(
-            '급여 필드들: salary=${ordered[0]['salary']}, corpSalary=${ordered[0]['corpSalary']}, workPay=${ordered[0]['workPay']}');
-      }
+      // ★ 디버그: 급여 데이터 확인 (제거됨)
 
       // 플레이스홀더 제거 (빈 슬롯은 표시하지 않음)
       final filteredAds = ordered.where((ad) => ad['isPlaceholder'] != true).toList();
@@ -259,7 +253,6 @@ class _AdComponentState extends State<AdComponent> {
         ads = filteredAds;
         _currentCardIndex = 0;
       });
-      debugPrint('▶ ads length = ${ads.length} (filtered from ${ordered.length})');
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
       _autoSlideTimer?.cancel();
@@ -378,7 +371,6 @@ class _AdComponentState extends State<AdComponent> {
     // 배경 이미지 인덱스 결정 (최초 1회만, 이후 캐시 사용)
     if (!_bgImageIndex.containsKey(corpIdInt) && images.length >= 2) {
       _bgImageIndex[corpIdInt] = Random().nextInt(2) + 1; // 1 또는 2
-      debugPrint('🎲 [광고 $corpId] 배경 이미지 인덱스 최초 선택: ${_bgImageIndex[corpIdInt]}');
     }
     final bgIndex = _bgImageIndex[corpIdInt] ?? 1; // 기본값 1
 
@@ -573,16 +565,12 @@ class _AdComponentState extends State<AdComponent> {
                          company["corp_employee"] ??
                          company["corpEmployee"];
     
-    debugPrint('🔍 광고 규모 데이터: rawScaleValue=$rawScaleValue, keys=${company.keys.toList()}');
     
     final rawScale = _asText(rawScaleValue);
-    debugPrint('🔍 광고 규모 처리 후: rawScale=$rawScale');
     
     final scaleText = _scaleLabel(rawScale);
-    debugPrint('🔍 광고 규모 최종: scaleText=$scaleText');
     
     final jobText = _jobFromTarget(company);
-    debugPrint('🔍 광고 직군: jobText=$jobText');
 
     String _salaryText(String raw) {
       if (raw.isEmpty || raw == '-') return '-';
@@ -622,7 +610,6 @@ class _AdComponentState extends State<AdComponent> {
     if (holidays != null && holidays.toString().trim().isNotEmpty &&
         holidays.toString().toLowerCase() != 'null' && holidays.toString() != '[]') {
       welfareCount++;
-      debugPrint('🎁 [광고 $corpId] work_holidays 있음: $holidays');
     }
 
     // work_benefits 확인
@@ -630,11 +617,9 @@ class _AdComponentState extends State<AdComponent> {
     if (benefits != null && benefits.toString().trim().isNotEmpty &&
         benefits.toString().toLowerCase() != 'null' && benefits.toString() != '[]') {
       welfareCount++;
-      debugPrint('🎁 [광고 $corpId] work_benefits 있음: $benefits');
     }
 
     final welfareText = welfareCount >= 2 ? '#다양한 복지' : '';
-    debugPrint('🎁 [광고 $corpId] 복지 총 $welfareCount건, 표시: "$welfareText"');
 
     return GestureDetector(
       onTap: () async {
@@ -654,7 +639,6 @@ class _AdComponentState extends State<AdComponent> {
           ),
         ).then((applied) {
           if (applied == true) {
-            debugPrint('[ADS] reloading after apply…');
             _fetchAds();
           }
         });
@@ -663,19 +647,72 @@ class _AdComponentState extends State<AdComponent> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // "프리미엄 채용 (광고ⓘ)" 레이블
+            // "프리미엄 채용 (광고ⓘ)" 레이블과 페이지 인디케이터, 일시정지 버튼
             Padding(
-              padding: const EdgeInsets.only(left: 12, bottom: 0),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: const Text(
-                  '프리미엄 채용 (광고ⓘ)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
+              padding: const EdgeInsets.only(left: 12, right: 12, bottom: 0),
+              child: Row(
+                children: [
+                  // "프리미엄 채용 (광고ⓘ)" 텍스트
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: const Text(
+                        '프리미엄 채용 (광고ⓘ)',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  // 일시정지/재생 버튼
+                  if (ads.length > 1)
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _isPaused = !_isPaused;
+                          if (_isPaused) {
+                            _autoSlideTimer?.cancel();
+                          } else {
+                            _autoSlideTimer?.cancel();
+                            _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+                              if (!mounted || ads.isEmpty || _isPaused) return;
+                              final next = (_currentCardIndex + 1) % ads.length;
+                              _cardPageController.animateToPage(
+                                next,
+                                duration: const Duration(milliseconds: 500),
+                                curve: Curves.easeInOut,
+                              );
+                              setState(() => _currentCardIndex = next);
+                            });
+                          }
+                        });
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          _isPaused ? Icons.play_arrow : Icons.pause,
+                          color: Colors.black,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  // 페이지 인디케이터
+                  if (ads.length > 1)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${_currentCardIndex + 1} / ${ads.length}',
+                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                    ),
+                ],
               ),
             ),
             // 메인 카드
@@ -710,7 +747,6 @@ class _AdComponentState extends State<AdComponent> {
                                       );
                                     },
                                     errorBuilder: (context, error, stackTrace) {
-                                      debugPrint('❌ [광고] 배경 이미지 로드 실패: ${images[bgIndex]}, 에러: $error');
                                       return Container(
                                         decoration: BoxDecoration(
                                           gradient: LinearGradient(
@@ -826,10 +862,8 @@ class _AdComponentState extends State<AdComponent> {
                                     fit: BoxFit.cover,
                                     loadingBuilder: (context, child, loadingProgress) {
                                       if (loadingProgress == null) {
-                                        debugPrint('✅ [광고] 메인 이미지 로드 성공: ${images[0]}');
                                         return child;
                                       }
-                                      debugPrint('⏳ [광고] 메인 이미지 로딩 중: ${images[0]}');
                                       return ShimmerSkeleton(
                                         width: double.infinity,
                                         height: double.infinity,
@@ -837,7 +871,6 @@ class _AdComponentState extends State<AdComponent> {
                                       );
                                     },
                                     errorBuilder: (context, error, stackTrace) {
-                                      debugPrint('❌ [광고] 메인 이미지 로드 실패: ${images[0]}, 에러: $error');
                                       return Container(
                                         decoration: BoxDecoration(
                                           gradient: LinearGradient(
@@ -1024,15 +1057,32 @@ class _AdComponentState extends State<AdComponent> {
 
   @override
   Widget build(BuildContext context) {
-    // 로딩 중일 때는 로딩 인디케이터 표시
+    // 로딩 중일 때는 스켈레톤 UI 표시
     if (_loading) {
       return Container(
-        height: 480,
-        alignment: Alignment.center,
-        child: SizedBox(
-          width: 100,
-          height: 100,
-          child: CircularProgressIndicator(),
+        height: 400,
+        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 프리미엄 채용 레이블 스켈레톤
+            Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 8),
+              child: ShimmerSkeleton(
+                width: 150,
+                height: 20,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            // 카드 스켈레톤
+            Expanded(
+              child: ShimmerSkeleton(
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -1055,23 +1105,6 @@ class _AdComponentState extends State<AdComponent> {
               child: _buildAdCard(ads[i], i),
             ),
           ),
-          // 페이지 인디케이터 (우측 하단)
-          if (ads.length > 1)
-            Positioned(
-              right: 16,
-              bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${_currentCardIndex + 1} / ${ads.length}',
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                ),
-              ),
-            ),
         ],
       ),
     );

@@ -236,8 +236,6 @@ class _LoginFormState extends State<LoginForm> {
       return;
     }
 
-    print('Sending login request to $loginEndpoint with username: $username');
-
     try {
       final response = await http.post(
         Uri.parse(loginEndpoint),
@@ -245,18 +243,13 @@ class _LoginFormState extends State<LoginForm> {
         body: jsonEncode({'username': username, 'password': password}),
       );
 
-      print('Received response: ${response.statusCode} - ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
 
         if (responseData['success'] == true) {
-          print('로그인 성공');
-
           final prefs = await SharedPreferences.getInstance();
           if (widget.selectedMemberType == MemberType.personal) {
             final userId = responseData['user']['id']?.toString() ?? "-1";
-            print('저장된 유저 ID: $userId');
             await prefs.setString('userId', userId);
             await prefs.setString('username', responseData['user']['username']);
             await prefs.setString(
@@ -266,7 +259,6 @@ class _LoginFormState extends State<LoginForm> {
           } else {
             // 서버 응답은 "user" 키에 기업회원 데이터가 담겨 있음
             final corpId = responseData['user']['id']?.toString() ?? "-1";
-            print('저장된 기업 ID: $corpId');
             await prefs.setString('corpId', corpId);
             await prefs.setString('corpname', responseData['user']['username']);
             await prefs.setString(
@@ -309,8 +301,6 @@ class _LoginFormState extends State<LoginForm> {
         _showErrorDialog('서버 오류: ${response.statusCode}');
       }
     } catch (e, stackTrace) {
-      print('❌ 예외 발생: $e');
-      print('📌 Stack trace:\n$stackTrace');
       _showErrorDialog('로그인 요청 중 오류 발생');
     }
   }
@@ -322,14 +312,8 @@ class _LoginFormState extends State<LoginForm> {
       final prefs = await SharedPreferences.getInstance();
       final fcmToken = prefs.getString('fcm_token');
 
-      print('🔍 FCM 토큰: ${fcmToken?.substring(0, 20)}...');
-      print('🔍 User Type: $userType');
-      print('🔍 User ID: $userId');
-      print('🔍 Corp ID: $corpId');
-
       if (fcmToken != null && fcmToken.isNotEmpty) {
         final url = '${AppConfig.apiBaseUrl}/fcm_token/register';
-        print('🔍 요청 URL: $url');
 
         // ✅ 서버 파라미터에 맞게 수정
         final requestBody = {
@@ -339,7 +323,6 @@ class _LoginFormState extends State<LoginForm> {
           'device_id':
               'flutter_app_${userType == 'user' ? userId : corpId}', // 기기 구분용
         };
-        print('🔍 요청 본문: ${jsonEncode(requestBody)}');
 
         final response = await http.post(
           Uri.parse(url),
@@ -347,24 +330,19 @@ class _LoginFormState extends State<LoginForm> {
           body: jsonEncode(requestBody),
         );
 
-        print('🔍 응답 상태: ${response.statusCode}');
-        print('🔍 응답 내용: ${response.body}');
-
         if (response.statusCode == 200) {
           final responseData = jsonDecode(response.body);
           if (responseData['success'] == true) {
-            print('✅ FCM 토큰 서버 등록 성공');
+            // FCM 토큰 서버 등록 성공
           } else {
-            print('❌ FCM 토큰 서버 등록 실패: ${responseData['message']}');
+            // FCM 토큰 서버 등록 실패
           }
         } else {
-          print('❌ FCM 토큰 서버 등록 실패: ${response.statusCode}');
+          // FCM 토큰 서버 등록 실패
         }
-      } else {
-        print('❌ FCM 토큰이 없음 - SharedPreferences에서 fcm_token 확인 필요');
       }
     } catch (e) {
-      print('❌ FCM 토큰 전송 실패: $e');
+      // FCM 토큰 전송 실패
     }
   }
 
@@ -378,7 +356,6 @@ class _LoginFormState extends State<LoginForm> {
       // ─────────────────────────────────────────────
       if (widget.selectedMemberType == MemberType.corporate) {
         final corpId = prefs.getString('corpId') ?? "-1";
-        print("[기업] 데이터 조회 요청 - corpId: $corpId");
 
         final uri = Uri.parse('$baseUrl/corp-data?corpId=$corpId');
         final response = await http.get(uri).timeout(
@@ -387,15 +364,11 @@ class _LoginFormState extends State<LoginForm> {
             );
         await checkSubscription(corpId); // ← ✅ 여기에 호출
 
-        print("[기업] 상태 코드: ${response.statusCode}");
-        print("[기업] 응답: ${response.body}");
-
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
           final hasCorpInfo = data['hasCorpinformation'] == true; // ← API 키 확인!
 
           if (!hasCorpInfo) {
-            print("기업 정보 없음 → 입력 페이지로 이동");
             Navigator.of(context, rootNavigator: true).pushReplacement(
               MaterialPageRoute(
                   builder: (_) => CorpCareerImage(corpId: corpId)),
@@ -404,7 +377,6 @@ class _LoginFormState extends State<LoginForm> {
           }
 
           // 기업 정보가 이미 있으면 메인 컨테이너로
-          print("기업 정보 있음 → 메인 컨테이너로 이동");
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => const MainContainer(
@@ -424,7 +396,6 @@ class _LoginFormState extends State<LoginForm> {
       // 2) 개인 회원
       // ─────────────────────────────────────────────
       final userId = prefs.getString('userId') ?? "-1";
-      print("[유저] 데이터 조회 요청 - userId: $userId");
 
       final uri = Uri.parse('$baseUrl/user-data?userId=$userId');
       final response = await http.get(uri).timeout(
@@ -432,23 +403,17 @@ class _LoginFormState extends State<LoginForm> {
             onTimeout: () => throw Exception("서버 응답 지연 - 타임아웃 발생"),
           );
 
-      print("[유저] 상태 코드: ${response.statusCode}");
-      print("[유저] 응답: ${response.body}");
-
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final hasCareer = data['hasCareer'] == true;
         final hasEducation = data['hasEducation'] == true;
 
         if (!hasCareer && !hasEducation) {
-          print("경력·학력 정보 없음 → 입력 페이지로 이동");
           Navigator.of(context, rootNavigator: true).pushReplacement(
             MaterialPageRoute(builder: (_) => UserCareerImage(userId: userId)),
           );
           return;
         }
-
-        print("경력 또는 학력 정보 있음 → 메인 컨테이너로 이동");
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => const MainContainer(
@@ -462,7 +427,6 @@ class _LoginFormState extends State<LoginForm> {
 
       _showErrorDialog("유저 정보 조회 실패");
     } catch (e) {
-      print('데이터 조회 중 오류 발생: $e');
       _showErrorDialog("서버 응답 지연 또는 네트워크 오류 발생");
     }
   }
