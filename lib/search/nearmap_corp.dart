@@ -578,6 +578,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
               'userDate': user['userDate'],
               'job_experience': user['job_experience'],
               'appeal_status': user['appeal_status'],
+              'hasApplied': user['hasApplied'] ?? false, // ✅ 유저가 기업에 지원했는지 여부
               'matchScore': user['matchScore'] ?? <String, dynamic>{},
               'latLng': LatLng(
                 (user['lat'] as num).toDouble(),
@@ -611,6 +612,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                 'userDate': user['userDate'],
                 'job_experience': user['job_experience'],
                 'appeal_status': user['appeal_status'],
+                'hasApplied': user['hasApplied'] ?? false, // ✅ 유저가 기업에 지원했는지 여부
                 'matchScore': user['matchScore'] ?? <String, dynamic>{},
                 'latLng': LatLng(
                   (user['lat'] as num).toDouble(),
@@ -1254,6 +1256,8 @@ class _BottomCorpList extends StatelessWidget {
               ((user['images'] is List && (user['images'] as List).isNotEmpty)
                   ? (user['images'] as List).first.toString()
                   : null);
+          // ✅ 유저가 기업에 지원했는지 여부 (hasApplied == true이면 지원 완료)
+          final bool hasUserApplied = user['hasApplied'] == true;
           return GestureDetector(
             onTap: () => onTapItem(user),
             child: SizedBox(
@@ -1270,17 +1274,7 @@ class _BottomCorpList extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: SafeNetworkImage(
-                        imageUrl: img ?? '',
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        errorWidget: Container(
-                          color: const Color(0xFFF1F3F5),
-                          alignment: Alignment.center,
-                          child: const Icon(Icons.apartment,
-                              size: 26, color: Colors.black54),
-                        ),
-                      ),
+                      child: _buildConditionalImage(img, hasUserApplied),
                     ),
                     const SizedBox(height: 4),
                     Padding(
@@ -1311,6 +1305,80 @@ class _BottomCorpList extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  /// ✅ 조건부 이미지 표시 - 지원한 유저만 이미지 표시, 미지원자는 블러 처리
+  Widget _buildConditionalImage(String? imageUrl, bool hasUserApplied) {
+    // 이미지가 없는 경우 기본 아이콘 표시
+    if (imageUrl == null || imageUrl.isEmpty) {
+      return Container(
+        color: const Color(0xFFF1F3F5),
+        alignment: Alignment.center,
+        child: const Icon(Icons.person, size: 26, color: Colors.black54),
+      );
+    }
+
+    // 유저가 지원한 경우 이미지 그대로 표시
+    if (hasUserApplied) {
+      return SafeNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorWidget: Container(
+          color: const Color(0xFFF1F3F5),
+          alignment: Alignment.center,
+          child: const Icon(Icons.person, size: 26, color: Colors.black54),
+        ),
+      );
+    }
+
+    // 유저가 지원하지 않은 경우 블러 처리 + 잠금 아이콘
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 블러 처리된 이미지
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: SafeNetworkImage(
+            imageUrl: imageUrl,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            errorWidget: Container(
+              color: const Color(0xFFF1F3F5),
+              alignment: Alignment.center,
+              child: const Icon(Icons.person, size: 26, color: Colors.black54),
+            ),
+          ),
+        ),
+        // 어두운 오버레이
+        Container(
+          color: Colors.black.withOpacity(0.3),
+        ),
+        // 잠금 아이콘 및 메시지
+        Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 24,
+                color: Colors.white.withOpacity(0.9),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '지원자만\n열람 가능',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withOpacity(0.9),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

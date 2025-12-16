@@ -158,7 +158,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   /// 4. 보여줄 유저가 없으면 즉시 리셋 후 1번부터 진행
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
-
     final now = DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;
 
@@ -201,7 +200,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return !shownCards.containsKey(oderId);
     }).toList();
 
-
     // ✅ 조건4: 보여줄 유저가 6명 미만이면 전체 리셋
     if (availableCards.length < 6 && !shouldFullReset) {
       shouldFullReset = true;
@@ -225,7 +223,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       final scoreB = _getMatchScoreTotal(b);
       return scoreB.compareTo(scoreA); // 내림차순
     });
-
 
     // ✅ 조건1: 상위 3명 + 하위 3명 선택
     List<Map<String, dynamic>> selectedCards = [];
@@ -345,8 +342,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           'target_id': widget.corpId,
         }),
       );
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   // 신고 다이얼로그 표시
@@ -382,14 +378,14 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         final balance = int.tryParse(data['balance'].toString()) ?? 0;
         return balance;
       }
-    } catch (e) {
-    }
+    } catch (e) {}
     return 0;
   }
 
   // ✅ 씨앗 차감
   Future<bool> _deductSeeds(int amount) async {
     try {
+      debugPrint('[SEED-DEDUCT] corp_id=${widget.corpId}, amount=$amount');
       final response = await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/purchase/corp/use'),
         headers: {'Content-Type': 'application/json'},
@@ -399,11 +395,13 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           'use_type': 'card_shuffle',
         }),
       );
+      debugPrint('[SEED-DEDUCT] statusCode=${response.statusCode}, body=${response.body}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return data['success'] == true;
       }
     } catch (e) {
+      debugPrint('[SEED-DEDUCT] Error: $e');
     }
     return false;
   }
@@ -592,7 +590,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     await _prefs.remove('cache_time_${widget.corpId}');
     await _prefs.remove('cache_list_${widget.corpId}');
 
-
     // 잠시 대기 (애니메이션 효과)
     await Future.delayed(const Duration(milliseconds: 800));
 
@@ -700,13 +697,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       );
     }
 
-    // ✅ 추천 목록: applied=0이고 isLiked=false인 유저만 (이미 찜한 유저 제외)
-    // ✅ 수정: applied 기본값을 0으로 변경 (API에서 없을 경우 추천 대상으로 처리)
+    // ✅ 추천 목록: hasApplied=false이고 isLiked=false인 유저만 (이미 찜한 유저 제외)
     final recommendedList = _allData.where((item) {
-      final applied = item['applied'];
+      final hasApplied = item['hasApplied'];
       final isLiked = item['isLiked'];
-      // applied가 숫자 0인 경우만 추천 목록에 포함
-      final isNotApplied = (applied == 0 || applied == null);
+      // hasApplied가 false 또는 null인 경우만 추천 목록에 포함
+      final isNotApplied = (hasApplied != true);
       final isNotLiked = (isLiked != true);
       return isNotApplied && isNotLiked;
     }).toList();
@@ -717,7 +713,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     // ✅ 찜 목록: 기업이 유저를 찜한 경우
     final likedList =
         _allData.where((item) => (item['isLiked'] ?? false) == true).toList();
-
 
     // ✅ 디버그: 첫 5개 항목의 필터링 관련 필드 출력 (제거됨)
 
@@ -1090,7 +1085,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       final addressParts = corpAddress.split(' ');
       _corpCity = addressParts.isNotEmpty ? addressParts[0] : '';
 
-
       // 12시간 이내 보여진 직잡 ID 목록 가져오기
       final shownJobPostsJson = prefs.getString('shown_jobposts_corp_$corpId');
       Map<String, int> shownJobPosts = {};
@@ -1113,7 +1107,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/job_posts?post_mode=도와드림&size=50'),
       );
-
 
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
@@ -1167,8 +1160,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           });
         }
       }
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// ✅ 직잡 카드 섹션 위젯
@@ -1621,7 +1613,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           return;
         }
 
-        await Navigator.push(
+        final result = await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => MatchUserCardFromCorp(
@@ -1643,6 +1635,11 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             ),
           ),
         );
+
+        // ✅ 상세 화면에서 돌아올 때 데이터 새로고침 (지원 상태 변경 반영)
+        if (mounted) {
+          _fetchDataFromServer();
+        }
       },
       child: ColorFiltered(
         colorFilter: _isReportMode
@@ -1700,6 +1697,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final String userWorkTypes = (item['userWorkTypes'] ?? '').toString();
     final String? userImage = item['userImage']?.toString();
     final bool isLiked = item['isLiked'] == true;
+    // 유저가 기업에 지원했는지 여부 (hasApplied 필드 사용)
+    final bool hasUserApplied = item['hasApplied'] == true;
 
     final borderRadius = BorderRadius.circular(28);
     final textShadows = [
@@ -1740,7 +1739,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _UserCardBackground(imageUrl: userImage),
+            _UserCardBackground(
+                imageUrl: userImage, hasUserApplied: hasUserApplied),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1775,58 +1775,114 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               left: 24.w,
               right: 24.w,
               bottom: 32.h,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    userName.isEmpty ? '이름' : userName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 30.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      fontFamily: 'NotoSansKR',
-                      shadows: textShadows,
-                    ),
-                  ),
-                  if (infoTexts.isNotEmpty) ...[
-                    SizedBox(height: 16.h),
-                    ...infoTexts.map(
-                      (text) => Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          text,
+              child: hasUserApplied
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          userName.isEmpty ? '이름' : userName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 20.sp,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 30.sp,
+                            fontWeight: FontWeight.w700,
                             color: Colors.white,
                             fontFamily: 'NotoSansKR',
                             shadows: textShadows,
                           ),
                         ),
+                        if (infoTexts.isNotEmpty) ...[
+                          SizedBox(height: 16.h),
+                          ...infoTexts.map(
+                            (text) => Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                text,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                  fontFamily: 'NotoSansKR',
+                                  shadows: textShadows,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        SizedBox(height: 26.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _PrimaryActionChip(
+                                icon: Icons.work_outline,
+                                label:
+                                    userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
+                              ),
+                            ),
+                            SizedBox(width: 20.w),
+                            const _MagnifierButton(),
+                          ],
+                        ),
+                      ],
+                    )
+                  : ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            userName.isEmpty ? '이름' : userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 30.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              fontFamily: 'NotoSansKR',
+                              shadows: textShadows,
+                            ),
+                          ),
+                          if (infoTexts.isNotEmpty) ...[
+                            SizedBox(height: 16.h),
+                            ...infoTexts.map(
+                              (text) => Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  text,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 20.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                    fontFamily: 'NotoSansKR',
+                                    shadows: textShadows,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                          SizedBox(height: 26.h),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _PrimaryActionChip(
+                                  icon: Icons.work_outline,
+                                  label:
+                                      userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
+                                ),
+                              ),
+                              SizedBox(width: 20.w),
+                              const _MagnifierButton(),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                  SizedBox(height: 26.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _PrimaryActionChip(
-                          icon: Icons.work_outline,
-                          label:
-                              userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
-                        ),
-                      ),
-                      SizedBox(width: 20.w),
-                      const _MagnifierButton(),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ],
         ),
@@ -1866,13 +1922,24 @@ class _CareerBadge extends StatelessWidget {
 }
 
 class _UserCardBackground extends StatelessWidget {
-  const _UserCardBackground({required this.imageUrl});
+  const _UserCardBackground(
+      {required this.imageUrl, required this.hasUserApplied});
 
   final String? imageUrl;
+  final bool hasUserApplied;
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
+    // 이미지가 없는 경우 기본 이미지 표시
+    if (imageUrl == null || imageUrl!.isEmpty) {
+      return Image.asset(
+        'assets/icon_img/match/no_img_user.png',
+        fit: BoxFit.cover,
+      );
+    }
+
+    // 유저가 지원한 경우 이미지 그대로 표시
+    if (hasUserApplied) {
       return WatermarkedNetworkImage(
         imageUrl: imageUrl!,
         fit: BoxFit.cover,
@@ -1883,9 +1950,60 @@ class _UserCardBackground extends StatelessWidget {
         ),
       );
     }
-    return Image.asset(
-      'assets/icon_img/match/no_img_user.png',
-      fit: BoxFit.cover,
+
+    // 유저가 지원하지 않은 경우 블러 처리 + 잠금 아이콘
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 블러 처리된 이미지
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: WatermarkedNetworkImage(
+            imageUrl: imageUrl!,
+            fit: BoxFit.cover,
+            placeholder: Container(color: Colors.black12),
+            errorWidget: Image.asset(
+              'assets/icon_img/match/no_img_user.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+        // 어두운 오버레이
+        Container(
+          color: Colors.black.withOpacity(0.3),
+        ),
+        // 잠금 아이콘 및 메시지 (이미지 중앙에 노출)
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 48.sp,
+                color: Colors.white.withOpacity(0.9),
+              ),
+              SizedBox(height: 12.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Text(
+                  '지원한 유저만\n사진을 볼 수 있습니다',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

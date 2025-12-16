@@ -61,6 +61,11 @@ class _UserProfileState extends State<UserProfile>
   List<Map<String, dynamic>> graduationFiles = []; // 졸업 증명서 (최대 1개)
   List<Map<String, dynamic>> certificateFiles = []; // 자격증 (최대 3개)
   List<Map<String, dynamic>> portfolioFiles = []; // 포트폴리오 (최대 3개)
+
+  // 프로필 이미지 스와이프
+  List<String> userImages = []; // 이미지 URL 배열
+  int _currentImageIndex = 0;
+  final PageController _imagePageController = PageController();
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
     // 🔄 서버에서 넘어온 user_files 전체
@@ -372,20 +377,35 @@ class _UserProfileState extends State<UserProfile>
           final parsedGraduationFiles = <Map<String, dynamic>>[];
           final parsedCertificateFiles = <Map<String, dynamic>>[];
           final parsedPortfolioFiles = <Map<String, dynamic>>[];
-          
+          final parsedUserImages = <String>[]; // 프로필 이미지 배열
+
           for (var file in userFilesList) {
             if (file is! Map) continue;
             final fileType = file['file_type']?.toString().toLowerCase();
             final fileData = Map<String, dynamic>.from(file);
-            
+
             if (fileType == 'tax' || fileType == 'education') {
               parsedGraduationFiles.add(fileData);
             } else if (fileType == 'certificate' || fileType == 'employment') {
               parsedCertificateFiles.add(fileData);
             } else if (fileType == 'portfolio') {
               parsedPortfolioFiles.add(fileData);
+            } else if (fileType == 'image') {
+              // 프로필 이미지 URL 추출 (compressed_s3_url 우선, 없으면 original_s3_url)
+              final imageUrl = (file['compressed_s3_url'] ?? file['original_s3_url'] ?? file['file_url'])?.toString() ?? '';
+              if (imageUrl.isNotEmpty) {
+                parsedUserImages.add(imageUrl);
+              }
             }
           }
+
+          // 메인 이미지가 있으면 배열 맨 앞에 추가
+          final mainImageUrl = parsedBasicInfo['user_image']?.toString() ?? '';
+          if (mainImageUrl.isNotEmpty && !parsedUserImages.contains(mainImageUrl)) {
+            parsedUserImages.insert(0, mainImageUrl);
+          }
+
+          debugPrint('📷 프로필 이미지 개수: ${parsedUserImages.length}');
 
           // 파싱 완료 후 최종 체크
           debugPrint('📊 키워드 파싱 (최종): $parsedKeywordsInfo');
@@ -419,6 +439,8 @@ class _UserProfileState extends State<UserProfile>
               graduationFiles = parsedGraduationFiles;
               certificateFiles = parsedCertificateFiles;
               portfolioFiles = parsedPortfolioFiles;
+              userImages = parsedUserImages;
+              _currentImageIndex = 0;
               isLoading = false;
             });
             
@@ -621,8 +643,8 @@ class _UserProfileState extends State<UserProfile>
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-    // **서버에서 받은 이미지 URL** (null or string)
-    final userImageUrl = basicInfo['user_image'] ?? '';
+    // 이미지 배열이 비어있으면 기본 아이콘 표시
+    final hasImages = userImages.isNotEmpty;
 
     return Stack(
       children: [
@@ -630,17 +652,28 @@ class _UserProfileState extends State<UserProfile>
           width: screenWidth,
           height: screenHeight * 0.4,
           color: Colors.grey[300],
-          child: (userImageUrl.isNotEmpty)
-              ? WatermarkedNetworkImage(
-                  imageUrl: userImageUrl,
-                  width: screenWidth,
-                  height: screenHeight * 0.4,
-                  fit: BoxFit.cover,
-                  errorWidget: Icon(
-                    Icons.person,
-                    size: screenWidth * 0.4,
-                    color: Colors.grey,
-                  ),
+          child: hasImages
+              ? PageView.builder(
+                  controller: _imagePageController,
+                  itemCount: userImages.length,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _currentImageIndex = index;
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    return WatermarkedNetworkImage(
+                      imageUrl: userImages[index],
+                      width: screenWidth,
+                      height: screenHeight * 0.4,
+                      fit: BoxFit.cover,
+                      errorWidget: Icon(
+                        Icons.person,
+                        size: screenWidth * 0.4,
+                        color: Colors.grey,
+                      ),
+                    );
+                  },
                 )
               : Icon(
                   Icons.person,
@@ -679,6 +712,60 @@ class _UserProfileState extends State<UserProfile>
             ),
           ),
         ),
+        // 우측 상단 수정 버튼
+        Positioned(
+          top: screenHeight * 0.02,
+          right: screenWidth * 0.03,
+          child: GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => UserCareerImage(
+                    userId: widget.userId,
+                    isEditMode: true,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchUserData(widget.userId);
+                }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.edit, color: Color(0xFFEAB349), size: 20),
+            ),
+          ),
+        ),
+        // 이미지 인디케이터 (여러 장일 때만 표시)
+        if (userImages.length > 1)
+          Positioned(
+            bottom: 16,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                userImages.length,
+                (index) => Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _currentImageIndex == index
+                        ? const Color(0xFFEAB349)
+                        : Colors.white.withOpacity(0.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

@@ -321,79 +321,199 @@ double _getContourHeight(List<Point<int>> points) {
   return (maxY - minY).toDouble();
 }
 
-//---------------------- 상세 분석 결과 ----------------------//
+//---------------------- 상세 분석 결과 (기업 관점) ----------------------//
 
-/// 얼굴 상세 분석 결과
+/// 얼굴 상세 분석 결과 - 기업이 유저를 평가하는 관점
 String getDetailedFaceAnalysis(Face face, int totalScore) {
   List<String> traits = [];
 
-  // 얼굴형 분석
+  // 얼굴형 분석 (세분화)
   final box = face.boundingBox;
   final ratio = box.height / box.width;
-  if (ratio > 1.5) {
-    traits.add("긴 얼굴형으로 차분하고 신중한 인상");
-  } else if (ratio < 1.2) {
-    traits.add("둥근 얼굴형으로 친근하고 포용력 있는 인상");
-  } else {
-    traits.add("균형 잡힌 얼굴형으로 안정감 있는 인상");
-  }
+  traits.add(_getFaceShapeAnalysis(ratio, totalScore));
 
-  // 눈 분석
+  // 눈 분석 (세분화)
   final leftEye = face.contours[FaceContourType.leftEye];
   final rightEye = face.contours[FaceContourType.rightEye];
   if (leftEye != null && rightEye != null) {
     double avgHeight = (_getContourHeight(leftEye.points) + _getContourHeight(rightEye.points)) / 2;
     double avgWidth = (_getContourWidth(leftEye.points) + _getContourWidth(rightEye.points)) / 2;
-    if (avgHeight / avgWidth > 0.4) {
-      traits.add("눈이 크고 또렷하여 표현력이 풍부함");
-    } else {
-      traits.add("눈이 가늘어 섬세하고 분석적인 성향");
-    }
+    double eyeRatio = avgWidth > 0 ? avgHeight / avgWidth : 0;
+    traits.add(_getEyeAnalysis(eyeRatio, totalScore));
   }
 
-  // 미소 분석
-  if (face.smilingProbability != null && face.smilingProbability! > 0.5) {
-    traits.add("밝은 미소로 긍정적인 에너지 전달");
+  // 대칭성 기반 분석
+  final symmetryTrait = _getSymmetryAnalysis(face, totalScore);
+  if (symmetryTrait.isNotEmpty) {
+    traits.add(symmetryTrait);
   }
 
-  return traits.join(", ");
+  // 미소/표정 분석 (세분화)
+  if (face.smilingProbability != null) {
+    traits.add(_getExpressionAnalysis(face.smilingProbability!, totalScore));
+  }
+
+  // 점수대별 추가 특성
+  traits.add(_getScoreBasedTrait(totalScore));
+
+  return traits.where((t) => t.isNotEmpty).join(". ");
 }
 
-//---------------------- 기업 적합도 메시지 (10점 단위) ----------------------//
+/// 얼굴형 분석 - 기업 관점 (10단계 세분화)
+String _getFaceShapeAnalysis(double ratio, int totalScore) {
+  if (ratio > 1.6) {
+    if (totalScore >= 80) return "긴 얼굴형으로 지적이고 세련된 이미지를 가진 지원자입니다";
+    if (totalScore >= 60) return "긴 얼굴형으로 차분하고 신중한 업무 스타일이 예상됩니다";
+    return "긴 얼굴형으로 집중력이 높은 업무에 적합해 보입니다";
+  } else if (ratio > 1.45) {
+    if (totalScore >= 80) return "갸름한 얼굴형으로 단정하고 전문적인 인상의 지원자입니다";
+    if (totalScore >= 60) return "갸름한 얼굴형으로 깔끔하고 정돈된 이미지가 돋보입니다";
+    return "갸름한 얼굴형으로 꼼꼼한 업무 처리가 기대됩니다";
+  } else if (ratio > 1.35) {
+    if (totalScore >= 80) return "이상적인 얼굴 비율로 균형감과 안정감을 갖춘 지원자입니다";
+    if (totalScore >= 60) return "균형 잡힌 얼굴형으로 조화로운 대인관계가 예상됩니다";
+    return "균형 잡힌 얼굴형으로 다양한 업무 환경에 적응력이 좋아 보입니다";
+  } else if (ratio > 1.25) {
+    if (totalScore >= 80) return "부드러운 얼굴형으로 친화력이 뛰어난 지원자입니다";
+    if (totalScore >= 60) return "온화한 얼굴형으로 팀 협업에 강점이 있어 보입니다";
+    return "편안한 인상의 얼굴형으로 고객 응대 업무에 적합해 보입니다";
+  } else if (ratio > 1.15) {
+    if (totalScore >= 80) return "둥근 얼굴형으로 친근하고 신뢰감을 주는 지원자입니다";
+    if (totalScore >= 60) return "둥근 얼굴형으로 포용력 있는 리더십이 기대됩니다";
+    return "둥근 얼굴형으로 원만한 대인관계가 예상됩니다";
+  } else {
+    if (totalScore >= 80) return "넓은 얼굴형으로 듬직하고 책임감 있는 인상의 지원자입니다";
+    if (totalScore >= 60) return "넓은 얼굴형으로 안정적이고 믿음직한 이미지입니다";
+    return "넓은 얼굴형으로 꾸준한 업무 수행이 기대됩니다";
+  }
+}
 
-/// 기업과의 업무 적합도/궁합 메시지
+/// 눈 분석 - 기업 관점 (8단계 세분화)
+String _getEyeAnalysis(double eyeRatio, int totalScore) {
+  if (eyeRatio > 0.5) {
+    if (totalScore >= 80) return "크고 또렷한 눈으로 적극적이고 열정적인 업무 태도가 예상됩니다";
+    if (totalScore >= 60) return "눈이 크고 또렷하여 의사소통 능력이 뛰어나 보입니다";
+    return "큰 눈으로 표현력이 풍부하고 창의적인 업무에 적합해 보입니다";
+  } else if (eyeRatio > 0.4) {
+    if (totalScore >= 80) return "선명한 눈매로 명확한 판단력과 결단력이 느껴집니다";
+    if (totalScore >= 60) return "또렷한 눈매로 집중력 있는 업무 처리가 기대됩니다";
+    return "밝은 눈매로 긍정적인 업무 태도가 예상됩니다";
+  } else if (eyeRatio > 0.32) {
+    if (totalScore >= 80) return "균형 잡힌 눈매로 분석적이면서도 친근한 인상입니다";
+    if (totalScore >= 60) return "안정적인 눈매로 꼼꼼한 업무 스타일이 예상됩니다";
+    return "차분한 눈매로 신중한 의사결정이 기대됩니다";
+  } else {
+    if (totalScore >= 80) return "날카로운 눈매로 세밀하고 정확한 업무 처리가 기대됩니다";
+    if (totalScore >= 60) return "가는 눈매로 섬세하고 분석적인 성향이 예상됩니다";
+    return "예리한 눈매로 디테일한 업무에 강점이 있어 보입니다";
+  }
+}
+
+/// 대칭성 분석 - 기업 관점
+String _getSymmetryAnalysis(Face face, int totalScore) {
+  final leftEye = face.landmarks[FaceLandmarkType.leftEye];
+  final rightEye = face.landmarks[FaceLandmarkType.rightEye];
+
+  if (leftEye == null || rightEye == null) return "";
+
+  final box = face.boundingBox;
+  final centerX = box.left + box.width / 2;
+  double leftDist = (leftEye.position.x - centerX).abs();
+  double rightDist = (rightEye.position.x - centerX).abs();
+  double symmetryRatio = leftDist > 0 ? rightDist / leftDist : 1.0;
+
+  if (symmetryRatio > 0.95 && symmetryRatio < 1.05) {
+    if (totalScore >= 80) return "대칭적인 이목구비로 신뢰감과 전문성이 돋보입니다";
+    if (totalScore >= 60) return "균형 잡힌 이목구비로 안정적인 인상을 줍니다";
+    return "조화로운 이목구비로 호감가는 첫인상입니다";
+  } else if (symmetryRatio > 0.85 && symmetryRatio < 1.15) {
+    return "자연스러운 이목구비로 편안한 인상을 줍니다";
+  }
+  return "개성 있는 이목구비로 기억에 남는 인상입니다";
+}
+
+/// 표정 분석 - 기업 관점 (6단계 세분화)
+String _getExpressionAnalysis(double smilingProbability, int totalScore) {
+  if (smilingProbability > 0.8) {
+    if (totalScore >= 80) return "밝고 자신감 있는 미소로 긍정적인 팀 분위기 조성이 기대됩니다";
+    if (totalScore >= 60) return "환한 미소로 고객 응대나 영업 업무에 강점이 있어 보입니다";
+    return "밝은 표정으로 원활한 커뮤니케이션이 기대됩니다";
+  } else if (smilingProbability > 0.5) {
+    if (totalScore >= 80) return "부드러운 미소로 친근하면서도 전문적인 이미지입니다";
+    if (totalScore >= 60) return "온화한 표정으로 팀 내 조화를 이끌 것으로 보입니다";
+    return "편안한 표정으로 대인관계가 원만할 것으로 예상됩니다";
+  } else if (smilingProbability > 0.2) {
+    if (totalScore >= 80) return "차분한 표정으로 신중하고 전문적인 업무 태도가 예상됩니다";
+    if (totalScore >= 60) return "진지한 표정으로 책임감 있는 업무 수행이 기대됩니다";
+    return "침착한 표정으로 집중력이 필요한 업무에 적합해 보입니다";
+  } else {
+    if (totalScore >= 70) return "절제된 표정으로 냉철한 판단력이 예상됩니다";
+    return "진중한 표정으로 분석적인 업무에 강점이 있어 보입니다";
+  }
+}
+
+/// 점수대별 추가 특성 - 기업 관점 (20단계 세분화)
+String _getScoreBasedTrait(int totalScore) {
+  if (totalScore >= 95) {
+    return "종합적으로 뛰어난 인상으로, 대외 업무나 리더 역할에 최적의 지원자입니다";
+  } else if (totalScore >= 90) {
+    return "매우 좋은 인상으로, 중요한 고객 미팅이나 프레젠테이션에 적합한 지원자입니다";
+  } else if (totalScore >= 85) {
+    return "호감가는 인상으로, 팀 리더나 프로젝트 매니저로 성장 가능성이 높습니다";
+  } else if (totalScore >= 80) {
+    return "신뢰감 있는 인상으로, 핵심 업무를 맡기기에 적합한 지원자입니다";
+  } else if (totalScore >= 75) {
+    return "안정적인 인상으로, 장기적으로 함께할 수 있는 지원자입니다";
+  } else if (totalScore >= 70) {
+    return "무난한 인상으로, 팀 협업에 문제없이 적응할 것으로 보입니다";
+  } else if (totalScore >= 65) {
+    return "차분한 인상으로, 꾸준한 성과를 낼 수 있는 지원자입니다";
+  } else if (totalScore >= 60) {
+    return "진지한 인상으로, 전문 분야에서 역량을 발휘할 수 있습니다";
+  } else if (totalScore >= 55) {
+    return "개성 있는 인상으로, 창의적인 업무에 강점이 있어 보입니다";
+  } else if (totalScore >= 50) {
+    return "독특한 인상으로, 특정 분야에서 전문성을 키울 수 있습니다";
+  } else {
+    return "사진 상태에 따라 실제와 다를 수 있으니 면접에서 확인이 필요합니다";
+  }
+}
+
+//---------------------- 기업 적합도 메시지 (기업 관점) ----------------------//
+
+/// 기업이 지원자를 평가하는 관점의 메시지
 String getWorkplaceCompatibilityMessage(int score) {
   // 10점 단위로 구분하여 더 정교한 분석 제공
   if (score >= 95) {
-    return "⭐ 최상위 적합도! 타고난 리더십과 신뢰감 있는 인상으로 어떤 조직에서든 핵심 인재로 인정받을 상입니다. 자신감 넘치는 표정과 균형 잡힌 이목구비가 상대방에게 강한 신뢰를 줍니다. 중요한 프로젝트나 대외 업무에서 특히 빛을 발할 것입니다.";
+    return "⭐ 최상위 추천 지원자! 리더십과 신뢰감이 돋보이는 인상으로, 대외 업무나 핵심 포지션에 적합합니다. 자신감 있는 표정과 균형 잡힌 이목구비가 고객과 파트너에게 강한 신뢰를 줄 것입니다. 중요한 프로젝트를 맡겨도 좋을 인재로 보입니다.";
   } else if (score >= 90) {
-    return "⭐ 탁월한 적합도! 균형 잡힌 인상과 또렷한 이목구비로 첫인상에서 호감을 얻기 쉽습니다. 상대방에게 전문성과 신뢰감을 동시에 전달하는 얼굴상으로, 고객 응대나 비즈니스 미팅에서 강점을 발휘합니다.";
+    return "⭐ 강력 추천 지원자! 균형 잡힌 인상과 또렷한 이목구비로 첫 만남에서 호감을 얻기 쉽습니다. 전문성과 친근함을 동시에 갖춘 인상으로, 고객 응대나 비즈니스 미팅이 많은 업무에 적합합니다.";
   } else if (score >= 85) {
-    return "★ 우수한 적합도! 안정감 있는 인상으로 팀 내에서 믿음직한 동료로 인식됩니다. 차분하면서도 단정한 이미지가 업무 환경에서 긍정적으로 작용하며, 꾸준한 성과를 낼 수 있는 관상입니다.";
+    return "★ 우수 지원자! 안정감 있는 인상으로 팀 내에서 믿음직한 동료가 될 것으로 예상됩니다. 차분하면서도 단정한 이미지가 업무 환경에 잘 어울리며, 꾸준한 성과를 기대할 수 있습니다.";
   } else if (score >= 80) {
-    return "★ 높은 적합도! 친근하면서도 진지한 인상의 조화가 돋보입니다. 협업 시 원활한 소통이 가능하고, 팀워크가 중요한 업무에서 좋은 성과를 낼 것입니다. 상대방이 편안함을 느끼는 얼굴상입니다.";
+    return "★ 추천 지원자! 친근하면서도 진지한 인상의 조화가 좋습니다. 팀 협업 시 원활한 소통이 가능해 보이며, 팀워크가 중요한 업무에서 좋은 성과를 낼 것으로 예상됩니다.";
   } else if (score >= 75) {
-    return "◆ 좋은 적합도! 성실하고 꼼꼼한 인상으로 세부 업무나 분석 업무에 적합합니다. 조용히 집중하는 모습이 신뢰를 주며, 꾸준한 노력으로 인정받는 타입입니다. 미소를 더하면 호감도가 상승합니다.";
+    return "◆ 좋은 지원자! 성실하고 꼼꼼해 보이는 인상으로 세부 업무나 분석 업무에 적합할 것 같습니다. 집중력이 필요한 업무에서 신뢰를 얻을 수 있는 타입으로 보입니다.";
   } else if (score >= 70) {
-    return "◆ 양호한 적합도! 차분하고 사려 깊은 인상입니다. 급하지 않고 신중하게 판단하는 스타일로 보이며, 연구직이나 기획 업무에서 강점을 보일 수 있습니다. 적극적인 표현이 더해지면 더욱 좋습니다.";
+    return "◆ 양호한 지원자! 차분하고 사려 깊어 보이는 인상입니다. 신중하게 업무를 처리하는 스타일로 예상되며, 연구직이나 기획 업무에서 강점을 발휘할 수 있을 것 같습니다.";
   } else if (score >= 65) {
-    return "○ 무난한 적합도! 개성 있는 인상으로 창의적인 업무에서 강점을 발휘할 수 있습니다. 독립적인 업무 스타일이 어울리며, 자신만의 영역에서 전문성을 쌓으면 크게 성장할 관상입니다.";
+    return "○ 무난한 지원자! 개성 있는 인상으로 창의적인 업무에서 강점을 보일 수 있습니다. 독립적인 업무 스타일이 어울리며, 전문 분야에서 성장 가능성이 있어 보입니다.";
   } else if (score >= 60) {
-    return "○ 보통 적합도! 편안하고 소탈한 인상입니다. 대인관계에서 부담 없이 다가갈 수 있는 분위기로, 팀 내 중재자 역할에 적합합니다. 자신감 있는 표정 연습이 업무 능력 어필에 도움이 됩니다.";
+    return "○ 보통 지원자! 편안하고 부담 없는 인상입니다. 팀 내에서 조화롭게 어울릴 수 있어 보이며, 업무 역량은 면접에서 더 확인이 필요합니다.";
   } else if (score >= 55) {
-    return "△ 발전 가능성 높음! 섬세하고 감수성이 풍부한 인상입니다. 예술적 감각이나 고객 공감 능력이 요구되는 업무에서 강점을 보일 수 있습니다. 밝은 표정 관리로 첫인상을 개선하면 좋겠습니다.";
+    return "△ 검토 필요 지원자! 섬세하고 감수성이 풍부해 보이는 인상입니다. 고객 공감 능력이 필요한 업무에 적합할 수 있으며, 면접에서 역량을 더 확인해보시길 권장합니다.";
   } else if (score >= 50) {
-    return "△ 잠재력 있음! 진지하고 깊이 있는 인상입니다. 겉으로는 과묵해 보이지만 내면의 열정이 큰 타입으로, 전문 분야에서 깊이 있는 성과를 낼 수 있습니다. 소통 능력을 키우면 시너지가 날 것입니다.";
+    return "△ 면접 권장 지원자! 진지하고 깊이 있어 보이는 인상입니다. 전문 분야에서 역량을 발휘할 수 있을 것 같으며, 실제 면접에서 커뮤니케이션 능력을 확인해보시길 권장합니다.";
   } else if (score >= 45) {
-    return "▽ 개선 여지 있음! 독특한 개성이 돋보이는 인상입니다. 창의적이고 자유로운 업무 환경에서 역량을 발휘할 수 있으며, 본인만의 스타일로 차별화된 성과를 낼 가능성이 있습니다.";
+    return "▽ 추가 확인 필요! 독특한 개성이 있는 인상입니다. 창의적인 업무 환경에서 역량을 발휘할 수 있을지 면접에서 확인이 필요합니다.";
   } else if (score >= 40) {
-    return "▽ 노력 필요! 다소 경직된 인상으로 보일 수 있습니다. 의식적으로 부드러운 표정을 짓고, 상대방과 눈 맞춤을 늘리면 업무 환경에서의 인상이 크게 개선될 것입니다.";
+    return "▽ 신중한 검토 필요! 다소 경직되어 보일 수 있는 인상입니다. 실제 면접에서 업무 태도와 커뮤니케이션 능력을 확인해보시길 권장합니다.";
   } else if (score >= 35) {
-    return "◇ 관리 필요! 피곤하거나 무표정해 보일 수 있는 인상입니다. 충분한 휴식과 함께 긍정적인 표정 연습이 필요합니다. 밝은 에너지를 보여주면 주변의 인식이 달라질 것입니다.";
+    return "◇ 면접 필수! 사진만으로는 판단이 어려운 인상입니다. 실제 면접에서 지원자의 역량과 태도를 직접 확인해보시길 권장합니다.";
   } else if (score >= 30) {
-    return "◇ 개선 권장! 첫인상에서 다소 차갑게 느껴질 수 있습니다. 미소와 친근한 제스처를 의식적으로 사용하면 대인관계와 업무 협업에서 긍정적인 변화가 있을 것입니다.";
+    return "◇ 직접 확인 권장! 사진 상의 인상이 실제와 다를 수 있습니다. 면접을 통해 지원자의 실제 모습과 역량을 확인해보시길 권장합니다.";
   } else {
-    return "※ 분석 어려움! 얼굴 인식이 불완전하거나 사진 품질 문제일 수 있습니다. 정면을 바라보는 밝은 사진으로 다시 분석해보시길 권장합니다.";
+    return "※ 분석 어려움! 사진 품질 또는 얼굴 인식 문제로 정확한 분석이 어렵습니다. 지원자의 다른 사진이나 면접을 통해 확인이 필요합니다.";
   }
 }
 

@@ -11,6 +11,7 @@ import '../../comunity/chat_detail_page.dart'; // ✅ 채팅 상세 페이지 im
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../../input_data/user/0_upload_shape.dart'; // ✅ 사진 등록 페이지 import
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -322,7 +323,103 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     }
   }
 
-  Future<void> applyToFavorite() async {
+  /// ✅ 유저 이미지가 있는지 확인
+  Future<bool> _checkUserHasImage() async {
+    try {
+      final url = Uri.parse(
+          "${AppConfig.apiBaseUrl}/user_career_input0/load?user_id=${widget.userId}");
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final images = data['images'] as List?;
+        return images != null && images.isNotEmpty;
+      }
+    } catch (e) {
+      debugPrint('❌ 이미지 확인 오류: $e');
+    }
+    return false;
+  }
+
+  /// ✅ 사진 등록 요청 팝업
+  void _showPhotoRequiredPopup() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text(
+          '사진 등록 필요',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'NotoSansKR',
+          ),
+          textAlign: TextAlign.center,
+        ),
+        content: const Text(
+          '지원하기 위해서는 프로필 사진이 필요합니다.\n사진을 등록해주세요!',
+          style: TextStyle(
+            fontSize: 14,
+            fontFamily: 'NotoSansKR',
+            color: Colors.black87,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              '취소',
+              style: TextStyle(
+                fontSize: 14,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              // 사진 등록 페이지로 이동
+              final result = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => UserCareerImage(
+                    userId: widget.userId,
+                    isEditMode: true, // 저장 후 돌아오도록
+                    requireImageForApply: true, // ✅ 지원하기 플로우: 최소 1장 필수
+                  ),
+                ),
+              );
+              // 사진 등록 완료 후 자동 지원
+              if (result == true && mounted) {
+                await _executeApply();
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEAB349),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              '등록하기',
+              style: TextStyle(
+                fontSize: 14,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ✅ 실제 지원 실행
+  Future<void> _executeApply() async {
     final url = Uri.parse("${AppConfig.apiBaseUrl}/user_apply/apply");
     final response = await http.post(
       url,
@@ -336,22 +433,40 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     );
 
     if (response.statusCode == 200 || response.statusCode == 409) {
-      setState(() {
-        isApplied = true;
-        isMutualChatReady = isApplied && isCorpLikedMe;
-      });
+      if (mounted) {
+        setState(() {
+          isApplied = true;
+          isMutualChatReady = isApplied && isCorpLikedMe;
+        });
+      }
       // 지원 직후 기업 찜 여부를 한번 더 확인(실시간 반영)
       await _checkCorpLikedMe();
       widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('지원이 완료되었습니다.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('지원이 완료되었습니다.')),
+        );
+      }
     } else {
       print('❌ 지원 실패: ${response.statusCode} - ${response.body}');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('지원에 실패했습니다. 다시 시도해주세요.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('지원에 실패했습니다. 다시 시도해주세요.')),
+        );
+      }
     }
+  }
+
+  Future<void> applyToFavorite() async {
+    // ✅ 먼저 유저 이미지가 있는지 확인
+    final hasImage = await _checkUserHasImage();
+    if (!hasImage) {
+      // 이미지가 없으면 팝업 표시
+      _showPhotoRequiredPopup();
+      return;
+    }
+    // 이미지가 있으면 바로 지원
+    await _executeApply();
   }
 
   /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용

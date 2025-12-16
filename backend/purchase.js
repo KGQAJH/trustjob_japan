@@ -578,10 +578,10 @@ router.post('/corp/use', async (req, res) => {
         [corp_id, product_id, order_id, useQty, useQty, receipt]
       );
     } else {
-      // 기존 씨앗에서 차감
+      // 기존 씨앗에서 차감 (corp_id를 숫자로 변환하여 비교)
       const [rows] = await conn.query(
            `SELECT * FROM corp_consumable_purchases
-            WHERE corp_id = ? AND product_id LIKE 'seed_%' AND remaining > 0
+            WHERE corp_id = CAST(? AS UNSIGNED) AND product_id LIKE 'seed_%' AND remaining > 0
              ORDER BY purchased_at ASC`,
             [corp_id]                      // 🔵 파라미터는 corp_id만
           );
@@ -626,7 +626,7 @@ router.post('/corp/use', async (req, res) => {
     const [[balanceResult]] = await conn.query(
       `SELECT COALESCE(SUM(remaining), 0) AS total_balance
        FROM corp_consumable_purchases
-       WHERE corp_id = ?`,
+       WHERE corp_id = CAST(? AS UNSIGNED)`,
       [corp_id]
     );
 

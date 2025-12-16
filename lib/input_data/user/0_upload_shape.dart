@@ -40,12 +40,16 @@ class UserCareerImage extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
   final CareerInputStep? initialStep; // 초기 스텝 설정
   final bool fileUploadOnly; // 파일 업로드 전용 모드
+  final bool isEditMode; // 프로필 편집 모드 (저장 후 이전 페이지로 돌아감)
+  final bool requireImageForApply; // ✅ 지원하기 플로우: 최소 1장 필수
 
   const UserCareerImage({
     Key? key,
     required this.userId,
     this.initialStep,
     this.fileUploadOnly = false,
+    this.isEditMode = false,
+    this.requireImageForApply = false, // ✅ 기본값 false (일반 모드)
   }) : super(key: key);
 
   @override
@@ -184,7 +188,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (_isSaving) return false;
     if (_isShortformCompressing) return false; // 숏폼 압축 중에는 버튼 비활성화
     if (_currentStep == CareerInputStep.images) {
-      return idPhotoPath?.isNotEmpty ?? false;
+      // ✅ 지원하기 플로우: 최소 1장 필수
+      if (widget.requireImageForApply) {
+        return _hasAnyPreviewImage; // 1장 이상 있어야 활성화
+      }
+      // ✅ 일반 모드: 이미지 없어도 다음 버튼 활성화
+      return true;
     }
     return true;
   }
@@ -255,8 +264,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (idPhotoPath?.isNotEmpty ?? false) {
       items.add(
         _PreviewItem(
-          isRequired: true,
-          label: '필수',
+          isRequired: false, // ✅ 항상 선택으로 표시
+          label: '선택', // ✅ 항상 선택으로 표시
           defaultAsset: 'assets/icon_img/input/id_pic_user.png',
           imagePath: idPhotoPath,
           onRemove: () => _removeImageForFrame(0),
@@ -408,7 +417,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_1');
-        debugPrint('📍 진행 상태 저장: career_1');
+        // ✅ shape_input_progress 삭제 (핫리로드 시 숏폼 페이지로 돌아가지 않도록)
+        await prefs.remove('shape_input_progress_$userId');
+        debugPrint('📍 진행 상태 저장: career_1, shape_input_progress 삭제');
       }
 
       if (mounted) {
@@ -589,6 +600,21 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       if (_currentStep == CareerInputStep.images) {
         await _uploadImageData();
         if (!mounted) return;
+
+        // ✅ isEditMode일 때는 이미지 저장 후 바로 이전 페이지로 돌아감
+        if (widget.isEditMode) {
+          debugPrint('📍 편집 모드 - 이미지 저장 완료, 이전 페이지로 이동');
+          Navigator.of(context).pop(true); // true 반환하여 새로고침 트리거
+          return;
+        }
+
+        // ✅ requireImageForApply 모드일 때는 이미지 저장 후 바로 이전 페이지로 돌아감
+        if (widget.requireImageForApply) {
+          debugPrint('📍 지원하기 플로우 - 이미지 저장 완료, 이전 페이지로 이동');
+          Navigator.of(context).pop(true); // true 반환하여 지원하기 계속 진행
+          return;
+        }
+
         setState(() {
           _currentStep = CareerInputStep.shortform;
         });
@@ -630,7 +656,10 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     _loadDataFromDB(); // ✅ DB에서 데이터 조회
     _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
-    _checkAndNavigateToSavedProgress(); // ✅ 저장된 진행 상태 확인 및 이동
+    // ✅ 편집 모드가 아닐 때만 저장된 진행 상태 확인 및 이동
+    if (!widget.isEditMode) {
+      _checkAndNavigateToSavedProgress();
+    }
   }
 
   @override
@@ -652,6 +681,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     required String? imagePath,
     required VoidCallback onTap,
     required VoidCallback onRemove,
+    String? label, // ✅ 프레임 내부 상단 라벨 (선택)
   }) {
     final bool hasImage = imagePath?.isNotEmpty ?? false;
     return GestureDetector(
@@ -669,6 +699,23 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         ),
         child: Stack(
           children: [
+            // ✅ 상단 라벨 (label이 있을 경우에만 표시)
+            if (label != null)
+              Positioned(
+                top: 4.h,
+                left: 0,
+                right: 0,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
             if (hasImage)
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
@@ -1011,40 +1058,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   // 이미지 제거 (프레임 인덱스별)
-  void _removeImageForFrame(int frameIndex) async {
-    // DB에서 이미지 삭제
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('userId') ?? widget.userId;
-
-      if (userId.isNotEmpty) {
-        // imageType 결정: frameIndex 0은 'main', 나머지는 'sub'
-        final imageType = frameIndex == 0 ? 'main' : 'sub';
-
-        debugPrint('[INFO] DB 이미지 삭제 시작 - type: $imageType');
-
-        try {
-          final deleteResponse = await http
-              .delete(
-                Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
-              )
-              .timeout(const Duration(seconds: 10));
-
-          debugPrint('[INFO] DB 이미지 삭제 응답: ${deleteResponse.statusCode}');
-
-          if (deleteResponse.statusCode == 200) {
-            final deleteData = jsonDecode(deleteResponse.body);
-            debugPrint('[INFO] DB 이미지 삭제 완료: ${deleteData['deleted']}개');
-          }
-        } catch (deleteError) {
-          debugPrint('[WARN] DB 이미지 삭제 중 오류: $deleteError');
-        }
-      }
-    } catch (e) {
-      debugPrint('[ERROR] 이미지 삭제 처리 중 오류: $e');
-    }
-
-    // 로컬 상태 업데이트
+  void _removeImageForFrame(int frameIndex) {
+    // ✅ 먼저 로컬 상태 즉시 업데이트 (UI 반응성 향상)
     setState(() {
       if (frameIndex == 0) {
         idPhotoPath = null;
@@ -1059,6 +1074,39 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _previewIndex = 0;
       }
     });
+
+    // ✅ 백그라운드에서 DB 삭제 수행
+    _deleteImageFromDB(frameIndex);
+  }
+
+  // DB에서 이미지 삭제
+  Future<void> _deleteImageFromDB(int frameIndex) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? widget.userId;
+
+      if (userId.isNotEmpty) {
+        // imageType 결정: frameIndex 0은 'main', 나머지는 'sub'
+        final imageType = frameIndex == 0 ? 'main' : 'sub';
+
+        debugPrint('[INFO] DB 이미지 삭제 시작 - type: $imageType, frameIndex: $frameIndex');
+
+        final deleteResponse = await http
+            .delete(
+              Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
+            )
+            .timeout(const Duration(seconds: 10));
+
+        debugPrint('[INFO] DB 이미지 삭제 응답: ${deleteResponse.statusCode}');
+
+        if (deleteResponse.statusCode == 200) {
+          final deleteData = jsonDecode(deleteResponse.body);
+          debugPrint('[INFO] DB 이미지 삭제 완료: ${deleteData['deleted']}개');
+        }
+      }
+    } catch (e) {
+      debugPrint('[ERROR] DB 이미지 삭제 중 오류: $e');
+    }
   }
 
   /// 서버에서 기존 숏폼 체크
@@ -1215,7 +1263,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     }
 
     // 진행 상태는 유지 (리로드 시 마지막 페이지로 이동)
-    if (widget.initialStep == null && !widget.fileUploadOnly) {
+    // ✅ requireImageForApply 모드에서는 진행 상태 복원 건너뛰기
+    if (widget.initialStep == null && !widget.fileUploadOnly && !widget.requireImageForApply) {
       final progressState = prefs.getString('shape_input_progress_$userId');
       debugPrint('📍 저장된 진행 상태: $progressState');
 
@@ -1230,8 +1279,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   /// 저장된 진행 상태 확인 및 해당 페이지로 이동
   Future<void> _checkAndNavigateToSavedProgress() async {
-    // fileUploadOnly 모드거나 initialStep이 지정된 경우 체크하지 않음
-    if (widget.fileUploadOnly || widget.initialStep != null) {
+    // fileUploadOnly 모드거나 initialStep이 지정된 경우 또는 requireImageForApply 모드인 경우 체크하지 않음
+    if (widget.fileUploadOnly || widget.initialStep != null || widget.requireImageForApply) {
       return;
     }
 
@@ -1432,8 +1481,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildPreviewCard(
-                    isRequired: true,
-                    label: '필수',
+                    isRequired: false, // ✅ 항상 선택으로 표시
+                    label: '선택', // ✅ 항상 선택으로 표시
                     defaultAsset: 'assets/icon_img/input/id_pic_user.png',
                     imagePath: null,
                     onRemove: () {},
@@ -1463,10 +1512,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 children: [
                   if (idPhotoPath == null)
                     _buildUploadFrame(
-                      isRequired: true,
+                      isRequired: false, // ✅ 항상 선택으로 표시
                       imagePath: idPhotoPath,
                       onTap: () => _pickImageForFrame(0),
                       onRemove: () => _removeImageForFrame(0),
+                      label: '정면사진', // ✅ 프레임 내부 상단에 라벨 표시
                     ),
                   if (optionalPhoto1Path == null)
                     _buildUploadFrame(
@@ -1496,7 +1546,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '필수 이미지는 정면을 보고 있는 사진을 업로드 해주세요!',
+                '첫번째 이미지는 정면을 보고 있는 사진을 업로드 해주세요!',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.grey[600],

@@ -12,6 +12,7 @@ import '../../input_data/corp/6_select_target_type.dart';
 import '../../input_data/corp/2_select_future_and_mood.dart';
 import '../../input_data/corp/7_select_target_personality.dart';
 import '../../input_data/corp/8_select_target_additional_data_etc.dart';
+import '../../input_data/corp/0_upload_shape.dart';
 import '../../input_data/corp/1_select_info.dart';
 import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
@@ -46,6 +47,11 @@ class _CorpProfileState extends State<CorpProfile>
   Map<String, dynamic> keywordsInfo = {};
   Map<String, dynamic> corpTargetInfo = {};
   Map<String, dynamic> corpInfo = {}; // 업종, 직원수, 매출 정보
+
+  // 프로필 이미지 스와이프
+  List<String> corpImages = []; // 이미지 URL 배열
+  int _currentImageIndex = 0;
+  final PageController _imagePageController = PageController();
 
   @override
   void initState() {
@@ -257,6 +263,29 @@ class _CorpProfileState extends State<CorpProfile>
             jobPreferences['nationality'] = finalCorpTargetInfo['nationality'];
           }
 
+          // 기업 이미지 배열 파싱
+          final corpFilesList = (data['corp_files'] ?? []) as List<dynamic>;
+          final parsedCorpImages = <String>[];
+
+          for (var file in corpFilesList) {
+            if (file is! Map) continue;
+            final fileType = file['file_type']?.toString().toLowerCase();
+            if (fileType == 'image') {
+              final imageUrl = file['file_url']?.toString() ?? '';
+              if (imageUrl.isNotEmpty) {
+                parsedCorpImages.add(imageUrl);
+              }
+            }
+          }
+
+          // 메인 이미지가 있으면 배열 맨 앞에 추가
+          final mainImageUrl = (users['corp_image'] ?? users['corp_logo'])?.toString() ?? '';
+          if (mainImageUrl.isNotEmpty && !parsedCorpImages.contains(mainImageUrl)) {
+            parsedCorpImages.insert(0, mainImageUrl);
+          }
+
+          debugPrint('📷 기업 이미지 개수: ${parsedCorpImages.length}');
+
           if (mounted) {
             setState(() {
               basicInfo = users;
@@ -266,6 +295,8 @@ class _CorpProfileState extends State<CorpProfile>
               keywordsInfo = parsedKeywordsInfo;
               corpTargetInfo = finalCorpTargetInfo;
               corpInfo = corpInfoData;
+              corpImages = parsedCorpImages;
+              _currentImageIndex = 0;
               isLoading = false;
             });
           }
@@ -411,8 +442,8 @@ class _CorpProfileState extends State<CorpProfile>
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-    final corpImageUrl =
-        basicInfo['corp_image'] ?? basicInfo['corp_logo'] ?? '';
+    // 이미지 배열이 비어있으면 기본 아이콘 표시
+    final hasImages = corpImages.isNotEmpty;
 
     return Stack(
       children: [
@@ -420,17 +451,28 @@ class _CorpProfileState extends State<CorpProfile>
           width: screenWidth,
           height: screenHeight * 0.4,
           color: Colors.grey[300],
-          child: (corpImageUrl.isNotEmpty)
-              ? WatermarkedNetworkImage(
-                  imageUrl: corpImageUrl,
-                  width: screenWidth,
-                  height: screenHeight * 0.4,
-                  fit: BoxFit.cover,
-                  errorWidget: Icon(
-                    Icons.business,
-                    size: screenWidth * 0.4,
-                    color: Colors.grey,
-                  ),
+          child: hasImages
+              ? PageView.builder(
+                  controller: _imagePageController,
+                  itemCount: corpImages.length,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _currentImageIndex = index;
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    return WatermarkedNetworkImage(
+                      imageUrl: corpImages[index],
+                      width: screenWidth,
+                      height: screenHeight * 0.4,
+                      fit: BoxFit.cover,
+                      errorWidget: Icon(
+                        Icons.business,
+                        size: screenWidth * 0.4,
+                        color: Colors.grey,
+                      ),
+                    );
+                  },
                 )
               : Icon(
                   Icons.business,
@@ -469,6 +511,60 @@ class _CorpProfileState extends State<CorpProfile>
             ),
           ),
         ),
+        // 우측 상단 수정 버튼
+        Positioned(
+          top: screenHeight * 0.02,
+          right: screenWidth * 0.03,
+          child: GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerImage(
+                    corpId: widget.corpId,
+                    isEditMode: true,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.edit, color: Color(0xFFEAB349), size: 20),
+            ),
+          ),
+        ),
+        // 이미지 인디케이터 (여러 장일 때만 표시)
+        if (corpImages.length > 1)
+          Positioned(
+            bottom: 16,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                corpImages.length,
+                (index) => Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _currentImageIndex == index
+                        ? const Color(0xFFEAB349)
+                        : Colors.white.withOpacity(0.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

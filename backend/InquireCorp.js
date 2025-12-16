@@ -113,32 +113,53 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
     console.log("[SQL RESULT] corp_keywords =>", keywordRows);
     const keywords = keywordRows.length > 0 ? keywordRows[0] : null;
 
-    // 5) 이미지 테이블 - main 우선, 없으면 최신 레코드
-    console.log(`[SQL] SELECT s3_key, compressed_s3_key FROM uploaded_images_corp WHERE corp_id=${corpId}`);
+    // 5) 이미지 테이블 - 모든 이미지 가져오기 (main 우선 정렬)
+    console.log(`[SQL] SELECT s3_key, compressed_s3_key, type FROM uploaded_images_corp WHERE corp_id=${corpId}`);
     const imageQuery = `
-      SELECT s3_key, compressed_s3_key
+      SELECT s3_key, compressed_s3_key, type
       FROM uploaded_images_corp
       WHERE corp_id = ?
-      ORDER BY 
+      ORDER BY
         CASE WHEN type = 'main' THEN 0 ELSE 1 END,
         upload_date DESC
-      LIMIT 1
     `;
     const [imageRows] = await pool.query(imageQuery, [corpId]);
-    console.log("[SQL RESULT] uploaded_images_corp =>", imageRows);
+    console.log("[SQL RESULT] uploaded_images_corp =>", imageRows.length, "개");
 
     let corpImageUrl = null;
-    if (imageRows.length > 0) {
-      const { compressed_s3_key, s3_key } = imageRows[0];
-      console.log(`[DEBUG] image row => compressed_s3_key=${compressed_s3_key}, s3_key=${s3_key}`);
+    const corpFiles = []; // 모든 이미지 배열
+
+    for (const row of imageRows) {
+      const { compressed_s3_key, s3_key, type } = row;
+      let imageUrl = null;
 
       // 압축본 우선
       if (compressed_s3_key && compressed_s3_key.trim() !== "") {
-        corpImageUrl = getPresignedUrl_corp(compressed_s3_key);
+        imageUrl = getPresignedUrl_corp(compressed_s3_key);
       } else if (s3_key && s3_key.trim() !== "") {
-        corpImageUrl = getPresignedUrl_corp(s3_key);
+        imageUrl = getPresignedUrl_corp(s3_key);
+      }
+
+      if (imageUrl) {
+        // 메인 이미지는 corp_image로 설정
+        if (type === 'main' && !corpImageUrl) {
+          corpImageUrl = imageUrl;
+        }
+        // 모든 이미지를 corp_files 배열에 추가
+        corpFiles.push({
+          file_type: 'image',
+          file_url: imageUrl,
+          type: type
+        });
       }
     }
+
+    // 메인 이미지가 없으면 첫 번째 이미지를 사용
+    if (!corpImageUrl && corpFiles.length > 0) {
+      corpImageUrl = corpFiles[0].file_url;
+    }
+
+    console.log(`[DEBUG] 총 이미지 개수: ${corpFiles.length}, 메인 이미지: ${corpImageUrl ? '있음' : '없음'}`);
 
     // 종합 데이터
     const corpData = {
@@ -146,11 +167,12 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
         ...companyInfo,  // ✅ company 테이블 정보 포함
 
         ...basicInfo,
-        corp_image: corpImageUrl,  // presigned URL
+        corp_image: corpImageUrl,  // presigned URL (메인 이미지)
       },
       corp_intro: intro,
       job_preferences: recruitment,
       user_keywords: keywords,
+      corp_files: corpFiles,  // ✅ 모든 이미지 배열 추가
     };
 
     console.log(`[SUCCESS] corpId=${corpId} 데이터 반환 =>`, corpData);

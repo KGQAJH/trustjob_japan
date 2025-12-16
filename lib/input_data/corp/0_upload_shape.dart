@@ -31,8 +31,13 @@ class _PreviewItem {
 
 class CorpCareerImage extends StatefulWidget {
   final String corpId; // ✅ 이 줄 추가
+  final bool isEditMode; // 프로필 편집 모드 (저장 후 이전 페이지로 돌아감)
 
-  const CorpCareerImage({Key? key, required this.corpId}) : super(key: key);
+  const CorpCareerImage({
+    Key? key,
+    required this.corpId,
+    this.isEditMode = false,
+  }) : super(key: key);
 
   @override
   CorpCareerInputImageState createState() => CorpCareerInputImageState();
@@ -356,11 +361,31 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   // 외부에서 호출할 수 있는 public 메서드
   Future<void> saveDataToServer() async {
     if (_isSaving) return;
+
+    // ✅ 필수 이미지(로고) 체크
+    if (logoPath == null || logoPath!.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("기업 로고는 필수입니다. 로고를 등록해주세요.")),
+        );
+      }
+      return;
+    }
+
     setState(() {
       _isSaving = true;
     });
     try {
       await _saveData();
+
+      // ✅ isEditMode일 때는 이미지 저장 후 바로 이전 페이지로 돌아감
+      if (widget.isEditMode) {
+        debugPrint('📍 편집 모드 - 이미지 저장 완료, 이전 페이지로 이동');
+        if (mounted) {
+          Navigator.of(context).pop(true); // true 반환하여 새로고침 트리거
+        }
+        return;
+      }
 
       // ✅ 경력 입력 진행 상태 저장
       final prefs = await SharedPreferences.getInstance();
@@ -633,11 +658,10 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     }
   }
 
-  // 이미지 제거 (프레임 인덱스별) - DB에서도 즉시 삭제
-  Future<void> _removeImageForFrame(int frameIndex) async {
+  // 이미지 제거 (프레임 인덱스별)
+  void _removeImageForFrame(int frameIndex) {
+    // 삭제할 이미지 URL 저장 (DB 삭제용)
     String? imageToDelete;
-
-    // 삭제할 이미지 경로 확인
     if (frameIndex == 0) {
       imageToDelete = logoPath;
     } else if (frameIndex == 1) {
@@ -650,32 +674,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       imageToDelete = interior2Path;
     }
 
-    // S3 URL인 경우 서버에서 삭제
-    if (imageToDelete != null && _isS3Url(imageToDelete)) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final corpId = prefs.getString('corpId') ?? widget.corpId;
-
-        final response = await http.delete(
-          Uri.parse('$serverUrl/deleteImage'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'corpId': corpId,
-            'imageUrl': imageToDelete,
-          }),
-        );
-
-        if (response.statusCode == 200) {
-          debugPrint('🗑️ DB에서 이미지 삭제 완료: $imageToDelete');
-        } else {
-          debugPrint('❌ 이미지 삭제 실패: ${response.body}');
-        }
-      } catch (e) {
-        debugPrint('❌ 이미지 삭제 중 오류: $e');
-      }
-    }
-
-    // UI 상태 업데이트
+    // ✅ 먼저 로컬 상태 즉시 업데이트 (UI 반응성 향상)
     setState(() {
       if (frameIndex == 0) {
         logoPath = null;
@@ -697,6 +696,38 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         _previewIndex = 0;
       }
     });
+
+    // ✅ 백그라운드에서 DB 삭제 수행
+    if (imageToDelete != null && _isS3Url(imageToDelete)) {
+      _deleteImageFromDB(imageToDelete);
+    }
+  }
+
+  // DB에서 이미지 삭제
+  Future<void> _deleteImageFromDB(String imageUrl) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corpId') ?? widget.corpId;
+
+      debugPrint('[INFO] DB 이미지 삭제 시작 - imageUrl: $imageUrl');
+
+      final response = await http.delete(
+        Uri.parse('$serverUrl/deleteImage'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'corpId': corpId,
+          'imageUrl': imageUrl,
+        }),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        debugPrint('[INFO] DB 이미지 삭제 완료: $imageUrl');
+      } else {
+        debugPrint('[ERROR] 이미지 삭제 실패: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('[ERROR] DB 이미지 삭제 중 오류: $e');
+    }
   }
 
   // 업로드 프레임 빌드 (90x90 정사각형)

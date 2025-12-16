@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:ui'; // ✅ ImageFilter를 위한 import
 import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
 import 'package:http/http.dart' as http;
 import 'package:trustjob/maching_card/user/match_card_corp.dart';
@@ -44,7 +45,9 @@ class PopupInfoMiniUser extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               // ─── 유저 이미지 ───────────────
-              _imageStrip(user['images']),
+              // ✅ 유저가 기업에 지원했는지 여부 확인
+              // ✅ 유저가 기업에 지원했는지 여부 (hasApplied == true이면 지원 완료)
+              _imageStrip(user['images'], user['hasApplied'] == true),
               const SizedBox(height: 24),
               // ─── 기본 정보 ───────────────────────────
               _infoRow('💼 구직직종', _stringOrJoined(user['userJobs'])),
@@ -132,7 +135,8 @@ class PopupInfoMiniUser extends StatelessWidget {
   }
 
   /// 다양한 형태(String | List | Map)를 받아 첫 이미지 URL을 추출해서 표시
-  Widget _imageStrip(dynamic imagesLike) {
+  /// ✅ hasUserApplied: 유저가 기업에 지원했는지 여부
+  Widget _imageStrip(dynamic imagesLike, bool hasUserApplied) {
     List<String> urls = [];
 
     if (imagesLike is List) {
@@ -150,13 +154,74 @@ class PopupInfoMiniUser extends StatelessWidget {
 
     final url = urls.first; // 첫 번째 이미지만 사용
 
+    // ✅ 유저가 지원한 경우 이미지 그대로 표시
+    if (hasUserApplied) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: WatermarkedNetworkImage(
+          imageUrl: url,
+          width: double.infinity,
+          height: 220,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    // ✅ 유저가 지원하지 않은 경우 블러 처리 + 잠금 아이콘
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: WatermarkedNetworkImage(
-        imageUrl: url,
+      child: SizedBox(
         width: double.infinity,
         height: 220,
-        fit: BoxFit.cover,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // 블러 처리된 이미지
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+              child: WatermarkedNetworkImage(
+                imageUrl: url,
+                width: double.infinity,
+                height: 220,
+                fit: BoxFit.cover,
+              ),
+            ),
+            // 어두운 오버레이
+            Container(
+              color: Colors.black.withOpacity(0.3),
+            ),
+            // 잠금 아이콘 및 메시지
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    size: 48,
+                    color: Colors.white.withOpacity(0.9),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      '지원한 유저만\n사진을 볼 수 있습니다',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -454,7 +454,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
         _checkGlobalLocks();
       }
 
-      setState(() {});
+      if (mounted) setState(() {});
     });
   }
 
@@ -490,15 +490,17 @@ class _SubscriptionPageState extends State<SubscriptionPage>
       final resultSearchA = await checkSearchAdPurchased(corpId, 'SEARCH_A');
       final resultSearchB = await checkSearchAdPurchased(corpId, 'SEARCH_B');
       final resultSearchC = await checkSearchAdPurchased(corpId, 'SEARCH_C');
-      setState(() {
-        isAPurchased = resultA;
-        isBPurchased = resultB;
-        isCPurchased = resultC;
-        isSearchPurchased = resultSearch;
-        isSearchAPurchased = resultSearchA;
-        isSearchBPurchased = resultSearchB;
-        isSearchCPurchased = resultSearchC;
-      });
+      if (mounted) {
+        setState(() {
+          isAPurchased = resultA;
+          isBPurchased = resultB;
+          isCPurchased = resultC;
+          isSearchPurchased = resultSearch;
+          isSearchAPurchased = resultSearchA;
+          isSearchBPurchased = resultSearchB;
+          isSearchCPurchased = resultSearchC;
+        });
+      }
     } catch (e) {
       print("❌ 광고 구매 여부 로딩 실패: $e");
     }
@@ -548,10 +550,12 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
-        setState(() {
-          userCoin = int.tryParse(data['balance'].toString()) ??
-              0; // ← 여기서 문자열을 int로 변환
-        });
+        if (mounted) {
+          setState(() {
+            userCoin = int.tryParse(data['balance'].toString()) ??
+                0; // ← 여기서 문자열을 int로 변환
+          });
+        }
       } else {
         debugPrint("보유 씨앗 가져오기 실패 ${res.statusCode}");
       }
@@ -665,6 +669,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     if (corpId == null) return;
 
     // 🔐 처리 시작 - 중복 클릭 차단
+    if (!mounted) return;
     setState(() {
       _processingItemId = productId;
     });
@@ -750,25 +755,27 @@ class _SubscriptionPageState extends State<SubscriptionPage>
           }
         }
 
-        setState(() {
-          userCoin -= cost;
-          // 그룹 단위로 구매 상태 설정 (메인 광고 하나 구매 시 전체 비활성화)
-          if (item['product_id'] == 'corp_ad_A' ||
-              item['product_id'] == 'corp_ad_B' ||
-              item['product_id'] == 'corp_ad_C') {
-            isAPurchased = true;
-            isBPurchased = true;
-            isCPurchased = true;
-          }
-          // 서치 광고 하나 구매 시 서치 그룹 전체 비활성화
-          if (item['product_id'] == 'corp_ad_search_a' ||
-              item['product_id'] == 'corp_ad_search_b' ||
-              item['product_id'] == 'corp_ad_search_c') {
-            isSearchAPurchased = true;
-            isSearchBPurchased = true;
-            isSearchCPurchased = true;
-          }
-        });
+        if (mounted) {
+          setState(() {
+            userCoin -= cost;
+            // 그룹 단위로 구매 상태 설정 (메인 광고 하나 구매 시 전체 비활성화)
+            if (item['product_id'] == 'corp_ad_A' ||
+                item['product_id'] == 'corp_ad_B' ||
+                item['product_id'] == 'corp_ad_C') {
+              isAPurchased = true;
+              isBPurchased = true;
+              isCPurchased = true;
+            }
+            // 서치 광고 하나 구매 시 서치 그룹 전체 비활성화
+            if (item['product_id'] == 'corp_ad_search_a' ||
+                item['product_id'] == 'corp_ad_search_b' ||
+                item['product_id'] == 'corp_ad_search_c') {
+              isSearchAPurchased = true;
+              isSearchBPurchased = true;
+              isSearchCPurchased = true;
+            }
+          });
+        }
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
         await _fetchUserCoin();
@@ -923,10 +930,12 @@ class _SubscriptionPageState extends State<SubscriptionPage>
       }
     }
 
-    setState(() {
-      _products = response.productDetails;
-      _loading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _products = response.productDetails;
+        _loading = false;
+      });
+    }
     debugPrint('📦 [PRODUCTS] 상품 로딩 완료 (_products.length=${_products.length})');
   }
 
@@ -942,9 +951,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     _processingItemId = pd.id;
 
     // 💳 결제 진행 중 플래그 설정 (로딩 오버레이 표시)
-    setState(() {
-      _isPurchasing = true;
-    });
+    if (mounted) {
+      setState(() {
+        _isPurchasing = true;
+      });
+    }
 
     final param = PurchaseParam(productDetails: pd);
 
@@ -954,10 +965,10 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     } catch (e) {
       debugPrint('❌ [BUY] buyConsumable 호출 실패: $e');
       _processingItemId = null;
-      setState(() {
-        _isPurchasing = false; // 실패 시 로딩 해제
-      });
       if (mounted) {
+        setState(() {
+          _isPurchasing = false; // 실패 시 로딩 해제
+        });
         msgbox(context, '오류', '구매 시작 실패: $e', true, () {});
       }
     }
@@ -2774,9 +2785,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     }
 
     // 장바구니 비우기
-    setState(() {
-      _cartItems.clear();
-    });
+    if (mounted) {
+      setState(() {
+        _cartItems.clear();
+      });
+    }
   }
 
   /// 장바구니 섹션 빌드

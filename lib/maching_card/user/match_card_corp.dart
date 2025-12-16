@@ -185,6 +185,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     isLiked = widget.userData['isLiked'] ?? widget.isLiked;
     _user = widget.userData ?? {};
     _score = widget.matchScore ?? {};
+    // ✅ hasApplied 초기값 설정 (유저가 기업에 지원했는지 여부)
+    hasUserApplied = widget.userData['hasApplied'] == true;
 
     // ✅ age 없으면 birthdate로 계산
     if (_user['age'] == null && _user['birthdate'] != null) {
@@ -779,7 +781,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         setState(() {
-          hasUserApplied = data['applied'] ?? false;
+          // ✅ 숫자 1 또는 boolean true 둘 다 처리
+          hasUserApplied = data['applied'] == 1 || data['applied'] == true;
           isMutualChatReady = hasUserApplied && isLiked;
         });
       }
@@ -1587,8 +1590,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ✅ 최상단 이미지 (항상 표시)
-                  _buildImage(_user['userImage1']),
+                  // ✅ 최상단 이미지 (지원한 경우에만 표시, 미지원 시 블러 처리)
+                  _buildConditionalImage(_user['userImage1']),
 
                   // ✅ 탭 네비게이션
                   _buildTabNavigation(),
@@ -1654,7 +1657,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   if (_user['userImage2'] != null &&
                       _user['userImage2'].toString().isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    _buildImage(_user['userImage2']),
+                    _buildConditionalImage(_user['userImage2']),
                     const SizedBox(height: 10),
                   ],
 
@@ -1677,7 +1680,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   if (_user['userImage3'] != null &&
                       _user['userImage3'].toString().isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    _buildImage(_user['userImage3']),
+                    _buildConditionalImage(_user['userImage3']),
                     const SizedBox(height: 10),
                   ],
 
@@ -1700,7 +1703,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   if (_user['userImage4'] != null &&
                       _user['userImage4'].toString().isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    _buildImage(_user['userImage4']),
+                    _buildConditionalImage(_user['userImage4']),
                     const SizedBox(height: 10),
                   ],
 
@@ -1721,7 +1724,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   if (_user['userImage5'] != null &&
                       _user['userImage5'].toString().isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    _buildImage(_user['userImage5']),
+                    _buildConditionalImage(_user['userImage5']),
                     const SizedBox(height: 10),
                   ],
 
@@ -2831,6 +2834,83 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ✅ 조건부 이미지 빌드 (지원한 경우에만 이미지 표시, 미지원 시 블러 처리)
+  Widget _buildConditionalImage(String? imageUrl) {
+    // 이미지 URL이 없으면 기본 이미지 표시
+    if (imageUrl == null || imageUrl.isEmpty) {
+      return SizedBox(
+        width: double.infinity,
+        height: 550,
+        child: Container(
+          color: Colors.grey[300],
+          alignment: Alignment.center,
+          child: Image.asset(
+            'assets/icon_img/match/no_img_user.png',
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+
+    // 유저가 이 기업에 지원한 경우에만 실제 이미지 표시
+    if (hasUserApplied) {
+      return _buildImage(imageUrl);
+    }
+
+    // 미지원 시 블러 처리된 이미지 표시
+    return SizedBox(
+      width: double.infinity,
+      height: 550,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 블러 처리된 이미지
+          ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+            child: WatermarkedNetworkImage(
+              imageUrl: imageUrl,
+              width: double.infinity,
+              height: 550,
+              fit: BoxFit.cover,
+              errorWidget: Container(
+                color: Colors.grey[300],
+                alignment: Alignment.center,
+                child: Image.asset(
+                  'assets/icon_img/match/no_img_user.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+          // 안내 메시지 오버레이
+          Container(
+            color: Colors.black.withOpacity(0.3),
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.lock_outline,
+                  size: 48,
+                  color: Colors.white.withOpacity(0.9),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '지원한 유저만 사진을 볼 수 있습니다',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.9),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
