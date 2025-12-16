@@ -77,11 +77,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         setState(() {
           hasUnreadMessages = hasUnread;
         });
-      } else {
-        debugPrint('[채팅방 응답 실패] ${res.statusCode} - ${res.body}');
       }
     } catch (e) {
-      debugPrint('[채팅 읽음 확인 오류] $e');
+      // 채팅 읽음 확인 오류 무시
     }
   }
 
@@ -101,16 +99,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     final url = Uri.parse("${AppConfig.apiBaseUrl}/notifications?$queryParam");
 
     final res = await http.get(url);
-    print('🔔 알림 조회 API 호출: $url');
-    print('🔔 알림 조회 응답 상태: ${res.statusCode}');
-    print('🔔 알림 조회 응답 본문: ${res.body}');
 
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
 
       if (data['success'] == true && data['notifications'] is List) {
         final List<dynamic> list = data['notifications'];
-        print('🔔 조회된 알림 수: ${list.length}');
 
         setState(() {
           alarms = list
@@ -143,16 +137,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           headers: {'Content-Type': 'application/json'},
           body: json.encode(readAllBody),
         );
-        print(
-            '[readAll trigger] result: ${patchRes.statusCode} ${patchRes.body}');
       } else {
-        debugPrint('❌ 응답 내에 notifications 필드 없음: $data');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('알림을 불러오지 못했습니다.')),
         );
       }
     } else {
-      debugPrint('❌ 알림 API 실패: ${res.statusCode} - ${res.body}');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('서버 오류로 알림을 가져올 수 없습니다.')),
       );
@@ -237,7 +227,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           }
         }
       } catch (e) {
-        debugPrint('[리뷰 통계 조회 오류] $e');
+        // 리뷰 통계 조회 오류 무시
       }
 
       // 프로필 정보 추출
@@ -616,7 +606,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         },
       );
     } catch (e) {
-      debugPrint('프로필 정보 가져오기 오류: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('프로필 정보를 불러오는 중 오류가 발생했습니다.')),
       );
@@ -651,10 +640,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       }
 
       // 거절 API 호출 (job_card 시스템)
-      debugPrint('🔔 [거절 API 호출 시작]');
-      debugPrint(
-          '🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
-
       final response = await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/notifications/reject'),
         headers: {'Content-Type': 'application/json'},
@@ -667,12 +652,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         }),
       );
 
-      debugPrint('🔔 [거절 API 응답] statusCode: ${response.statusCode}');
-      debugPrint('🔔 [거절 API 응답] body: ${response.body}');
-
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        debugPrint('🔔 [거절 성공] data: $data');
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('거절 처리되었습니다.')),
@@ -680,16 +661,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         // 알림 목록 새로고침
         _fetchAlarms();
       } else {
-        debugPrint(
-            '🔔 [거절 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text('거절 처리 중 오류가 발생했습니다. (${response.statusCode})')),
         );
       }
     } catch (e) {
-      debugPrint('🔔 [거절 처리 예외] error: $e');
-      debugPrint('🔔 [거절 처리 예외] stackTrace: ${StackTrace.current}');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('거절 처리 중 오류가 발생했습니다: $e')),
       );
@@ -724,10 +701,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       }
 
       // 수락 API 호출 (job_card 시스템)
-      debugPrint('🔔 [수락 API 호출 시작]');
-      debugPrint(
-          '🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
-
       final response = await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/notifications/accept'),
         headers: {'Content-Type': 'application/json'},
@@ -740,12 +713,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         }),
       );
 
-      debugPrint('🔔 [수락 API 응답] statusCode: ${response.statusCode}');
-      debugPrint('🔔 [수락 API 응답] body: ${response.body}');
-
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        debugPrint('🔔 [수락 성공] data: $data');
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(data['message'] ?? '수락 처리되었습니다.')),
@@ -753,17 +722,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
         // 채팅방이 생성된 경우 채팅 페이지로 이동
         if (data['chat_room_id'] != null) {
-          debugPrint('🔔 [채팅방 생성됨] chat_room_id: ${data['chat_room_id']}');
-
           // 서버 응답에서 채팅방 정보 추출
           final chatUserId = data['chat_user_id']?.toString() ?? '';
           final chatCorpId = data['chat_corp_id']?.toString() ?? '';
 
-          debugPrint('🔔 [채팅방 이동] userId: $chatUserId, corpId: $chatCorpId');
-
           // chatUserId와 chatCorpId가 비어있지 않은지 확인
           if (chatUserId.isEmpty || chatCorpId.isEmpty) {
-            debugPrint('❌ [채팅방 이동 실패] userId 또는 corpId가 비어있음');
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('채팅방 정보를 불러올 수 없습니다.')),
             );
@@ -790,7 +754,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       } else if (response.statusCode == 400) {
         // ✅ 이미 수락된 지원자가 있는 경우
         final data = jsonDecode(response.body);
-        debugPrint('🔔 [수락 API 오류] already_accepted: ${data['already_accepted']}');
 
         if (data['already_accepted'] == true) {
           // 팝업 표시
@@ -835,16 +798,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           );
         }
       } else {
-        debugPrint(
-            '🔔 [수락 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text('수락 처리 중 오류가 발생했습니다. (${response.statusCode})')),
         );
       }
     } catch (e) {
-      debugPrint('🔔 [수락 처리 예외] error: $e');
-      debugPrint('🔔 [수락 처리 예외] stackTrace: ${StackTrace.current}');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('수락 처리 중 오류가 발생했습니다: $e')),
       );
@@ -876,7 +835,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       final corpId = widget.corpId ?? prefs.getString('corpId') ?? '';
 
       if (corpId.isEmpty) {
-        debugPrint('🔔 [유저 카드 이동 오류] corpId가 없습니다.');
         return;
       }
 
@@ -916,7 +874,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           );
         } else {
           // 매칭 목록에 없으면 기본 API로 조회
-          debugPrint('🔔 [유저 카드] 매칭 목록에 없음, 기본 API 사용');
           final basicResponse = await http.get(
             Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId'),
           );
@@ -950,7 +907,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         }
       }
     } catch (e) {
-      debugPrint('🔔 [유저 카드 이동 오류] $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('카드를 불러오는데 실패했습니다.')),
       );
@@ -964,7 +920,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       final userId = widget.userId ?? prefs.getString('userId') ?? '';
 
       if (userId.isEmpty) {
-        debugPrint('🔔 [기업 카드 이동 오류] userId가 없습니다.');
         return;
       }
 
@@ -999,7 +954,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           );
         } else {
           // 매칭 목록에 없으면 기본 API로 조회
-          debugPrint('🔔 [기업 카드] 매칭 목록에 없음, 기본 API 사용');
           final basicResponse = await http.get(
             Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/$corpId'),
           );
@@ -1027,7 +981,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         }
       }
     } catch (e) {
-      debugPrint('🔔 [기업 카드 이동 오류] $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('카드를 불러오는데 실패했습니다.')),
       );
@@ -1065,7 +1018,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         }
       }
     } catch (e) {
-      debugPrint('🔔 [지원 상태 확인 오류] $e');
+      // 지원 상태 확인 오류 무시
     }
     return null;
   }
@@ -1103,11 +1056,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         return GestureDetector(
           behavior: HitTestBehavior.opaque, // ✅ 터치 영역 확장
           onTap: () async {
-            debugPrint('🔔🔔🔔 [알림 터치] index: $index, alarm: ${alarm['message']}'); // ✅ 터치 로그
-
             // 중복 클릭 방지
             if (_isNavigating) {
-              debugPrint('🔔 [중복 클릭 방지] 이미 처리 중입니다.');
               return;
             }
 
@@ -1163,22 +1113,16 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
             // ✅ 페이 지급 확인/요청 알림인 경우 직잡 히스토리 탭으로 이동
             if (typeCode == 'payment_confirmed' || typeCode == 'payment_requested') {
-              debugPrint('🔔 [페이 지급 알림 클릭] 직잡 히스토리 탭으로 이동, typeCode: $typeCode');
               _navigateToJobHistory();
               return;
             }
 
             // 수락 알림인 경우 채팅방으로 이동
             if (typeCode == 'job_accept') {
-              debugPrint('🔔 [수락 알림 클릭] 채팅방으로 이동');
-
               // 알림 데이터에서 채팅방 정보 추출
               final chatRoomId = alarm['chat_room_id']?.toString();
               final chatUserId = alarm['chat_user_id']?.toString();
               final chatCorpId = alarm['chat_corp_id']?.toString();
-
-              debugPrint(
-                  '🔔 [채팅방 정보] chatRoomId: $chatRoomId, chatUserId: $chatUserId, chatCorpId: $chatCorpId');
 
               if (!mounted) {
                 _isNavigating = false;
@@ -1201,13 +1145,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             }
 
             // job_apply 알림 처리
-            debugPrint(
-                '🔔 [알림 클릭] typeCode: $typeCode, senderId: $senderId, senderType: $senderType');
-
             if (typeCode == 'job_apply') {
               final message = alarm['message'] ?? '';
-
-              debugPrint('🔔 [job_apply 알림] message: $message');
 
               // 알림 데이터에서 job_post_id 추출
               String? jobPostId;
@@ -1233,14 +1172,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 jobPostId = alarm['job_post_id']?.toString();
               }
 
-              debugPrint(
-                  '🔔 [job_apply job_post_id 추출] linkUrl: $linkUrlForApply, jobPostId: $jobPostId');
-              debugPrint(
-                  '🔔 [job_apply 상대방 프로필] senderId: $senderId, senderType: $senderType');
-
               // ✅ 이미 수락/거절 되었는지 확인 (메시지 기반 + API 기반)
               if (message.contains('함께 하게되었어요') || message.contains('수락')) {
-                debugPrint('🔔 [이미 수락된 알림] 직잡 히스토리 탭으로 이동');
                 _navigateToJobHistory();
                 return;
               }
@@ -1248,11 +1181,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               // ✅ 백엔드 API로 지원 상태 확인 (senderId=지원자, jobPostId=게시물)
               if (jobPostId != null && senderId != null && senderType != null) {
                 final applyStatus = await _checkApplyStatus(jobPostId, senderId, senderType);
-                debugPrint('🔔 [지원 상태 확인] status: $applyStatus');
 
                 if (applyStatus == 'accepted' || applyStatus == 'rejected') {
                   // 이미 수락/거절된 경우 히스토리 탭으로 이동
-                  debugPrint('🔔 [이미 처리된 지원] 직잡 히스토리 탭으로 이동 (status: $applyStatus)');
                   _navigateToJobHistory();
                   return;
                 }
@@ -1279,18 +1210,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     hasGameulInMessage ||
                     hasJobPostIdInMessage);
 
-            debugPrint('🔔 [알림 구분] typeCode: $typeCode');
-            debugPrint('🔔 [알림 구분] hasJobPostId: $hasJobPostId');
-            debugPrint('🔔 [알림 구분] hasPostIdInLink: $hasPostIdInLink');
-            debugPrint('🔔 [알림 구분] hasGameulInMessage: $hasGameulInMessage');
-            debugPrint(
-                '🔔 [알림 구분] hasJobPostIdInMessage: $hasJobPostIdInMessage');
-            debugPrint(
-                '🔔 [알림 구분] isJobCardNotification: $isJobCardNotification');
-
             if (isJobCardNotification) {
               // job_card 관련 알림: 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
-              debugPrint('🔔 [job_card 알림] 프로필 다이얼로그 표시 (거절/수락 버튼 포함)');
 
               // 알림 데이터에서 job_post_id 추출
               String? jobPostId;
@@ -1322,38 +1243,27 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 jobPostId = senderId;
               }
 
-              debugPrint(
-                  '🔔 [job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
-              debugPrint(
-                  '🔔 [상대방 프로필] senderId: $senderId, senderType: $senderType');
-
               // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
               await _showProfileDialog(senderId, senderType,
                   jobPostId: jobPostId);
               _isNavigating = false; // 플래그 리셋
             } else if (senderId != null && senderType != null) {
               // ✅ 지원/찜 알림: match_card로 이동 (apply, corp_favorite 등)
-              debugPrint('🔔 [지원/찜 알림] match_card로 이동, typeCode: $typeCode');
-
               // match_card로 이동
               if (senderType == 'user') {
                 // 기업이 유저 카드를 봐야 함 - MatchUserCardFromCorp
-                debugPrint('🔔 [apply/corp_favorite] 유저가 기업에 지원 → MatchUserCardFromCorp로 이동');
 
                 // 유저 데이터를 가져와서 match_card로 이동
                 await _navigateToUserCard(senderId);
                 _isNavigating = false; // 플래그 리셋
               } else if (senderType == 'corp') {
                 // 유저가 기업 카드를 봐야 함 - MatchUserCardUnified
-                debugPrint('🔔 [apply/corp_favorite] 기업이 유저를 찜 → MatchUserCardUnified로 이동');
 
                 // 기업 데이터를 가져와서 match_card로 이동
                 await _navigateToCorpCard(senderId);
                 _isNavigating = false; // 플래그 리셋
               }
             } else {
-              debugPrint(
-                  '⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType, typeCode=$typeCode');
               _isNavigating = false; // 플래그 리셋
             }
           },

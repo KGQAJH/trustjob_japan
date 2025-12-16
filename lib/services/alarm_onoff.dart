@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -51,10 +51,6 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
     _pushAlarmEnabled = prefs.getBool('pushAlarmEnabled') ?? true;
     _notificationAlarmEnabled =
         prefs.getBool('notificationAlarmEnabled') ?? true;
-
-    print(
-        '🔍 로컬에서 로드된 설정: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
-
     // UI 먼저 업데이트
     if (mounted) {
       setState(() {
@@ -75,16 +71,13 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         // userId가 있으면 개인 회원으로 처리
         queryParam = 'user_id=${widget.userId}';
         isUser = true;
-        print('🔍 개인 회원으로 서버 조회: $queryParam');
       } else if ((_corpId ?? widget.corpId) != null &&
           (_corpId ?? widget.corpId) != 'null') {
         // corpId가 있고 'null'이 아니면 기업 회원으로 처리
         queryParam = 'corp_id=${_corpId ?? widget.corpId}';
         isUser = false;
-        print('🔍 기업 회원으로 서버 조회: $queryParam');
       } else {
         // 둘 다 없으면 서버 조회 생략
-        print('⚠️ userId와 corpId 모두 없음 - 서버 조회 생략');
         return;
       }
 
@@ -112,12 +105,6 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
           _notificationAlarmEnabled = notifSetting is bool
               ? notifSetting
               : (notifSetting == 1 || notifSetting == true);
-
-          print('🔍 서버에서 로드된 설정값:');
-          print('  - chat_alarm_enabled: $chatSetting → $_chatAlarmEnabled');
-          print('  - push_alarm_enabled: $pushSetting → $_pushAlarmEnabled');
-          print(
-              '  - notification_alarm_enabled: $notifSetting → $_notificationAlarmEnabled');
         }
       }
 
@@ -141,12 +128,6 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
           // 광고성 정보 알림 전체 토글 상태 설정
           _marketingAllEnabled = _marketingTermsEnabled;
           _marketingPushEnabled = _marketingTermsEnabled;
-
-          print('🔍 광고성 정보 알림 설정 로드:');
-          print(
-              '  - marketing_terms: $marketingTerms → $_marketingTermsEnabled');
-          print('  - _marketingAllEnabled: $_marketingAllEnabled');
-          print('  - _marketingPushEnabled: $_marketingPushEnabled');
         }
       }
 
@@ -155,10 +136,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         setState(() {});
       }
     } catch (e) {
-      print('서버에서 알람 설정 로드 실패: $e');
       // 서버 로드 실패 시 로컬 설정을 그대로 유지 (이미 _loadSettings()에서 로드됨)
-      print(
-          '로컬 설정 유지: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
     }
   }
 
@@ -180,46 +158,28 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
       // userId가 있으면 개인 회원으로 처리
       if (widget.userId.isNotEmpty) {
         body['user_id'] = widget.userId;
-        print('🔍 개인 회원으로 서버 저장: user_id=${widget.userId}');
       } else if ((_corpId ?? widget.corpId) != null &&
           (_corpId ?? widget.corpId) != 'null') {
         body['corp_id'] = _corpId ?? widget.corpId;
-        print('🔍 기업 회원으로 서버 저장: corp_id=${_corpId ?? widget.corpId}');
       } else {
-        print('⚠️ userId와 corpId 모두 없음 - 서버 저장 실패');
         throw Exception('사용자 정보를 찾을 수 없습니다.');
       }
 
       // 디버깅 로그 추가
-      print('🔍 Request URL: $url');
-      print('🔍 Request Body: ${jsonEncode(body)}');
-      print('🔍 currentUserType: ${widget.currentUserType}');
-      print('🔍 userId: ${widget.userId}');
-      print('🔍 corpId: ${_corpId ?? widget.corpId}');
-
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
-
-      print('🔍 Response Status: ${response.statusCode}');
-      print('🔍 Response Body: ${response.body}');
-
       // 먼저 로컬에 저장 (즉시 반영)
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('chatAlarmEnabled', _chatAlarmEnabled);
       await prefs.setBool('pushAlarmEnabled', _pushAlarmEnabled);
       await prefs.setBool(
           'notificationAlarmEnabled', _notificationAlarmEnabled);
-
-      print(
-          '✅ 로컬 저장 완료: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
-
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success']) {
-          print('✅ 서버 저장 성공');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -235,7 +195,6 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('알람 설정 저장 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -295,15 +254,10 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
       // userId가 있으면 개인 회원으로 처리
       if (widget.userId.isNotEmpty) {
         body['user_id'] = widget.userId;
-        print(
-            '🔍 개인 회원 마케팅 설정 저장: user_id=${widget.userId}, marketing_terms=$value');
       } else if ((_corpId ?? widget.corpId) != null &&
           (_corpId ?? widget.corpId) != 'null') {
         body['corp_id'] = _corpId ?? widget.corpId;
-        print(
-            '🔍 기업 회원 마케팅 설정 저장: corp_id=${_corpId ?? widget.corpId}, marketing_terms=$value');
       } else {
-        print('⚠️ userId와 corpId 모두 없음 - 마케팅 설정 저장 실패');
         throw Exception('사용자 정보를 찾을 수 없습니다.');
       }
 
@@ -312,14 +266,9 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
-
-      print('🔍 마케팅 설정 저장 Response Status: ${response.statusCode}');
-      print('🔍 마케팅 설정 저장 Response Body: ${response.body}');
-
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success']) {
-          print('✅ 마케팅 설정 저장 성공');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -336,7 +285,6 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 마케팅 설정 저장 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

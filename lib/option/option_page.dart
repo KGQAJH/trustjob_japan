@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/bottom_nv.dart';
@@ -114,10 +114,6 @@ class _OptionPageState extends State<OptionPage> {
     _loadProfileHidden();
 
     // 🔹 기존 initState의 로깅 코드
-    print('✅ [MyInfoPage] userId: ${widget.userId}');
-    print('✅ [MyInfoPage] corpId: ${widget.corpId}');
-    print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
-
     setState(() {
       isLoading = false;
     });

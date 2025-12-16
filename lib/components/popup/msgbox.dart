@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:trustjob/services/app_navigator.dart';
 
 
@@ -31,7 +31,6 @@ Future<Future<Object?>?> msgbox(
   if (useCtx == null || (useCtx is Element && !useCtx.mounted)) {
     // 안전 탈출 (로그만)
     // ignore: avoid_print
-    print('[msgbox] No available Navigator context. Dialog skipped.');
     return null;
   }
 

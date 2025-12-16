@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,8 +75,6 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
 
         if (response.statusCode == 200) {
           final responseData = jsonDecode(response.body);
-          print("서버 응답: $responseData");
-
           // 학력과 경력 정보가 모두 없는 경우 → 경력/학력 입력 화면으로 이동
           if (responseData['hasCareer'] == false &&
               responseData['hasEducation'] == false) {

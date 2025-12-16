@@ -120,8 +120,6 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
     if (corpId == null || corpId.isEmpty) return;
 
     try {
-      debugPrint('📡 DB에서 추가 정보 불러오기 시작: corpId=$corpId');
-
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
@@ -138,14 +136,10 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
             selectedDrunk = _parseList(userKeywords['drunk']);
             selectedReligion = _parseList(userKeywords['religion']);
           });
-
-          debugPrint('✅ DB 데이터 로드 완료: smoke=$selectedSmoke, drunk=$selectedDrunk, religion=$selectedReligion');
         }
-      } else {
-        debugPrint('⚠️ DB 조회 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('❌ DB 데이터 로드 오류: $e');
+      // DB 데이터 로드 오류 처리
     }
   }
 
@@ -169,7 +163,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
             return decoded.map((e) => e.toString()).toList();
           }
         } catch (e) {
-          debugPrint('⚠️ JSON 파싱 실패: $e');
+          // JSON 파싱 실패 처리
         }
       }
 
@@ -195,7 +189,6 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page6): $cacheKey');
   }
 
   /// 서버로 데이터 전송
@@ -229,13 +222,11 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        debugPrint('❌ 저장 실패: ${res.body}');
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      debugPrint('❌ 서버 오류: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
@@ -580,7 +571,6 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
 
                                   if (corpId != null && corpId.isNotEmpty) {
                                     await prefs.remove('corp_career_input_progress_$corpId');
-                                    debugPrint('🗑️ [완료] 기업 경력 입력 진행 상태 삭제');
                                   }
 
                                   Navigator.of(context).pushReplacement(

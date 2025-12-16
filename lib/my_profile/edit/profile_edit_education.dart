@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -116,18 +116,11 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
       final data = {
         'educationList': educationList,
       };
-
-      print('💾 [학력] 저장할 데이터: $data');
-
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
-
-      print('📡 응답 상태: ${response.statusCode}');
-      print('📡 응답 내용: ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         if (responseData['success'] == true) {
@@ -145,7 +138,6 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('저장 실패: $e'),

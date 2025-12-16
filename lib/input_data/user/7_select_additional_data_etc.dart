@@ -89,12 +89,10 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
       // 수정 모드에서는 진행 상태를 삭제 (이미 저장된 상태가 있을 수 있음)
       await prefs.remove('selfintro_input_progress_$userId');
       await prefs.remove('additional_input_progress_$userId');
-      debugPrint('🗑️ [수정 모드 진입] 자기소개/추가정보 진행 상태 삭제');
       return;
     }
 
     await prefs.setString('additional_input_progress_$userId', 'additional');
-    debugPrint('📍 추가정보 페이지 진행 상태 저장: additional');
   }
   
   @override
@@ -164,10 +162,9 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
           }
           stepIndex = 0; // 첫 번째 스텝으로
         });
-        debugPrint('📥 수정 모드 데이터 로드 완료');
         return;
       } catch (e) {
-        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+        // 수정 모드 데이터 로드 실패 처리
       }
     }
 
@@ -218,12 +215,11 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
               }
               stepIndex = 0;
             });
-            debugPrint('📥 DB에서 추가정보 데이터 로드 완료');
           }
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 데이터 로드 실패: $e');
+      // DB 데이터 로드 실패 처리
     }
   }
 
@@ -253,24 +249,19 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
-
-      debugPrint('📥 추가 정보 저장 응답: ${res.statusCode} - ${res.body}');
       
       if (res.statusCode == 200) {
-        debugPrint("✅ 추가 정보 저장 성공");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        debugPrint('❌ 저장 실패: ${res.statusCode} - ${res.body}');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("저장에 실패했습니다: ${res.statusCode}")),
         );
       }
     } catch (e) {
-      debugPrint('❌ 서버 오류: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
@@ -642,7 +633,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                                 final userId = prefs.getString('userId') ?? '';
                                 await prefs.remove('selfintro_input_progress_$userId');
                                 await prefs.remove('additional_input_progress_$userId');
-                                debugPrint('🗑️ [수정 모드] 자기소개/추가정보 진행 상태 삭제');
 
                                 setState(() {
                                   _isSaving = false;
@@ -667,7 +657,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                                   await prefs.remove('selfintro_input_progress_$userId');
                                   await prefs.remove('additional_input_progress_$userId');
                                   await prefs.remove('shape_input_progress_$userId');
-                                  debugPrint('🗑️ 모든 프로필 입력 진행 상태 삭제 (완료)');
 
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(

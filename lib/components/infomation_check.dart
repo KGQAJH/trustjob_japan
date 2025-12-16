@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 class AccountForm extends StatefulWidget {
   const AccountForm({Key? key}) : super(key: key);
@@ -148,7 +148,6 @@ class GuideCheck extends StatelessWidget {
               if (guide)
                 TextButton(
                   onPressed: () {
-                    print('보기 버튼 클릭됨');
                   },
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   child: const Text(

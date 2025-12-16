@@ -16,7 +16,6 @@ class KakaoLoginService {
     try {
       return await isKakaoTalkInstalled();
     } catch (e) {
-      debugPrint('카카오톡 설치 확인 실패: $e');
       return false;
     }
   }
@@ -37,28 +36,23 @@ class KakaoLoginService {
               .loginWithKakaoTalk()
               .timeout(const Duration(seconds: 20));
         } on TimeoutException catch (_) {
-          debugPrint('⏱ 카카오톡 로그인 지연 → 웹 OAuth로 전환');
           token = await UserApi.instance
               .loginWithKakaoAccount()
               .timeout(const Duration(seconds: 20));
         } on KakaoAuthException catch (e) {
           final err = e.error.toString().toLowerCase();
           if (err.contains('cancel')) {
-            debugPrint('⚠️ 사용자가 로그인 취소');
             return;
           }
-          debugPrint('⚠️ 카카오톡 로그인 실패 → 웹 OAuth로 전환');
           token = await UserApi.instance
               .loginWithKakaoAccount()
               .timeout(const Duration(seconds: 20));
         } catch (e) {
-          debugPrint('⚠️ 기타 오류 → 웹 OAuth로 전환: $e');
           token = await UserApi.instance
               .loginWithKakaoAccount()
               .timeout(const Duration(seconds: 20));
         }
       } else {
-        debugPrint('📱 카카오톡 미설치 → 웹 OAuth 로그인 시작');
         token = await UserApi.instance
             .loginWithKakaoAccount()
             .timeout(const Duration(seconds: 20));
@@ -148,11 +142,9 @@ class KakaoLoginService {
             );
           }
         }
-      } else {
-        debugPrint('❌ 서버 오류: ${response.statusCode}');
       }
     } catch (error) {
-      debugPrint('❌ 로그인 오류: $error');
+      // 로그인 오류 처리
     } finally {
       _busy = false;
     }
@@ -161,9 +153,8 @@ class KakaoLoginService {
   Future<void> logoutFromKakao(BuildContext context) async {
     try {
       await UserApi.instance.logout();
-      debugPrint('✅ 카카오 로그아웃 완료');
     } catch (error) {
-      debugPrint('❌ 카카오 로그아웃 오류: $error');
+      // 로그아웃 오류 처리
     } finally {
       _busy = false;
     }

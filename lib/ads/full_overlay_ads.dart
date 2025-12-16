@@ -434,16 +434,10 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
 
   void _startAutoCloseTimer() {
     _autoCloseTimer?.cancel();
-    debugPrint('[AD TIMER] Starting auto-close timer');
     _autoCloseTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
       // event_popup_active 체크: 다른 팝업이 활성화되면 타이머 일시 중지
       final prefs = await SharedPreferences.getInstance();
       final popupActive = prefs.getBool('event_popup_active') ?? false;
-
-      // 디버깅: 매 10틱마다 로그 출력 (1초마다)
-      if (timer.tick % 10 == 0) {
-        debugPrint('[AD TIMER] tick: ${timer.tick}/30, popupActive: $popupActive');
-      }
 
       if (!popupActive) {
         // UI 업데이트: 매 10틱(1초)마다 남은 시간 갱신
@@ -456,7 +450,6 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
 
         // 3초 경과 후 자동 종료
         if (timer.tick >= 30) { // 30 * 100ms = 3000ms = 3초
-          debugPrint('[AD TIMER] ✅ 3초 경과 - 광고 자동 종료');
           timer.cancel();
           if (mounted) {
             widget.onClose();

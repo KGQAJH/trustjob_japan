@@ -74,11 +74,7 @@ class _UploadImgState extends State<UploadImg> {
         }),
       );
 
-      debugPrint('[DEBUG] Vision API 응답 상태: ${response.statusCode}');
-      debugPrint('[DEBUG] Vision API 원시 응답: ${response.body}');
-
       if (response.statusCode != 200) {
-        debugPrint('[ERROR] 백엔드 API 오류: ${response.statusCode}');
         return false;
       }
 
@@ -86,40 +82,27 @@ class _UploadImgState extends State<UploadImg> {
 
       // 백엔드 응답 확인
       if (result['success'] != true) {
-        debugPrint('[ERROR] 백엔드 API 실패: ${result['message']}');
         return false;
       }
 
       final bool isValid = result['valid'] ?? false;
-      final List<dynamic>? labels = result['labels'];
-
-      debugPrint('[DEBUG] Vision API 검증 결과: $isValid');
-      debugPrint('[DEBUG] Vision API 라벨: $labels');
 
       return isValid;
 
     } catch (e, stack) {
-      debugPrint('[ERROR] Vision API 처리 중 예외: $e');
-      debugPrint('[STACKTRACE] $stack');
       return false;
     }
   }
 
   Future<void> _pickAndValidateImage() async {
-    debugPrint("[DEBUG] 이미지 선택 시작");
-
     try {
       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-
-      debugPrint("[DEBUG] 갤러리에서 이미지 선택 완료: ${picked?.path}");
 
       if (!mounted || picked == null) return;
 
       final imageBytes = await picked.readAsBytes();
-      debugPrint("[DEBUG] 이미지 바이트 로딩 완료");
 
       final isValid = await validateImageByType(imageBytes, widget.imageType);
-      debugPrint("[DEBUG] Vision API 분석 결과: $isValid");
 
       if (!isValid) {
         _showInvalidDialog(widget.imageType);
@@ -130,29 +113,21 @@ class _UploadImgState extends State<UploadImg> {
         _imageFiles.add(picked);
         widget.onImagesSelected?.call(_imageFiles.map((e) => e.path).toList());
       });
-
-      debugPrint("[DEBUG] 이미지 등록 완료");
     } catch (e, stack) {
-      debugPrint("[ERROR] 이미지 선택 중 예외 발생: $e");
-      debugPrint("[STACKTRACE] $stack");
+      // 이미지 선택 오류 처리
     }
   }
 
   // 📌 이미지 교체 메서드 추가
   Future<void> _replaceImage(int index) async {
-    debugPrint("[DEBUG] 이미지 교체 시작 (index: $index)");
-
     try {
       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-      debugPrint("[DEBUG] 갤러리에서 이미지 선택 완료: ${picked?.path}");
 
       if (!mounted || picked == null) return;
 
       final imageBytes = await picked.readAsBytes();
-      debugPrint("[DEBUG] 이미지 바이트 로딩 완료");
 
       final isValid = await validateImageByType(imageBytes, widget.imageType);
-      debugPrint("[DEBUG] Vision API 분석 결과: $isValid");
 
       if (!isValid) {
         _showInvalidDialog(widget.imageType);
@@ -163,11 +138,8 @@ class _UploadImgState extends State<UploadImg> {
         _imageFiles[index] = picked;
         widget.onImagesSelected?.call(_imageFiles.map((e) => e.path).toList());
       });
-
-      debugPrint("[DEBUG] 이미지 교체 완료");
     } catch (e, stack) {
-      debugPrint("[ERROR] 이미지 교체 중 예외 발생: $e");
-      debugPrint("[STACKTRACE] $stack");
+      // 이미지 교체 오류 처리
     }
   }
 
@@ -177,7 +149,6 @@ class _UploadImgState extends State<UploadImg> {
       _imageFiles.removeAt(index);
       widget.onImagesSelected?.call(_imageFiles.map((e) => e.path).toList());
     });
-    debugPrint("[DEBUG] 이미지 삭제 완료 (index: $index)");
   }
 
   void _showInvalidDialog(String type) {

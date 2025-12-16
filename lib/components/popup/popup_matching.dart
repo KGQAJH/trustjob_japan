@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:lottie/lottie.dart';
@@ -36,13 +36,11 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
           isLoading = false;
         });
       } else {
-        print("매칭 API 오류: ${response.statusCode}, ${response.body}");
         setState(() {
           isLoading = false;
         });
       }
     } catch (e) {
-      print("매칭 API 예외: $e");
       setState(() {
         isLoading = false;
       });

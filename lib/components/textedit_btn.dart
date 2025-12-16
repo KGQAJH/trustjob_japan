@@ -104,7 +104,6 @@ class _TextEditBtnState extends State<TextEditBtn> {
                 child: TextField(
                   controller: _internalController,
                   onChanged: (value) {
-                    debugPrint('입력 중 값: $value'); // 사용자가 입력하는 값을 출력
                     if (widget.controller != null) {
                       widget.controller!.text = value; // 외부 컨트롤러와 동기화
                     }

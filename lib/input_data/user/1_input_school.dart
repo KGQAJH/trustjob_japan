@@ -242,7 +242,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                 selectedDateRange = DateTimeRange(start: start, end: end);
                 selectedStartDate = start;
               } catch (e) {
-                debugPrint('날짜 파싱 오류: $e');
+                // 날짜 파싱 오류 처리
               }
             }
           }
@@ -310,29 +310,24 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     selectedDateRange = DateTimeRange(start: start, end: end);
                     selectedStartDate = start;
                   } catch (e) {
-                    debugPrint('날짜 파싱 오류: $e');
+                    // 날짜 파싱 오류 처리
                   }
                 }
               }
             }
           }
         });
-        debugPrint('📥 [1_input_school] 수정 모드 데이터 로드 완료');
         return;
       } catch (e) {
-        debugPrint('⚠️ [1_input_school] 수정 모드 데이터 로드 실패: $e');
+        // 수정 모드 데이터 로드 실패 처리
       }
     }
 
     // DB에서 학력 데이터 조회
     try {
-      debugPrint('🔍 [1_input_school] DB에서 학력 데이터 조회 시작: $userId');
-
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/getEducation/$userId'),
       );
-
-      debugPrint('📥 [1_input_school] 학력 조회 응답: ${response.statusCode} - ${response.body}');
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body);
@@ -371,7 +366,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                       selectedDateRange = DateTimeRange(start: start, end: end);
                       selectedStartDate = start;
                     } catch (e) {
-                      debugPrint('날짜 파싱 오류: $e');
+                      // 날짜 파싱 오류 처리
                     }
                   }
                 }
@@ -384,40 +379,29 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
                 if (!hasLevel || !hasState || !hasSchoolName || !hasDuration) {
                   stepIndex = 0;
-                  debugPrint('⚠️ [1_input_school] 필수 필드 누락 - 학력 입력 1페이지로 이동');
-                  debugPrint('   - level: $hasLevel, state: $hasState, schoolName: $hasSchoolName, duration: $hasDuration');
                 }
               }
-
-              debugPrint('✅ [1_input_school] DB 데이터 로드 완료 (${educationData.length}개)');
             });
           } else if (mounted && dataList.isEmpty) {
             // ✅ DB에 데이터가 없으면 stepIndex를 0으로 설정
             setState(() {
               stepIndex = 0;
             });
-            debugPrint('⚠️ [1_input_school] DB에 학력 데이터 없음 - 학력 입력 1페이지로 이동');
           }
-        } else {
-          debugPrint('📭 [1_input_school] 저장된 학력 데이터 없음');
         }
-      } else {
-        debugPrint('⚠️ [1_input_school] 학력 조회 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('❌ [1_input_school] DB 조회 오류: $e');
+      // DB 조회 오류 처리
     }
 
     // 진행 상태는 유지 (리로드 시 마지막 페이지로 이동)
     if (widget.initialStep == null && !widget.isEditMode && !widget.fileUploadOnly) {
       final progressState = prefs.getString('school_input_progress_$userId');
-      debugPrint('📍 저장된 진행 상태: $progressState');
 
       if (progressState == 'school_4') {
         setState(() {
           stepIndex = 4;
         });
-        debugPrint('📍 진행 상태 복원: school_4 (졸업증명서 업로드 페이지)');
       }
     }
   }
@@ -434,7 +418,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     }
 
     if (userId.isEmpty) {
-      debugPrint('⚠️ userId가 없어서 저장 스킵');
       return;
     }
 
@@ -455,17 +438,8 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
-
-      debugPrint('📤 학력 단계별 저장 요청: $payload');
-      debugPrint('📥 학력 단계별 저장 응답: ${response.statusCode} - ${response.body}');
-
-      if (response.statusCode != 200) {
-        debugPrint('⚠️ 학력 단계별 저장 실패: ${response.body}');
-      } else {
-        debugPrint('✅ 학력 단계별 저장 성공');
-      }
     } catch (e) {
-      debugPrint('❌ 학력 단계별 저장 오류: $e');
+      // 학력 단계별 저장 오류 처리
     }
   }
 
@@ -508,20 +482,12 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           body: body,
         );
 
-        debugPrint('📤 학력 저장 요청: $url');
-        debugPrint('📤 학력 저장 데이터: $body');
-        debugPrint('📥 학력 저장 응답: ${eduResponse.statusCode} - ${eduResponse.body}');
-
         if (eduResponse.statusCode != 200) {
           final errorBody = eduResponse.body;
-          debugPrint('❌ 학력 저장 실패: $errorBody');
           throw Exception('학력 저장 실패: ${eduResponse.statusCode} - $errorBody');
         }
-
-        debugPrint('✅ 학력 저장 성공');
       }
     } catch (e) {
-      debugPrint('저장 실패: $e');
       showDialog(
         context: context,
         builder: (_) => AlertDialog(
@@ -688,7 +654,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     educationData.add({});
                   }
                   educationData[currentEducationIndex]['level'] = level;
-                  debugPrint('💾 최종학력 선택: $level');
                 });
               },
             )),
@@ -723,7 +688,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     educationData.add({});
                   }
                   educationData[currentEducationIndex]['state'] = state;
-                  debugPrint('💾 상태 선택: $state');
                 });
               },
             )),
@@ -769,7 +733,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                 educationData.add({});
               }
               educationData[currentEducationIndex]['schoolName'] = value.trim();
-              debugPrint('💾 학교명 입력: ${value.trim()}');
             });
           },
           onSubmitted: (_) {
@@ -895,7 +858,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               }
               final date = DateFormat('yyyy-MM-dd').format(selected);
               educationData[currentEducationIndex]['duration'] = '$date ~ $date';
-              debugPrint('💾 기간 선택: $date ~ $date');
             });
           },
           onPageChanged: (focused) {
@@ -1178,12 +1140,10 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                       );
 
                       if (response.statusCode == 200) {
-                        debugPrint('✅ 졸업증명서 삭제 성공');
-                      } else {
-                        debugPrint('⚠️ 졸업증명서 삭제 실패: ${response.statusCode}');
+                        // 졸업증명서 삭제 성공
                       }
                     } catch (e) {
-                      debugPrint('❌ 졸업증명서 삭제 오류: $e');
+                      // 졸업증명서 삭제 오류 처리
                     }
                   }
 
@@ -1222,8 +1182,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
 
-      debugPrint('📥 DB에서 졸업증명서 조회 시작 - userId: $userId');
-
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/getFiles/$userId/education'),
       );
@@ -1231,8 +1189,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final files = data['files'] as List<dynamic>;
-
-        debugPrint('✅ 졸업증명서 조회 성공: ${files.length}개');
 
         if (files.isNotEmpty) {
           final file = files[0]; // 졸업증명서는 1개만
@@ -1242,22 +1198,16 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
             _certificateFileId = file['id'];
             _isEducationFileSavedToDB = true; // 이미 DB에 저장됨
           });
-          debugPrint('📄 졸업증명서 로드: $_certificateFileName (ID: $_certificateFileId)');
-        } else {
-          debugPrint('ℹ️ DB에 저장된 졸업증명서가 없습니다.');
         }
-      } else {
-        debugPrint('⚠️ 졸업증명서 조회 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('❌ 졸업증명서 조회 오류: $e');
+      // 졸업증명서 조회 오류 처리
     }
   }
 
   // 졸업 증명서를 서버에 업로드
   Future<void> _uploadCertificateToServer() async {
     if (_certificateFile == null) {
-      debugPrint('⚠️ 업로드할 파일이 없습니다.');
       return;
     }
 
@@ -1267,8 +1217,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     if (userId == null) {
       throw Exception('로그인이 필요합니다.');
     }
-
-    debugPrint('[INFO] 업로드 시작: ${_certificateFile!.path}');
 
     var request = http.MultipartRequest(
       'POST',
@@ -1294,10 +1242,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
     if (response.statusCode == 200) {
       final result = jsonDecode(responseBody);
-      debugPrint('[SUCCESS] 파일 업로드 성공: ${result['s3Url'] ?? 'URL 없음'}');
-      debugPrint('[SUCCESS] 파일 ID: ${result['fileId'] ?? 'ID 없음'}, 파일 타입: education');
     } else {
-      debugPrint('[ERROR] 파일 업로드 실패 (${response.statusCode}): $responseBody');
       throw Exception('파일 업로드 실패: $responseBody');
     }
   }
@@ -1348,8 +1293,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
             _certificateFileName = pickedImage.path.split('/').last;
           });
 
-          debugPrint('✅ 졸업증명서 파일 선택 완료: ${pickedImage.path}');
-
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text("[졸업증명서] 문서가 확인되었습니다.")),
@@ -1365,7 +1308,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         }
       }
     } catch (e) {
-      debugPrint('파일 선택 오류: $e');
       setState(() {
         _isOcrProcessing = false;
       });
@@ -1380,18 +1322,13 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   // OCR 검증 함수 (00_ocr_image.dart의 로직 사용)
   Future<bool> _analyzeDocumentType(String filePath, String requiredDocType) async {
     try {
-      debugPrint("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
-
       final file = File(filePath);
       if (!await file.exists()) {
-        debugPrint("[ERROR] 파일이 존재하지 않습니다: $filePath");
         return false;
       }
 
       final fileBytes = await file.readAsBytes();
       final fileName = filePath.split('/').last;
-
-      debugPrint("[INFO] 파일 크기: ${fileBytes.length} bytes");
 
       final request = http.MultipartRequest(
         'POST',
@@ -1413,8 +1350,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         contentType: MediaType.parse(mimeType),
       ));
 
-      debugPrint("[INFO] OCR API 요청 전송 중...");
-
       final response = await request.send().timeout(
         const Duration(seconds: 60),
         onTimeout: () {
@@ -1423,25 +1358,16 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       );
 
       final responseBody = await response.stream.bytesToString();
-      debugPrint("[INFO] OCR 응답 상태: ${response.statusCode}");
-      debugPrint("[INFO] OCR 응답 내용: $responseBody");
 
       if (response.statusCode == 200) {
         final result = jsonDecode(responseBody);
         final isValid = result['isValid'] as bool;
-        debugPrint("[INFO] OCR 검증 결과: $isValid");
-
-        if (result.containsKey('extractedText')) {
-          debugPrint("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
-        }
 
         return isValid;
       } else {
-        debugPrint("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
         return false;
       }
     } catch (e) {
-      debugPrint("[ERROR] OCR 검증 중 에러 발생: $e");
       return false;
     }
   }
@@ -1485,7 +1411,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           Navigator.pop(context, true);
         }
       } catch (e) {
-        debugPrint('❌ 학력 저장 실패: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('저장 중 오류가 발생했습니다: $e')),
@@ -1511,7 +1436,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         final userId = prefs.getString('userId') ?? widget.userId;
         if (userId.isNotEmpty) {
           await prefs.setString('school_input_progress_$userId', 'school_4');
-          debugPrint('📍 진행 상태 저장: school_4 (졸업증명서 업로드)');
         }
       }
 
@@ -1572,7 +1496,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_0');
-        debugPrint('📍 진행 상태 되돌림: career_0 (사진등록)');
       }
 
       if (mounted) {
@@ -1647,11 +1570,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                             });
 
                             try {
-                              debugPrint('📤 파일 업로드 시작...');
-                              debugPrint('📋 파일 경로: ${_certificateFile!.path}');
-
                               await _uploadCertificateToServer();
-                              debugPrint('✅ 파일 업로드 완료');
 
                               setState(() {
                                 _isEducationFileSavedToDB = true;
@@ -1661,7 +1580,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                               // 업로드 완료 후 잠시 대기 (서버 처리 시간 확보)
                               await Future.delayed(const Duration(milliseconds: 500));
                             } catch (e) {
-                              debugPrint('❌ 파일 업로드 오류: $e');
                               setState(() {
                                 _isSaving = false;
                               });
@@ -1672,15 +1590,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                               }
                               return; // 업로드 실패 시 진행 안 함
                             }
-                          } else if (_certificateFile == null) {
-                            debugPrint('ℹ️ 업로드할 파일이 없습니다. 건너뜁니다.');
-                          } else {
-                            debugPrint('ℹ️ 이미 파일이 DB에 저장되었습니다. 업로드를 건너뜁니다.');
                           }
-
-                          // 학력 데이터 저장 전 확인 로그
-                          debugPrint('💾 [저장 버튼 클릭] educationData: $educationData');
-                          debugPrint('💾 [저장 버튼 클릭] educationData.length: ${educationData.length}');
 
                           await saveDataToServer();
 
@@ -1719,50 +1629,35 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                               final careerData = jsonDecode(careerCacheJson) as Map<String, dynamic>;
                               final careers = careerData['careers'] as List?;
                               hasCareerData = careers != null && careers.isNotEmpty;
-                              debugPrint('📍 경력 캐시 확인: hasCareerData=$hasCareerData, careers count=${careers?.length}');
                             } catch (e) {
-                              debugPrint('⚠️ 경력 캐시 파싱 실패: $e');
+                              // 경력 캐시 파싱 실패 처리
                             }
                           }
 
                           // 캐시에 없으면 DB에서 경력 데이터 확인
                           if (!hasCareerData && userId.isNotEmpty) {
                             try {
-                              debugPrint('📍 캐시에 경력 없음 - DB 확인 시작');
-                              debugPrint('📍 요청 URL: $serverUrl/check_career/$userId');
-
                               final response = await http.get(
                                 Uri.parse('$serverUrl/check_career/$userId'),
                               );
 
-                              debugPrint('📍 DB 응답 상태: ${response.statusCode}');
-                              debugPrint('📍 DB 응답 본문: ${response.body}');
-
                               if (response.statusCode == 200) {
                                 final data = jsonDecode(response.body);
                                 hasCareerData = data['hasCareer'] == true;
-                                debugPrint('📍 DB 경력 확인: hasCareerData=$hasCareerData');
-                              } else {
-                                debugPrint('⚠️ DB 경력 확인 실패: statusCode=${response.statusCode}');
                               }
                             } catch (e) {
-                              debugPrint('⚠️ DB 경력 확인 예외 발생: $e');
-                              debugPrint('⚠️ 스택 트레이스: ${StackTrace.current}');
+                              // DB 경력 확인 예외 처리
                             }
-                          } else {
-                            debugPrint('📍 DB 확인 건너뜀 - hasCareerData=$hasCareerData, userId.isNotEmpty=${userId.isNotEmpty}');
                           }
 
                           if (userId.isNotEmpty) {
                             await prefs.setString(
                                 'career_input_progress_$userId', 'career_2');
-                            debugPrint('📍 진행 상태 저장: career_2');
                           }
 
                           if (mounted) {
                             // 경력 데이터가 있으면 경력 확인 페이지(stepIndex=3)로 이동
                             if (hasCareerData) {
-                              debugPrint('📍 경력 데이터가 있어 경력 확인 페이지로 이동');
                               Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (_) => UserCareerInput(
@@ -1773,7 +1668,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                               );
                             } else {
                               // 경력 데이터가 없으면 체크포인트 팝업 표시
-                              debugPrint('📍 경력 데이터가 없어 체크포인트 팝업 표시');
                               setState(() {
                                 _checkPointStep = 0;
                               });

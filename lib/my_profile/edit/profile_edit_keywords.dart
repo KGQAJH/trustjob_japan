@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -103,7 +103,6 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
           selectedJobExperience = List<String>.from(jobExp);
         }
       } catch (e) {
-        print('job_experience 파싱 오류: $e');
       }
     }
 
@@ -116,7 +115,6 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
           selectedMbti = List<String>.from(mbti);
         }
       } catch (e) {
-        print('mbti 파싱 오류: $e');
       }
     }
 
@@ -129,7 +127,6 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
           selectedAppealStatus = List<String>.from(appeal);
         }
       } catch (e) {
-        print('appeal_status 파싱 오류: $e');
       }
     }
   }
@@ -232,18 +229,11 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
       final data = {
         'keywords': keywords,
       };
-
-      print('💾 [키워드] 저장할 데이터: $data');
-
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
-
-      print('📡 응답 상태: ${response.statusCode}');
-      print('📡 응답 내용: ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         if (responseData['success'] == true) {
@@ -262,7 +252,6 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

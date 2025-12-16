@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; //  로그아웃용
@@ -88,8 +88,6 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
                     } else {
                       // 디버깅에 도움
                       // ignore: avoid_print
-                      print('🟥 delete-request non-JSON: '
-                          'status=${res.statusCode} ct=$contentType body=${res.body}');
                     }
                     if (!mounted) return;
 

@@ -59,7 +59,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
     } else if (corpId != null && corpId.isNotEmpty) {
       url = Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms?corpId=$corpId');
     } else {
-      debugPrint('corpId와 userId 모두 없음.');
       return;
     }
 
@@ -78,14 +77,10 @@ class _ChatMainPageState extends State<ChatMainPage> {
           hasUnreadMessages =
               chatRooms.any((room) => (room['unread_count'] ?? 0) > 0);
         });
-      } else {
-        debugPrint('채팅방 목록 불러오기 실패: ${res.body}');
       }
     } catch (e) {
-      debugPrint('오류 발생: $e');
+      // 채팅방 목록 조회 오류 무시
     }
-
-    debugPrint(jsonEncode(chatRooms));
   }
 
   @override
@@ -227,8 +222,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
         return InkWell(
           // GestureDetector 대신 InkWell 사용
           onTap: () {
-            debugPrint('💬💬💬 [채팅 터치] index: $index, room: ${room['user_name'] ?? room['corp_name']}'); // ✅ 터치 로그
-
             final userId = room['user_id'];
             final corpId = room['corp_id'];
 

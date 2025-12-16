@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -40,14 +40,7 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
       final currentUserType = prefs.getString('currentUserType') ?? widget.currentUserType;
 
       final authorId = currentUserType == 'corp' ? corpId : userId;
-
-      print('📋 로드 시작 - currentUserType: $currentUserType');
-      print('📋 userId: $userId');
-      print('📋 corpId: $corpId');
-      print('📋 authorId: $authorId');
-
       if (authorId.isEmpty) {
-        print('❌ authorId가 비어있습니다');
         setState(() {
           _isLoading = false;
         });
@@ -56,30 +49,21 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
 
       // 내가 작성한 게시글만 가져오기 (수정된 엔드포인트)
       final url = '${AppConfig.apiBaseUrl}/job_posts?author_type=$currentUserType&author_id=$authorId';
-      print('📋 API 호출 URL: $url');
-
       final response = await http.get(Uri.parse(url));
-
-      print('📋 내 작성글 API 응답 코드: ${response.statusCode}');
-
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        print('📋 받은 작성글 수: ${data.length}');
         if (data.isNotEmpty) {
-          print('📋 첫 번째 작성글 작성자: author_type=${data[0]['author_type']}, author_corp_id=${data[0]['author_corp_id']}, author_user_id=${data[0]['author_user_id']}');
         }
         setState(() {
           _jobPosts = List<Map<String, dynamic>>.from(data ?? []);
           _isLoading = false;
         });
       } else {
-        print('❌ API 오류: ${response.statusCode}');
         setState(() {
           _isLoading = false;
         });
       }
     } catch (e) {
-      print('❌ 내 작성글 로드 오류: $e');
       setState(() {
         _isLoading = false;
       });

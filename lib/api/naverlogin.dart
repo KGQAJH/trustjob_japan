@@ -38,7 +38,6 @@ class NaverLoginService {
       }
       return false;
     } catch (e) {
-      debugPrint('네이버 앱 설치 확인 실패: $e');
       return false;
     }
   }
@@ -61,8 +60,6 @@ class NaverLoginService {
 
     try {
       final NaverLoginResult loginResult = await FlutterNaverLogin.logIn();
-      debugPrint('[NAVER] loginResult.status=${loginResult.status}, '
-          'errorMessage=${loginResult.errorMessage}');
 
       if (loginResult.status == NaverLoginStatus.loggedIn) {
         final NaverToken token =
@@ -159,12 +156,10 @@ class NaverLoginService {
         return null;
       }
     } on MissingPluginException catch (e, s) {
-      debugPrint('네이버 로그인 MissingPluginException: $e');
       debugPrintStack(stackTrace: s);
       _showSnackBar(context, '네이버 로그인에 실패했습니다.');
       return null;
     } catch (error, s) {
-      debugPrint('네이버 로그인 일반 오류: $error');
       debugPrintStack(stackTrace: s);
       _showSnackBar(context, '네이버 로그인에 실패했습니다.');
       return null;
@@ -179,19 +174,14 @@ class NaverLoginService {
     try {
       final NaverLoginResult result = await FlutterNaverLogin.logOut();
       if (result.status == NaverLoginStatus.loggedOut) {
-        debugPrint('네이버 로그아웃 완료');
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('네이버 로그아웃 성공')),
         );
       }
     } on MissingPluginException catch (e, s) {
-      debugPrint('네이버 로그아웃 MissingPluginException: $e');
-      debugPrintStack(stackTrace: s);
       _showSnackBar(context, '네이버 로그아웃에 실패했습니다.');
       return null;
     } catch (error, s) {
-      debugPrint('네이버 로그아웃 오류: $error');
-      debugPrintStack(stackTrace: s);
       _showSnackBar(context, '네이버 로그아웃에 실패했습니다.');
       return null;
     } finally {

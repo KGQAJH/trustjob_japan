@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shimmer/shimmer.dart';
 import '../components/top_navigation_bar_nomal_form_main.dart';
@@ -242,7 +242,6 @@ class _JobPostListPageState extends State<JobPostListPage>
         _showErrorSnackBar('리뷰 상태를 확인할 수 없습니다.');
       }
     } catch (e) {
-      print('리뷰 페이지 이동 오류: $e');
       _showErrorSnackBar('오류가 발생했습니다.');
     }
   }
@@ -306,7 +305,6 @@ class _JobPostListPageState extends State<JobPostListPage>
       });
 
       _socket?.on('connect', (_) {
-        print('🟢 [직잡] WebSocket 연결됨');
         // 사용자 온라인 상태 전송
         _socket?.emit('user_online', {
           'userId': currentUserType == 'user' ? currentUserId : null,
@@ -317,21 +315,17 @@ class _JobPostListPageState extends State<JobPostListPage>
 
       // ✅ 지원 상태 실시간 업데이트 수신
       _socket?.on('job_application_updated', (data) {
-        print('📩 [직잡] 지원 상태 업데이트 수신: $data');
         if (mounted) {
           _refreshAppliedPosts();
         }
       });
 
       _socket?.on('disconnect', (_) {
-        print('🔴 [직잡] WebSocket 연결 해제');
       });
 
       _socket?.on('connect_error', (error) {
-        print('❌ [직잡] WebSocket 연결 오류: $error');
       });
     } catch (e) {
-      print('❌ [직잡] WebSocket 초기화 실패: $e');
     }
   }
 
@@ -383,10 +377,7 @@ class _JobPostListPageState extends State<JobPostListPage>
           await http.get(uri).timeout(Duration(seconds: 10)); // ✅ 타임아웃 추가
       if (resp.statusCode == 200) {
         final List data = jsonDecode(utf8.decode(resp.bodyBytes));
-        print('📋 받은 게시글 수: ${data.length}');
         if (data.isNotEmpty) {
-          print('📋 첫 번째 게시글 데이터: ${data[0]}');
-          print('📋 첫 번째 게시글 image_url: ${data[0]['image_url']}');
         }
 
         if (mounted)
@@ -435,7 +426,6 @@ class _JobPostListPageState extends State<JobPostListPage>
         await _loadAppliedPosts(currentUserId);
       }
     } catch (e) {
-      print('지원한 게시물 새로고침 오류: $e');
     }
   }
 
@@ -449,8 +439,6 @@ class _JobPostListPageState extends State<JobPostListPage>
       setState(() {
         _appliedPostIds = localAppliedPosts.toSet();
       });
-      print('📋 로컬 저장소에서 지원한 게시물 수: ${_appliedPostIds.length}');
-
       // 2. ✅ 서버에서 전체 지원 내역 동기화 (백그라운드)
       // GET /job_posts API는 이미 application_status와 author_accepted_apply_id를 포함하여 반환
       // - application_status: 내가 지원한 게시물
@@ -482,14 +470,10 @@ class _JobPostListPageState extends State<JobPostListPage>
             // 로컬 저장소 업데이트
             await prefs.setStringList(
                 'applied_posts_$userId', _appliedPostIds.toList());
-
-            print(
-                '📋 서버 동기화 완료 - 총 히스토리 게시물: ${_appliedPostIds.length} (지원: ${serverAppliedPosts.length}, 작성자 수락: ${authorAcceptedPosts.length})');
           }
         }
       }
     } catch (e) {
-      print('❌ 지원한 게시물 로드 오류: $e');
       // ✅ 에러 발생 시 사용자에게 알림
       if (mounted) {
         _showErrorSnackBar('지원 내역을 불러오는 중 오류가 발생했습니다.');
@@ -559,7 +543,6 @@ class _JobPostListPageState extends State<JobPostListPage>
         _showSnackBarAboveBottomNav(errorMessage);
       }
     } catch (e) {
-      print('게시물 숨기기 오류: $e');
       // ✅ 구체적인 에러 메시지 표시
       if (e.toString().contains('TimeoutException')) {
         _showErrorSnackBar('요청 시간이 초과되었습니다. 인터넷 연결을 확인해주세요.');
@@ -633,7 +616,6 @@ class _JobPostListPageState extends State<JobPostListPage>
         _showSnackBarAboveBottomNav(errorMessage);
       }
     } catch (e) {
-      print('게시물 숨김 해제 오류: $e');
       if (e.toString().contains('TimeoutException')) {
         _showErrorSnackBar('요청 시간이 초과되었습니다. 인터넷 연결을 확인해주세요.');
       } else if (e.toString().contains('SocketException')) {
@@ -668,19 +650,12 @@ class _JobPostListPageState extends State<JobPostListPage>
 
   // 필터링된 게시글 가져오기 (지원한 게시물 제외)
   List<Map<String, dynamic>> get filteredPosts {
-    print('🔍 filteredPosts 호출 - 전체 게시물 수: ${posts.length}');
-    print('🔍 지원한 게시물 ID들: $_appliedPostIds');
-
     // 지원한 게시물 제외
     List<Map<String, dynamic>> availablePosts = posts.where((p) {
       final postId = p['id']?.toString();
       final isApplied = _appliedPostIds.contains(postId);
-      print('🔍 게시물 ID: $postId, 지원 여부: $isApplied');
       return postId != null && !isApplied;
     }).toList();
-
-    print('🔍 필터링 후 게시물 수: ${availablePosts.length}');
-
     if (selectedFilter == '전체') return availablePosts;
     final fType = _filterToType(selectedFilter);
     if (fType == null) return availablePosts;
@@ -1429,9 +1404,6 @@ class _JobPostListPageState extends State<JobPostListPage>
       final encodedKey = Uri.encodeComponent(imageKey);
       imageUrl = '${AppConfig.apiBaseUrl}/job_posts/image/$encodedKey';
     }
-
-    print('🖼️ 게시글 ${post['id']} 원본 URL: "$originalImageUrl"');
-    print('🖼️ 게시글 ${post['id']} 프록시 URL: "$imageUrl"');
     final title = (post['title'] ?? '제목 없음').toString();
     final fullAddress = (post['location_text'] ?? '').toString();
     final localAddress = _extractLocalAddress(fullAddress);
@@ -1582,8 +1554,6 @@ class _JobPostListPageState extends State<JobPostListPage>
                                   ),
                                 ),
                                 errorWidget: (context, url, error) {
-                                  print('❌ 이미지 로딩 실패: $url');
-                                  print('❌ 에러: $error');
                                   return Center(
                                     child: Column(
                                       mainAxisAlignment:

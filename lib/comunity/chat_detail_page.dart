@@ -66,13 +66,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     // 채팅방을 찾지 못한 경우 재시도
     if (roomId == null) {
-      debugPrint('🔄 [채팅방 초기화] 채팅방을 찾지 못해 재시도...');
       await Future.delayed(const Duration(seconds: 2));
       await fetchRoomIdAndMessages();
 
       // 여전히 찾지 못한 경우 한 번 더 재시도
       if (roomId == null) {
-        debugPrint('🔄 [채팅방 초기화] 두 번째 재시도...');
         await Future.delayed(const Duration(seconds: 2));
         await fetchRoomIdAndMessages();
       }
@@ -85,11 +83,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     switch (state) {
       case AppLifecycleState.resumed:
-        debugPrint('🟢 [ChatDetail] 앱이 포그라운드로 전환됨');
         _isInBackground = false;
         // 소켓 연결 상태 확인 및 복구
         if (socket != null && !socket!.connected && roomId != null) {
-          debugPrint('🔄 [ChatDetail] 연결이 끊어져 있어 재연결 시도');
           connectSocket();
           // 메시지 동기화
           Future.delayed(const Duration(milliseconds: 500), () {
@@ -101,63 +97,42 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         }
         break;
       case AppLifecycleState.paused:
-        debugPrint('🟡 [ChatDetail] 앱이 백그라운드로 전환됨 (연결 유지)');
         _isInBackground = true;
         // 백그라운드 상태에서도 연결을 유지하기 위해 소켓을 끊지 않음
         break;
       case AppLifecycleState.inactive:
-        debugPrint('🟡 [ChatDetail] 앱이 비활성 상태 (화면 잠금 등)');
         // 비활성 상태에서도 연결 유지
         break;
       case AppLifecycleState.detached:
-        debugPrint('🔴 [ChatDetail] 앱이 종료되는 중');
         break;
       case AppLifecycleState.hidden:
-        debugPrint('🟡 [ChatDetail] 앱이 숨김 상태');
         break;
     }
   }
 
   Future<void> fetchRoomIdAndMessages() async {
-    debugPrint(
-        '🔍 [채팅방 조회] corpId: ${widget.corpId}, userId: ${widget.userId}');
-
     // corpId나 userId가 비어있는 경우 오류 처리
     if (widget.corpId.isEmpty || widget.userId.isEmpty) {
-      debugPrint('❌ [채팅방 조회] corpId 또는 userId가 비어있음');
-      debugPrint('❌ corpId: "${widget.corpId}", userId: "${widget.userId}"');
       return;
     }
 
     final response = await http.get(Uri.parse(
         '${AppConfig.apiBaseUrl}/chat_rooms?corpId=${widget.corpId}&userId=${widget.userId}'));
 
-    debugPrint('🔍 [채팅방 조회] 응답 상태: ${response.statusCode}');
-    debugPrint('🔍 [채팅방 조회] 응답 본문: ${response.body}');
-
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
 
       // chatRooms가 null이거나 없는 경우 처리
       if (data == null || data['chatRooms'] == null) {
-        debugPrint('❌ [채팅방 조회] chatRooms 데이터가 없음: $data');
         return;
       }
 
       final rooms = data['chatRooms'];
 
-      debugPrint('🔍 [채팅방 조회] 조회된 채팅방 수: ${rooms.length}');
-      if (rooms.length > 0) {
-        debugPrint('🔍 [채팅방 조회] 첫 번째 채팅방 데이터: ${rooms[0]}');
-      }
-
       // userId를 쿼리 파라미터로 전달했으므로 정확한 채팅방이 반환됨
       final targetRoom = rooms.isNotEmpty ? rooms[0] : null;
 
       if (targetRoom != null) {
-        debugPrint('🔍 [채팅방 조회] 대상 채팅방 발견: ${targetRoom['id']}');
-        debugPrint('🔍 [채팅방 조회] 대상 채팅방 전체 데이터: $targetRoom');
-
         setState(() {
           roomId = targetRoom['id'];
 
@@ -168,23 +143,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           corpName = targetRoom['corp_name'] ?? '기업';
         });
 
-        debugPrint('🔍 [채팅방 조회] roomId 설정 완료: $roomId');
-        debugPrint('🔍 [채팅방 조회] userName: $userName, corpName: $corpName');
-
         await fetchNotices();
         await fetchMessages();
         await markMessagesAsRead();
         connectSocket();
-
-        debugPrint('🔍 [채팅방 조회] targetType: ${widget.currentUserType}');
-      } else {
-        debugPrint('⚠️ [채팅방 조회] 대상 채팅방을 찾을 수 없음');
-        debugPrint('⚠️ [채팅방 조회] 찾으려는 userId: ${widget.userId}');
-        debugPrint('⚠️ [채팅방 조회] 전체 rooms 데이터: $rooms');
       }
-    } else {
-      debugPrint('❌ [채팅방 조회] API 호출 실패: ${response.statusCode}');
-      debugPrint('❌ [채팅방 조회] 응답 본문: ${response.body}');
     }
   }
 
@@ -204,44 +167,29 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         });
       }
     } catch (e) {
-      debugPrint('퇴장 상태 확인 오류: $e');
+      // 퇴장 상태 확인 오류 무시
     }
   }
 
   Future<void> fetchNotices() async {
     if (roomId == null) {
-      debugPrint('⚠️ [공지사항 조회] roomId 없음 - 공지 조회 생략');
       return;
     }
-
-    debugPrint(
-        '🔍 [공지사항 조회] roomId: $roomId, targetType: ${widget.currentUserType}');
 
     final response = await http.get(Uri.parse(
       '${AppConfig.apiBaseUrl}/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
     ));
 
-    debugPrint('🔍 [공지사항 조회] 응답 상태: ${response.statusCode}');
-    debugPrint('🔍 [공지사항 조회] 응답 본문: ${response.body}');
-
     if (response.statusCode == 200) {
       final body = json.decode(response.body);
       final raw = body['data'];
 
-      debugPrint('🔍 [공지사항 조회] raw 데이터: $raw');
-
       final List list = raw is List ? raw : raw.values.toList();
-
-      debugPrint('🔍 [공지사항 조회] 변환된 리스트: $list');
 
       setState(() {
         _notices = list.map((e) => ChatNotice.fromJson(e)).toList()
           ..sort((a, b) => a.priority.compareTo(b.priority));
       });
-
-      debugPrint('🔍 [공지사항 조회] 최종 공지사항 수: ${_notices.length}');
-    } else {
-      debugPrint('❌ [공지사항 조회] API 호출 실패: ${response.statusCode}');
     }
   }
 
@@ -258,11 +206,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     );
 
     if (response.statusCode == 200) {
-      debugPrint('✅ 메시지 읽음 처리 완료');
       // ✅ 읽음 처리 후 메시지 목록 갱신
       await fetchMessages();
-    } else {
-      debugPrint('⚠ 메시지 읽음 처리 실패: ${response.body}');
     }
   }
 
@@ -344,17 +289,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void connectSocket() {
-    debugPrint(
-        '🔌 [ChatDetail] connectSocket 호출 - roomId: $roomId, currentUserType: ${widget.currentUserType}');
-
     // 기존 소켓이 있으면 정리
     if (socket != null) {
-      debugPrint('🔌 [ChatDetail] 기존 소켓 정리');
       socket?.dispose();
       socket = null;
     }
 
-    debugPrint('🔌 [ChatDetail] 새 소켓 연결 시도...');
     socket = IO.io('${AppConfig.apiBaseUrl}', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
@@ -369,8 +309,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'multiplex': false,
     });
 
-    debugPrint('🔌 [ChatDetail] 소켓 객체 생성됨, connected: ${socket?.connected}');
-
     // ✅ joinRoom 전송 함수
     void sendJoinRoom() {
       final joinData = {
@@ -379,32 +317,24 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         'userId':
             widget.currentUserType == 'user' ? widget.userId : widget.corpId,
       };
-      debugPrint('📌 [ChatDetail] joinRoom 전송 데이터: $joinData');
       socket?.emit('joinRoom', joinData);
-      debugPrint('📌 [ChatDetail] joinRoom 이벤트 전송 완료');
     }
 
-    // ✅ 연결 시도 중 로그
     socket?.onConnecting((_) {
-      debugPrint('🔄 [ChatDetail] WebSocket 연결 시도 중...');
+      // 연결 시도 중
     });
 
     socket?.onConnect((_) {
-      debugPrint('🟢 [ChatDetail] WebSocket 연결됨, roomId: $roomId');
-      debugPrint(
-          '🟢 [ChatDetail] currentUserType: ${widget.currentUserType}, userId: ${widget.userId}, corpId: ${widget.corpId}');
       sendJoinRoom();
     });
 
     // ✅ 이미 연결된 경우 바로 joinRoom 전송
     if (socket?.connected == true) {
-      debugPrint('🟢 [ChatDetail] 소켓이 이미 연결되어 있음 - 바로 joinRoom 전송');
       sendJoinRoom();
     }
 
     // ✅ 상대방이 보낸 메시지 수신
     socket?.on('receiveMessage', (data) {
-      debugPrint('📥 [ChatDetail] 수신된 메시지: $data');
       if (mounted) {
         setState(() {
           // ✅ 중복 방지: 동일 ID의 메시지가 없을 때만 추가
@@ -425,7 +355,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     // ✅ 내가 보낸 메시지 전송 성공 확인
     socket?.on('messageSent', (data) {
-      debugPrint('✅ [ChatDetail] 메시지 전송 성공: $data');
       if (mounted) {
         setState(() {
           // ✅ 임시 메시지 제거 후 실제 메시지로 교체
@@ -450,15 +379,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     });
 
     socket?.onDisconnect((reason) {
-      debugPrint('🔴 [ChatDetail] WebSocket 연결 해제됨: $reason');
       // 서버 측 연결 해제가 아닌 경우 자동 재연결 시도
       if (reason != 'io server disconnect' && !_isInBackground) {
-        debugPrint('🔄 [ChatDetail] 자동 재연결 대기 중...');
+        // 자동 재연결 대기 중
       }
     });
 
     socket?.onReconnect((attemptNumber) {
-      debugPrint('✅ [ChatDetail] 재연결 성공 (시도 횟수: $attemptNumber)');
       // 재연결 후 메시지 동기화
       if (mounted && roomId != null) {
         fetchMessages();
@@ -466,19 +393,19 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     });
 
     socket?.onReconnectAttempt((attemptNumber) {
-      debugPrint('🔄 [ChatDetail] 재연결 시도 중... ($attemptNumber번째)');
+      // 재연결 시도 중
     });
 
     socket?.onReconnectError((error) {
-      debugPrint('❌ [ChatDetail] 재연결 오류: $error');
+      // 재연결 오류 처리
     });
 
     socket?.onReconnectFailed((_) {
-      debugPrint('❌ [ChatDetail] 재연결 실패 (최대 시도 횟수 초과)');
+      // 재연결 실패 처리
     });
 
     socket?.onError((error) {
-      debugPrint('❌ [ChatDetail] WebSocket 오류: $error');
+      // WebSocket 오류 처리
     });
   }
 
@@ -490,18 +417,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final otherExited = (isUser && isCorpExited) || (!isUser && isUserExited);
 
     if (hasExited || otherExited) {
-      debugPrint('⚠ 채팅이 종료된 상태로 메시지 전송 불가');
       return;
     }
 
     if (roomId == null) {
-      debugPrint('⚠ roomId가 null입니다.');
       return;
     }
 
     String msg = _controller.text.trim();
     if (msg.isEmpty) {
-      debugPrint('⚠ message가 비어있습니다.');
       return;
     }
 
@@ -533,8 +457,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'message': msg,
     };
 
-    debugPrint(
-        '📤 [ChatDetail] sendMessage 전송: roomId=${roomId.toString()}, sender_type=${widget.currentUserType}');
     socket?.emit('sendMessage', data);
 
     // ✅ 전송 실패 시 임시 메시지 제거 (5초 후)
@@ -863,7 +785,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         }
       }
     } catch (e) {
-      debugPrint('⚠ 이름 조회 중 오류: $e');
+      // 이름 조회 오류 무시
     }
 
     final buffer = StringBuffer();

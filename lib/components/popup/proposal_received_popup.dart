@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'msgbox.dart';
@@ -74,10 +74,8 @@ class ProposalReceivedPopup {
       );
       
       if (response.statusCode == 200) {
-        print('✅ 제안 수락 처리 완료');
       }
     } catch (e) {
-      print('❌ 제안 수락 처리 오류: $e');
     }
   }
 
@@ -89,10 +87,8 @@ class ProposalReceivedPopup {
       );
       
       if (response.statusCode == 200) {
-        print('✅ 제안 거절 처리 완료');
       }
     } catch (e) {
-      print('❌ 제안 거절 처리 오류: $e');
     }
   }
 

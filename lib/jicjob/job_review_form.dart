@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -115,7 +115,6 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
 
       // 응답 상태 코드 확인
       if (response.statusCode != 200) {
-        debugPrint('[리뷰 작성 오류] HTTP ${response.statusCode}: ${response.body}');
         _showMessage('서버 오류가 발생했습니다. (${response.statusCode})');
         return;
       }
@@ -123,7 +122,6 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
       // 응답이 HTML인지 확인
       final contentType = response.headers['content-type'] ?? '';
       if (contentType.contains('text/html')) {
-        debugPrint('[리뷰 작성 오류] 서버가 HTML을 반환했습니다. 응답: ${response.body.substring(0, 200)}');
         _showMessage('서버 경로를 찾을 수 없습니다. 관리자에게 문의하세요.');
         return;
       }
@@ -142,7 +140,6 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
         _showMessage(result['error'] ?? '리뷰 등록에 실패했습니다.');
       }
     } catch (e) {
-      debugPrint('[리뷰 작성 오류] $e');
       _showMessage('서버 연결에 실패했습니다.');
     } finally {
       if (mounted) {

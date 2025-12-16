@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:lottie/lottie.dart';
@@ -31,8 +31,6 @@ class _MatchingCorpResultPopupState extends State<MatchingResultPopup_corp> {
       // 엔드포인트: 기업 → 유저 매칭 결과를 반환 (라우터가 /matching_corp_user 아래에 마운트되어 있다고 가정)
       final url = Uri.parse(
           "${AppConfig.apiBaseUrl}/matching_corp_user/company?corpId=${Uri.encodeComponent(corpId)}");
-
-      print("DEBUG: 호출 URL = $url");
       final response = await http.get(url);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
@@ -41,13 +39,11 @@ class _MatchingCorpResultPopupState extends State<MatchingResultPopup_corp> {
           isLoading = false;
         });
       } else {
-        print("매칭 API 오류: ${response.statusCode}, ${response.body}");
         setState(() {
           isLoading = false;
         });
       }
     } catch (e) {
-      print("매칭 API 예외: $e");
       setState(() {
         isLoading = false;
       });

@@ -634,8 +634,6 @@ class _AccountTcuState extends State<AccountTcu> {
               await prefs.remove('marketing_terms');
               await prefs.remove('terms_agree_time');
 
-              debugPrint('🔓 이용약관 페이지 뒤로가기 - SharedPreferences 초기화 완료');
-
               // 로그인 페이지로 이동 (스택 초기화)
               if (context.mounted) {
                 Navigator.of(context).pushNamedAndRemoveUntil(

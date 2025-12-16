@@ -11,6 +11,14 @@ class PopupInfoMiniUser extends StatelessWidget {
 
   const PopupInfoMiniUser({super.key, required this.user});
 
+  /// 이름 마스킹 함수: 첫 글자만 보이고 나머지는 '*'로 표시
+  /// 예: "이장호" → "이**", "홍길동" → "홍**"
+  String _maskName(String? name) {
+    if (name == null || name.isEmpty) return '익명';
+    if (name.length == 1) return name;
+    return '${name[0]}${'*' * (name.length - 1)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -35,7 +43,7 @@ class PopupInfoMiniUser extends StatelessWidget {
             children: [
               // ─── 헤더 ────────────────────────────────
               Text(
-                user['name'] ?? '(이름 없음)',
+                _maskName(user['name']?.toString()),
                 style: const TextStyle(
                   fontSize: 20,
                   color: Colors.black,

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -58,7 +58,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         }
       }
     } catch (e) {
-      print("[ERROR] 파일 목록 로드 실패: $e");
     }
 
     setState(() {
@@ -150,7 +149,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           );
         }
       } catch (e) {
-        print("[ERROR] 파일 삭제 중 에러: $e");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("파일 삭제 중 오류가 발생했습니다.")),
         );
@@ -239,12 +237,10 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   Future<bool> _analyzeDocumentType(
       String filePath, String requiredDocType) async {
     try {
-      print("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
 
       // ✅ 파일 존재 확인
       final file = File(filePath);
       if (!await file.exists()) {
-        print("[ERROR] 파일이 존재하지 않습니다: $filePath");
         return false;
       }
 
@@ -252,7 +248,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       final fileBytes = await file.readAsBytes();
       final fileName = filePath.split('/').last;
 
-      print("[INFO] 파일 크기: ${fileBytes.length} bytes");
 
       final request = http.MultipartRequest(
         'POST',
@@ -276,7 +271,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         contentType: MediaType.parse(mimeType),
       ));
 
-      print("[INFO] OCR API 요청 전송 중...");
 
       // ✅ OCR은 시간이 오래 걸리므로 60초 타임아웃
       final response = await request.send().timeout(
@@ -287,26 +281,20 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       );
 
       final responseBody = await response.stream.bytesToString();
-      print("[INFO] OCR 응답 상태: ${response.statusCode}");
-      print("[INFO] OCR 응답 내용: $responseBody");
 
       if (response.statusCode == 200) {
         final result = jsonDecode(responseBody);
         final isValid = result['isValid'] as bool;
-        print("[INFO] OCR 검증 결과: $isValid");
 
         // 디버깅: 추출된 텍스트 확인
         if (result.containsKey('extractedText')) {
-          print("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
         }
 
         return isValid;
       } else {
-        print("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
         return false;
       }
     } catch (e) {
-      print("[ERROR] OCR 검증 중 에러 발생: $e");
       return false;
     }
   }
@@ -316,34 +304,27 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
 
-    print("[DEBUG] 📤 uploadFilesToServer 호출됨 - userId: $userId");
 
     if (userId == null) {
-      print("[ERROR] ❌ userId가 null입니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("로그인이 필요합니다.")),
       );
       return;
     }
 
-    print("[DEBUG] 📋 educationFiles 개수: ${educationFiles.length}");
     for (var i = 0; i < educationFiles.length; i++) {
-      print("[DEBUG]   - 파일 $i: ${educationFiles[i]}");
     }
 
     List<Map<String, dynamic>> allFiles = [
       ...educationFiles.map((file) => {'type': 'education', ...file}),
     ];
 
-    print("[DEBUG] 📦 전체 파일 개수 (type 추가 후): ${allFiles.length}");
 
     // ✅ 이미 서버에 업로드된 파일(id가 있는 파일)은 제외하고 새 파일만 업로드
     allFiles = allFiles.where((file) => file['id'] == null).toList();
 
-    print("[DEBUG] 🆕 새로운 파일 개수 (id가 null인 파일만): ${allFiles.length}");
 
     if (allFiles.isEmpty) {
-      print("[INFO] ⚠️ 업로드할 새 파일이 없습니다. (이미 업로드된 파일만 있음)");
       return;
     }
 
@@ -356,14 +337,12 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           // ✅ 파일 존재 여부 확인
           final filePath = file['path'] as String?;
           if (filePath == null || filePath.isEmpty) {
-            print("[ERROR] 파일 경로가 없습니다: ${file['name']}");
             failCount++;
             continue;
           }
 
           final fileObject = File(filePath);
           if (!await fileObject.exists()) {
-            print("[ERROR] 파일이 존재하지 않습니다: $filePath");
             failCount++;
             continue;
           }
@@ -371,12 +350,10 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           // ✅ 파일 크기 확인 (10MB 제한)
           final fileSize = await fileObject.length();
           if (fileSize > 10 * 1024 * 1024) {
-            print("[ERROR] 파일 크기가 10MB를 초과합니다: ${file['name']} (${fileSize} bytes)");
             failCount++;
             continue;
           }
 
-          print("[INFO] 업로드 시작: ${file['name']} (${fileSize} bytes)");
 
           var request = http.MultipartRequest(
             'POST',
@@ -402,15 +379,11 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
 
           if (response.statusCode == 200) {
             final result = jsonDecode(responseBody);
-            print("[SUCCESS] ${file['name']} 업로드 성공: ${result['s3Url'] ?? 'URL 없음'}");
-            print("[SUCCESS] 파일 ID: ${result['fileId'] ?? 'ID 없음'}, 파일 타입: ${file['type']}");
             successCount++;
           } else {
-            print("[ERROR] ${file['name']} 업로드 실패 (${response.statusCode}): $responseBody");
             failCount++;
           }
         } catch (fileError) {
-          print("[ERROR] ${file['name']} 업로드 중 에러: $fileError");
           failCount++;
         }
       }
@@ -434,7 +407,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         );
       }
     } catch (e) {
-      print("[ERROR] 파일 업로드 중 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
       );

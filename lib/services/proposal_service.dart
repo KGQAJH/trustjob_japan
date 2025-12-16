@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
@@ -23,17 +23,11 @@ class ProposalService {
         'proposer_type': currentUserType,
         'proposer_id': currentUserType == 'corp' ? corpId : userId,
       };
-
-      print('📤 제안하기 요청: $body');
-
       final response = await http.post(
         Uri.parse('$baseUrl/proposals'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
-
-      print('📡 제안하기 응답: ${response.statusCode} - ${response.body}');
-
       if (response.statusCode == 201) {
         final result = jsonDecode(response.body);
         return {
@@ -53,7 +47,6 @@ class ProposalService {
         };
       }
     } catch (e) {
-      print('❌ 제안하기 오류: $e');
       return {
         'success': false,
         'error': '네트워크 오류: $e',
@@ -81,7 +74,6 @@ class ProposalService {
       }
       return false;
     } catch (e) {
-      print('❌ 제안 상태 확인 오류: $e');
       return false;
     }
   }
@@ -109,7 +101,6 @@ class ProposalService {
         };
       }
     } catch (e) {
-      print('❌ 제안 취소 오류: $e');
       return {
         'success': false,
         'error': '네트워크 오류: $e',
