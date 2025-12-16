@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
@@ -101,12 +101,10 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
     // ✅ initialVideoPath 또는 initialVideoUrl이 변경되었을 때 비디오 다시 로드
     if (widget.initialVideoPath != oldWidget.initialVideoPath) {
       if (widget.initialVideoPath != null && widget.initialVideoPath!.isNotEmpty) {
-        print('[INFO] initialVideoPath 변경 감지: ${widget.initialVideoPath}');
         _loadInitialVideo(widget.initialVideoPath!);
       }
     } else if (widget.initialVideoUrl != oldWidget.initialVideoUrl) {
       if (widget.initialVideoUrl != null && widget.initialVideoUrl!.isNotEmpty) {
-        print('[INFO] initialVideoUrl 변경 감지: ${widget.initialVideoUrl}');
         _loadInitialVideoFromUrl(widget.initialVideoUrl!);
       } else if (widget.initialVideoPath == null || widget.initialVideoPath!.isEmpty) {
         // 비디오가 제거되었을 때 애니메이션 실행 (1회만)
@@ -121,11 +119,8 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
   Future<void> _loadInitialVideo(String path) async {
     final file = File(path);
     if (!await file.exists()) {
-      print('[WARN] 캐시된 비디오 파일이 존재하지 않음: $path');
       return;
     }
-
-    print('[INFO] 캐시된 비디오 복원: $path');
     setState(() {
       _videoFile = file;
     });
@@ -139,13 +134,10 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
           _controller!.play();
         }
       }).catchError((error) {
-        print('[ERROR] 비디오 초기화 실패: $error');
       });
   }
 
   Future<void> _loadInitialVideoFromUrl(String url) async {
-    print('[INFO] DB에서 숏폼 URL 복원: $url');
-
     _controller?.dispose();
     _controller = VideoPlayerController.networkUrl(Uri.parse(url))
       ..initialize().then((_) {
@@ -155,14 +147,12 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
           _controller!.play();
         }
       }).catchError((error) {
-        print('[ERROR] 비디오 URL 초기화 실패: $error');
       });
   }
 
   Future<void> _pickVideo() async {
     // ✅ 이미 선택 중이면 무시
     if (_isPicking) {
-      print('[INFO] 비디오 선택이 이미 진행 중입니다.');
       return;
     }
 
@@ -171,7 +161,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
     });
 
     try {
-      print('[INFO] 비디오 선택 시작...');
       final picker = ImagePicker();
 
       // ✅ image_picker가 자체적으로 권한을 처리하므로 바로 호출
@@ -180,10 +169,8 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
           maxDuration: const Duration(seconds: 60));
 
       if (picked != null) {
-        print('[INFO] 비디오 선택 완료: ${picked.path}');
         final originalFile = File(picked.path);
         final originalSize = await originalFile.length();
-        print('[INFO] 원본 파일 크기: ${(originalSize / 1024 / 1024).toStringAsFixed(2)} MB');
 
         // ✅ 비디오 압축 시작
         setState(() {
@@ -191,16 +178,12 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
           _compressionProgress = 0.0;
         });
         widget.onCompressionStateChanged?.call(true); // 압축 시작 알림
-
-        print('[INFO] 비디오 압축 시작...');
-
         // 압축 진행률 구독
         final subscription = VideoCompress.compressProgress$.subscribe((progress) {
           if (mounted) {
             setState(() {
               _compressionProgress = progress / 100.0;
             });
-            print('[INFO] 압축 진행률: ${progress.toStringAsFixed(1)}%');
           }
         });
 
@@ -218,20 +201,12 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
             final tempCompressedFile = info.file!;
             final compressedSize = await tempCompressedFile.length();
             final compressionRatio = ((1 - compressedSize / originalSize) * 100).toStringAsFixed(1);
-
-            print('[INFO] 압축 완료!');
-            print('[INFO] 압축된 파일 크기: ${(compressedSize / 1024 / 1024).toStringAsFixed(2)} MB');
-            print('[INFO] 압축률: $compressionRatio%');
-
             // ✅ 임시 파일을 영구 저장소로 복사
             try {
               final appDir = await getApplicationDocumentsDirectory();
               final timestamp = DateTime.now().millisecondsSinceEpoch;
               final permanentPath = '${appDir.path}/shortform_$timestamp.mp4';
               final permanentFile = await tempCompressedFile.copy(permanentPath);
-
-              print('[INFO] 비디오를 영구 저장소로 복사: $permanentPath');
-
               setState(() {
                 _videoFile = permanentFile;
                 _isCompressing = false;
@@ -251,7 +226,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
               // 영구 저장된 파일 업로드
               widget.onShortformUploaded(_videoFile!);
             } catch (e) {
-              print('[ERROR] 파일 복사 실패: $e');
               // 복사 실패 시 임시 파일 사용
               setState(() {
                 _videoFile = tempCompressedFile;
@@ -272,7 +246,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
               widget.onShortformUploaded(_videoFile!);
             }
           } else {
-            print('[WARN] 압축 실패, 원본 파일 사용');
             subscription.unsubscribe();
 
             // ✅ 원본 파일도 영구 저장소로 복사
@@ -281,9 +254,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
               final timestamp = DateTime.now().millisecondsSinceEpoch;
               final permanentPath = '${appDir.path}/shortform_original_$timestamp.mp4';
               final permanentFile = await originalFile.copy(permanentPath);
-
-              print('[INFO] 원본 비디오를 영구 저장소로 복사: $permanentPath');
-
               setState(() {
                 _videoFile = permanentFile;
                 _isCompressing = false;
@@ -302,7 +272,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
 
               widget.onShortformUploaded(_videoFile!);
             } catch (e) {
-              print('[ERROR] 원본 파일 복사 실패: $e');
               // 복사 실패 시 원본 파일 직접 사용
               setState(() {
                 _videoFile = originalFile;
@@ -324,7 +293,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
             }
           }
         } catch (e) {
-          print('[ERROR] 압축 중 오류: $e');
           subscription.unsubscribe();
 
           // ✅ 압축 실패 시 원본을 영구 저장소로 복사
@@ -333,9 +301,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
             final timestamp = DateTime.now().millisecondsSinceEpoch;
             final permanentPath = '${appDir.path}/shortform_original_$timestamp.mp4';
             final permanentFile = await originalFile.copy(permanentPath);
-
-            print('[INFO] 압축 실패 - 원본 비디오를 영구 저장소로 복사: $permanentPath');
-
             setState(() {
               _videoFile = permanentFile;
               _isCompressing = false;
@@ -354,7 +319,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
 
             widget.onShortformUploaded(_videoFile!);
           } catch (copyError) {
-            print('[ERROR] 원본 파일 복사 실패: $copyError');
             // 복사도 실패 시 원본 파일 직접 사용
             setState(() {
               _videoFile = originalFile;
@@ -376,11 +340,8 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
           }
         }
       } else {
-        print('[INFO] 비디오 선택 취소됨');
       }
     } on PlatformException catch (e) {
-      print('[ERROR] PlatformException 발생: ${e.code} - ${e.message}');
-
       // ✅ 권한 거부 에러인 경우 설정 안내
       if (e.code == 'photo_access_denied') {
         if (mounted) {
@@ -407,7 +368,6 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
         }
       }
     } catch (e) {
-      print('[ERROR] 비디오 선택 실패: $e');
       // 일반 에러는 스낵바로 안내
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

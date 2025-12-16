@@ -186,7 +186,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
           birthDate = DateTime(year, month, day);
         } catch (e) {
-          debugPrint('생년월일 파싱 오류: $e');
+          // 생년월일 파싱 오류 무시
         }
       }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -47,7 +47,6 @@ class ProposalNotificationService {
         }
       }
     } catch (e) {
-      print('❌ 제안 알림 확인 오류: $e');
     }
     
     // 5초 후 다시 확인
@@ -165,10 +164,8 @@ class ProposalNotificationService {
       );
       
       if (response.statusCode == 200) {
-        print('✅ 제안 거절 처리 완료');
       }
     } catch (e) {
-      print('❌ 제안 거절 처리 오류: $e');
     }
   }
 }

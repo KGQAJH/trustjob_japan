@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -102,17 +102,13 @@ class _CorpProfileState extends State<CorpProfile>
         }
       }
     } catch (e) {
-      debugPrint("⚠️ corp_target 데이터 로드 실패: $e");
     }
 
     try {
       final response = await http.get(url);
-      debugPrint('📥 기업 데이터 조회 응답: ${response.statusCode}');
-
       if (response.statusCode == 200) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          debugPrint('⚠️ API 응답이 비어있음 - 기존 상태 유지');
           if (mounted) {
             setState(() {
               isLoading = false;
@@ -308,8 +304,6 @@ class _CorpProfileState extends State<CorpProfile>
           }
         }
       } else {
-        debugPrint(
-            '❌ API 응답 실패: statusCode=${response.statusCode}, body=${response.body}');
         if (mounted) {
           setState(() {
             isLoading = false;
@@ -317,8 +311,6 @@ class _CorpProfileState extends State<CorpProfile>
         }
       }
     } catch (e, stackTrace) {
-      debugPrint('❌ 기업 데이터 조회 오류: $e');
-      debugPrint('❌ 스택 트레이스: $stackTrace');
       if (mounted) {
         setState(() {
           isLoading = false;

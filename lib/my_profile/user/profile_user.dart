@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -198,12 +198,9 @@ class _UserProfileState extends State<UserProfile>
     final url = Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId');
     try {
       final response = await http.get(url);
-      debugPrint('📥 사용자 데이터 조회 응답: ${response.statusCode}');
-      
       if (response.statusCode == 200) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          debugPrint('⚠️ API 응답이 비어있음 - 기존 상태 유지');
           if (mounted) {
             setState(() {
               isLoading = false;
@@ -213,20 +210,10 @@ class _UserProfileState extends State<UserProfile>
         }
 
         final jsonResult = jsonDecode(responseBody);
-        debugPrint('📊 API 응답 구조: success=${jsonResult['success']}, data=${jsonResult['data'] != null ? "있음" : "null"}');
-        
         if (jsonResult['success'] == true && jsonResult['data'] != null) {
           final data = jsonResult['data'] as Map<String, dynamic>;
           
-          debugPrint('📊 받은 데이터 구조:');
-          debugPrint('  - user_career: ${data['user_career']?.length ?? 0}개 (타입: ${data['user_career']?.runtimeType ?? "null"})');
-          debugPrint('  - job_preferences: ${data['job_preferences']} (타입: ${data['job_preferences']?.runtimeType ?? "null"})');
-          debugPrint('  - user_keywords: ${data['user_keywords']} (타입: ${data['user_keywords']?.runtimeType ?? "null"})');
-          
           // 경력 삭제 후 데이터 확인용 상세 로그
-          debugPrint('🔍 [상세 데이터 확인]');
-          debugPrint('  - job_preferences 전체: ${jsonEncode(data['job_preferences'])}');
-          debugPrint('  - user_keywords 전체: ${jsonEncode(data['user_keywords'])}');
 
           // setState() 밖에서 무거운 데이터 파싱 작업 수행
           final parsedBasicInfo = (data['users'] != null && data['users'] is Map)
@@ -256,22 +243,11 @@ class _UserProfileState extends State<UserProfile>
               ? Map<String, dynamic>.from(rawRecruitment)
               : <String, dynamic>{};
           
-          debugPrint('📊 채용조건 원본: $rawRecruitment');
-          debugPrint('📊 채용조건 파싱: $parsedRecruitmentInfo');
-          debugPrint('📊 채용조건 파싱 isEmpty: ${parsedRecruitmentInfo.isEmpty}');
-          debugPrint('📊 채용조건 파싱 keys: ${parsedRecruitmentInfo.keys.toList()}');
-          
           // keywordsInfo 파싱 (setState 밖에서 처리)
           final rawKeywords = data['user_keywords'];
           Map<String, dynamic> parsedKeywordsInfo = (rawKeywords != null && rawKeywords is Map<String, dynamic>)
               ? Map<String, dynamic>.from(rawKeywords)
               : <String, dynamic>{};
-          
-          debugPrint('📊 키워드 원본: $rawKeywords');
-          debugPrint('📊 키워드 파싱 (초기): $parsedKeywordsInfo');
-          debugPrint('📊 키워드 파싱 (초기) isEmpty: ${parsedKeywordsInfo.isEmpty}');
-          debugPrint('📊 키워드 파싱 (초기) length: ${parsedKeywordsInfo.length}');
-          debugPrint('📊 키워드 파싱 (초기) keys: ${parsedKeywordsInfo.keys.toList()}');
           
           // job_experience 파싱
           if (parsedKeywordsInfo['job_experience'] != null) {
@@ -408,20 +384,10 @@ class _UserProfileState extends State<UserProfile>
           debugPrint('📷 프로필 이미지 개수: ${parsedUserImages.length}');
 
           // 파싱 완료 후 최종 체크
-          debugPrint('📊 키워드 파싱 (최종): $parsedKeywordsInfo');
-          debugPrint('📊 키워드 파싱 (최종) isEmpty: ${parsedKeywordsInfo.isEmpty}');
-          debugPrint('📊 키워드 파싱 (최종) length: ${parsedKeywordsInfo.length}');
-          debugPrint('📊 키워드 파싱 (최종) keys: ${parsedKeywordsInfo.keys.toList()}');
 
           // 파싱 완료 후 setState()에서 상태만 업데이트
           if (mounted) {
             // setState 전에 체크 (파싱된 데이터로)
-            debugPrint('🔍 setState 전 체크:');
-            debugPrint('  - parsedKeywordsInfo: $parsedKeywordsInfo');
-            debugPrint('  - parsedKeywordsInfo.isEmpty: ${parsedKeywordsInfo.isEmpty}');
-            debugPrint('  - parsedKeywordsInfo.length: ${parsedKeywordsInfo.length}');
-            debugPrint('  - parsedKeywordsInfo.keys: ${parsedKeywordsInfo.keys.toList()}');
-            debugPrint('  - _hasKeywordsInfo(parsedKeywordsInfo): ${_hasKeywordsInfo(parsedKeywordsInfo)}');
             
             // setState 내부에서 직접 할당
             setState(() {
@@ -445,19 +411,8 @@ class _UserProfileState extends State<UserProfile>
             });
             
             // setState 후 즉시 체크
-            debugPrint('✅ setState 후 즉시 체크:');
-            debugPrint('  - keywordsInfo: $keywordsInfo');
-            debugPrint('  - keywordsInfo.isEmpty: ${keywordsInfo.isEmpty}');
-            debugPrint('  - keywordsInfo.length: ${keywordsInfo.length}');
-            debugPrint('  - _hasKeywordsInfo(keywordsInfo): ${_hasKeywordsInfo(keywordsInfo)}');
-            
-            debugPrint('✅ 상태 업데이트 완료:');
-            debugPrint('  - 경력: ${careerList.length}개');
-            debugPrint('  - 채용조건: ${_hasRecruitmentInfo(recruitmentInfo) ? "있음" : "없음"} (keys: ${recruitmentInfo.keys.toList()})');
-            debugPrint('  - 키워드: ${_hasKeywordsInfo(keywordsInfo) ? "있음" : "없음"} (keys: ${keywordsInfo.keys.toList()})');
           }
         } else {
-          debugPrint('⚠️ API 응답 실패 또는 데이터 없음 - success=${jsonResult['success']}, message=${jsonResult['message'] ?? "없음"}');
           if (mounted) {
             setState(() {
               isLoading = false;
@@ -465,7 +420,6 @@ class _UserProfileState extends State<UserProfile>
           }
         }
       } else {
-        debugPrint('❌ API 응답 실패: statusCode=${response.statusCode}, body=${response.body}');
         if (mounted) {
           setState(() {
             isLoading = false;
@@ -473,8 +427,6 @@ class _UserProfileState extends State<UserProfile>
         }
       }
     } catch (e, stackTrace) {
-      debugPrint('❌ 사용자 데이터 조회 오류: $e');
-      debugPrint('❌ 스택 트레이스: $stackTrace');
       if (mounted) {
         setState(() {
           isLoading = false;
@@ -1377,14 +1329,7 @@ class _UserProfileState extends State<UserProfile>
 
   /// 키워드 정보가 실제로 있는지 확인
   bool _hasKeywordsInfo(Map<String, dynamic> info) {
-    debugPrint('🔍 _hasKeywordsInfo 호출됨:');
-    debugPrint('  - info: $info');
-    debugPrint('  - info.isEmpty: ${info.isEmpty}');
-    debugPrint('  - info.length: ${info.length}');
-    debugPrint('  - info.runtimeType: ${info.runtimeType}');
-    
     if (info.isEmpty) {
-      debugPrint('⚠️ _hasKeywordsInfo: info가 비어있음');
       return false;
     }
     
@@ -1404,13 +1349,6 @@ class _UserProfileState extends State<UserProfile>
              appealValue.toString().trim().isNotEmpty);
     
     final result = hasJobExp || hasMbti || hasAppeal;
-    
-    debugPrint('🔍 _hasKeywordsInfo 체크 상세:');
-    debugPrint('  - job_experience: $jobExpValue (타입: ${jobExpValue?.runtimeType}) → $hasJobExp');
-    debugPrint('  - mbti: $mbtiValue (타입: ${mbtiValue?.runtimeType}) → $hasMbti');
-    debugPrint('  - appeal_status: $appealValue (타입: ${appealValue?.runtimeType}) → $hasAppeal');
-    debugPrint('  - 최종 결과: $result');
-    
     return result;
   }
 
@@ -1735,24 +1673,11 @@ class _UserProfileState extends State<UserProfile>
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
-
-      debugPrint('📥 경력 삭제 응답: ${response.statusCode} - ${response.body}');
-      
       if (response.statusCode == 200) {
-        debugPrint('✅ 경력 삭제 성공, 데이터 새로고침 시작');
-        debugPrint('🔍 [경력 삭제 후] 삭제 전 경력 개수: ${careerList.length}');
-        debugPrint('🔍 [경력 삭제 후] 삭제 후 예상 경력 개수: ${validCareers.length}');
-        
         // 성공 시 데이터 새로고침 (await로 완료 대기)
         try {
           await fetchUserData(widget.userId);
-          debugPrint('✅ 데이터 새로고침 완료');
-          debugPrint('🔍 [경력 삭제 후] 새로고침 후 경력 개수: ${careerList.length}');
-          debugPrint('🔍 [경력 삭제 후] 새로고침 후 채용조건: ${recruitmentInfo.isEmpty ? "비어있음" : "있음"} (keys: ${recruitmentInfo.keys.toList()})');
-          debugPrint('🔍 [경력 삭제 후] 새로고침 후 키워드: ${keywordsInfo.isEmpty ? "비어있음" : "있음"} (keys: ${keywordsInfo.keys.toList()})');
         } catch (e) {
-          debugPrint('❌ 데이터 새로고침 실패: $e');
-          debugPrint('❌ 에러 스택: ${StackTrace.current}');
         }
         
         if (mounted) {
@@ -1762,11 +1687,9 @@ class _UserProfileState extends State<UserProfile>
         }
       } else {
         final responseBody = response.body;
-        debugPrint('경력 삭제 실패: ${response.statusCode} - $responseBody');
         throw Exception('경력 삭제 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('경력 삭제 오류: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('경력 삭제 중 오류가 발생했습니다: $e')),
@@ -2162,7 +2085,6 @@ class _UserProfileState extends State<UserProfile>
         final date = DateTime.parse(file['created_at'].toString());
         uploadDate = DateFormat('yyyy-MM-dd').format(date);
       } catch (e) {
-        debugPrint('날짜 파싱 오류: $e');
       }
     }
     
@@ -2353,7 +2275,6 @@ class _UserProfileState extends State<UserProfile>
         // fetchUserData(widget.userId);
       }
     } catch (e) {
-      debugPrint('숏폼 삭제 오류: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('숏폼 삭제 중 오류가 발생했습니다: $e')),
@@ -2399,9 +2320,6 @@ class _UserProfileState extends State<UserProfile>
       final response = await http.delete(
         Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/files/$fileId?userId=$userId'),
       );
-      
-      debugPrint('📥 파일 삭제 응답: ${response.statusCode} - ${response.body}');
-      
       if (response.statusCode == 200) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -2411,11 +2329,9 @@ class _UserProfileState extends State<UserProfile>
         }
       } else {
         final responseBody = response.body;
-        debugPrint('파일 삭제 실패: ${response.statusCode} - $responseBody');
         throw Exception('파일 삭제 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('파일 삭제 오류: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('파일 삭제 중 오류가 발생했습니다: $e')),
@@ -2457,10 +2373,8 @@ class _ShortformPlayerState extends State<_ShortformPlayer> {
             _controller!.play();
           }
         }).catchError((error) {
-          debugPrint('비디오 초기화 실패: $error');
         });
     } catch (e) {
-      debugPrint('비디오 컨트롤러 생성 실패: $e');
     }
   }
   

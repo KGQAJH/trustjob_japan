@@ -99,7 +99,6 @@ class _PhotoUploadCardState extends State<PhotoUploadCard> {
       // 둘 다 아니면 기본값으로 'side' 반환
       return 'side';
     } catch (e) {
-      debugPrint('[ERROR] 사진 타입 체크 실패: $e');
       return 'side'; // 기본값
     }
   }
@@ -158,7 +157,7 @@ class _PhotoUploadCardState extends State<PhotoUploadCard> {
         widget.onPhotoSelected?.call(picked.path, _photoType!);
       }
     } catch (e) {
-      debugPrint('[ERROR] 이미지 선택 실패: $e');
+      // 이미지 선택 실패 처리
     }
   }
 

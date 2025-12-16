@@ -108,7 +108,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
         });
       }
     } catch (e) {
-      debugPrint('[bottom_nv] 읽지 않은 상태 체크 오류: $e');
+      // 읽지 않은 상태 체크 오류 무시
     }
   }
 
@@ -131,7 +131,6 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           validUserType = 'corp';
         }
       }
-      debugPrint('⚠️ [bottom_nv] currentUserType 보정: "$currentUserType" → "$validUserType"');
     }
 
     Navigator.pushReplacement(
@@ -153,10 +152,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
       return prefs.getString('userId');
     } else if (currentUserType == 'corp') {
       return prefs.getString('corpId');
-    } else {
-      // currentUserType이 비정상적인 경우, 저장된 값 중 하나라도 있으면 반환
-      debugPrint('⚠️ [bottom_nv] currentUserType이 비정상: "$currentUserType"');
-      final userId = prefs.getString('userId');
+      } else {
+        // currentUserType이 비정상적인 경우, 저장된 값 중 하나라도 있으면 반환
+        final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
       if (userId != null && userId.isNotEmpty) return userId;
       if (corpId != null && corpId.isNotEmpty) return corpId;
@@ -178,14 +176,11 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
-        print("✅ 직잡 데이터 불러오기 성공");
         return List<Map<String, dynamic>>.from(json.decode(response.body));
       } else {
-        print("❌ 직잡 데이터 불러오기 실패: ${response.statusCode}");
         throw Exception("직잡 데이터 로드 실패: ${response.statusCode}");
       }
     } catch (e) {
-      print("Exception occurred: $e");
       throw Exception("직잡 데이터 로드 중 예외 발생: $e");
     }
   }

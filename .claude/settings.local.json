@@ -57,7 +57,8 @@
       "Bash(git fetch:*)",
       "Bash(ls:*)",
       "Bash(adb -s R3CY704R6HY shell pm list packages:*)",
-      "Bash(adb -s R3CY704R6HY shell:*)"
+      "Bash(adb -s R3CY704R6HY shell:*)",
+      "Bash(dart analyze:*)"
     ],
     "deny": [],
     "ask": []

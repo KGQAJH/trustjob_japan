@@ -167,7 +167,7 @@ class CorpCareerInputKeyWordIntroState
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
+      // parseList 오류 처리
     }
 
     return [];
@@ -262,12 +262,11 @@ class CorpCareerInputKeyWordIntroState
               _originalGrowth = List<String>.from(_selectedGrowth);
               _originalAtmosphere = List<String>.from(_selectedAtmosphere);
             });
-            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page2)');
           }
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 데이터 로드 실패: $e');
+      // DB 데이터 로드 실패 처리
     }
   }
 
@@ -275,7 +274,6 @@ class CorpCareerInputKeyWordIntroState
   Future<void> saveCorpKeywordData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
       return;
     }
 
@@ -296,8 +294,6 @@ class CorpCareerInputKeyWordIntroState
       'self_intro2': _selectedAtmosphere.join(','),
     };
 
-    print("전송할 데이터: $keywordData");
-
     try {
       final response = await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/corp_career_input4/saveCorpKeywordData'),
@@ -308,8 +304,6 @@ class CorpCareerInputKeyWordIntroState
       );
 
       if (response.statusCode == 200) {
-        print("키워드 정보 저장 성공!");
-
         // 저장 성공 후 원본 데이터 업데이트
         _originalGrowth = List<String>.from(_selectedGrowth);
         _originalAtmosphere = List<String>.from(_selectedAtmosphere);
@@ -318,13 +312,11 @@ class CorpCareerInputKeyWordIntroState
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
@@ -670,7 +662,6 @@ class CorpCareerInputKeyWordIntroState
   Future<void> _saveCurrentStepData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
       return;
     }
 
@@ -678,7 +669,6 @@ class CorpCareerInputKeyWordIntroState
     final corpId = prefs.getString('corpId');
 
     if (corpId == null || corpId.isEmpty) {
-      debugPrint('⚠️ corpId가 없어서 저장 스킵');
       return;
     }
 
@@ -703,17 +693,13 @@ class CorpCareerInputKeyWordIntroState
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
-        debugPrint('📤 회사소개 단계별 저장: $payload');
-        debugPrint('📥 응답: ${res.statusCode}');
       }
 
       // 저장 성공 후 원본 데이터 업데이트
       _originalGrowth = List<String>.from(_selectedGrowth);
       _originalAtmosphere = List<String>.from(_selectedAtmosphere);
-
-      debugPrint('✅ 단계별 저장 완료');
     } catch (e) {
-      debugPrint('❌ 단계별 저장 오류: $e');
+      // 단계별 저장 오류 처리
     }
   }
   
@@ -743,7 +729,6 @@ class CorpCareerInputKeyWordIntroState
         if (corpId != null && corpId.isNotEmpty) {
           await prefs.setString(
               'corp_career_input_progress_$corpId', 'corp_1');
-          debugPrint('📍 진행 상태 되돌림: corp_1');
         }
 
         if (mounted) {
@@ -842,7 +827,6 @@ class CorpCareerInputKeyWordIntroState
                                 await prefs.remove('corp_career_input_cache_${corpId}_page3');
                                 await prefs.remove('corp_career_input_cache_${corpId}_page4');
                                 await prefs.remove('corp_career_input_cache_${corpId}_page5');
-                            debugPrint('✅ 기업 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제됨');
                           }
 
                               setState(() {
@@ -860,7 +844,6 @@ class CorpCareerInputKeyWordIntroState
                               if (corpId != null && corpId.isNotEmpty) {
                                 await prefs.setString(
                                     'corp_career_input_progress_$corpId', 'corp_3');
-                                debugPrint('📍 진행 상태 저장: corp_3');
                               }
 
                               Navigator.of(context).push(

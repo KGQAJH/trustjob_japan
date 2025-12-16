@@ -35,7 +35,6 @@ class _AccountCorpNonCompleteState extends State<AccountCorpNonComplete> {
   Future<void> _setCurrentUserType() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('currentUserType', 'corp');
-    print('✅ 회사 회원가입 완료 - currentUserType: corp 설정됨 (미인증)');
   }
 
   @override

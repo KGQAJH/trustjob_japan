@@ -83,7 +83,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
       if (args.containsKey('targetStep')) {
         setState(() {
           stepIndex = args['targetStep'];
-          debugPrint('[DEBUG] 전달된 stepIndex: $stepIndex');
         });
       }
 
@@ -439,7 +438,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           setState(() {
             errorMessage = null;
           });
-          debugPrint('✅ [SMS] 인증번호 발송 성공');
         } else {
           setState(() {
             errorMessage = 'SMS 발송 실패';
@@ -454,7 +452,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
       setState(() {
         errorMessage = '오류 발생: $e';
       });
-      debugPrint('❌ [SMS] 발송 오류: $e');
     }
   }
 
@@ -492,7 +489,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           setState(() {
             errorMessage = null;
           });
-          debugPrint('✅ [SMS] 인증 성공');
           return true;
         } else {
           setState(() {
@@ -510,7 +506,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
       setState(() {
         errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
       });
-      debugPrint('❌ [SMS] 인증 오류: $e');
       return false;
     }
   }
@@ -550,17 +545,11 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         final decoded = jsonDecode(response.body);
         final isDuplicate = decoded['duplicate'] == true;
 
-        if (kDebugMode) {
-          debugPrint('[PHONE_CHECK] 전화번호: $rawPhone, 중복 여부: $isDuplicate');
-        }
-
         return isDuplicate;
       } else {
-        if (kDebugMode) debugPrint('[PHONE_CHECK] 서버 오류: ${response.statusCode}');
         return false; // 오류 시 진행 허용 (사용자 경험 우선)
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('[PHONE_CHECK] 예외 발생: $e');
       return false; // 오류 시 진행 허용
     }
   }

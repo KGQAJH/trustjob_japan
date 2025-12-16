@@ -173,12 +173,11 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
               _originalCorpIntroduce = _firstTextController.text.trim();
               _originalCorpDifferent = _secondTextController.text.trim();
             });
-            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page3)');
           }
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 데이터 로드 실패: $e');
+      // DB 데이터 로드 실패 처리
     }
   }
 
@@ -186,7 +185,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   Future<void> _saveCurrentStepData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
       return;
     }
 
@@ -194,7 +192,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     final corpId = prefs.getString('corpId');
 
     if (corpId == null || corpId.isEmpty) {
-      debugPrint('⚠️ corpId가 없어서 저장 스킵');
       return;
     }
 
@@ -219,17 +216,13 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
-        debugPrint('📤 회사소개 단계별 저장: $payload');
-        debugPrint('📥 응답: ${res.statusCode}');
       }
 
       // 저장 성공 후 원본 데이터 업데이트
       _originalCorpIntroduce = _firstTextController.text.trim();
       _originalCorpDifferent = _secondTextController.text.trim();
-
-      debugPrint('✅ 단계별 저장 완료');
     } catch (e) {
-      debugPrint('❌ 단계별 저장 오류: $e');
+      // 단계별 저장 오류 처리
     }
   }
 
@@ -238,12 +231,9 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null) {
-      print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인 상태를 확인해주세요.")),
       );
-    } else {
-      print("현재 저장된 유저 ID: $corpId");
     }
     return corpId;
   }
@@ -253,14 +243,12 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
       String corpIntroduce, String corpDifferent) async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
       return;
     }
 
     try {
       final corpId = await _getcorpId();
       if (corpId == null) {
-        print("[_saveCorpIntroToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
         return;
       }
 
@@ -270,10 +258,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
         "corp_different": corpDifferent,
       };
 
-      print("[_saveCorpIntroToDatabase] http.post 직전: $requestData");
-
       final url = Uri.parse("$serverUrl/saveCorpIntro");
-      print("[_saveCorpIntroToDatabase] POST 요청 보내는 중: $url");
 
       final response = await http
           .post(
@@ -282,33 +267,21 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
         body: jsonEncode(requestData),
       )
           .timeout(const Duration(seconds: 15), onTimeout: () {
-        print("[_saveCorpIntroToDatabase] 요청 타임아웃 발생");
         throw TimeoutException("서버 응답이 없습니다.");
       });
 
-      print(
-          "[_saveCorpIntroToDatabase] http.post 응답 도착: ${response.statusCode}, ${response.body}");
-
       if (response.statusCode == 200) {
-        print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 성공");
-
         // 저장 성공 후 원본 데이터 업데이트
         _originalCorpIntroduce = corpIntroduce;
         _originalCorpDifferent = corpDifferent;
       } else {
-        print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 실패: ${response.body}");
         throw Exception("회사 소개 데이터 저장 실패");
       }
     } on TimeoutException catch (e) {
-      print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 중 타임아웃 발생: $e");
       throw e;
     } catch (e) {
-      print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 중 오류 발생: $e");
       throw e;
     }
-
-    // 여기는 저장이 성공했을 때만 실행
-    print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 완료");
   }
 
   // Combined 페이지에서 호출할 public 메서드
@@ -387,7 +360,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               if (corpId != null && corpId.isNotEmpty) {
                                 await prefs.setString(
                                     'corp_career_input_progress_$corpId', 'corp_2');
-                                debugPrint('📍 진행 상태 되돌림: corp_2');
                               }
 
                               if (mounted) {
@@ -467,9 +439,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               String corpDifferent =
                                   _secondTextController.text.trim();
 
-                              debugPrint('📝 corpIntroduce: "$corpIntroduce"');
-                              debugPrint('📝 corpDifferent: "$corpDifferent"');
-
                               // 필수 입력 확인
                               if (corpIntroduce.isEmpty && corpDifferent.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -500,14 +469,11 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               }
 
                               // 회사 소개 데이터 저장 시도
-                              print("회사 소개 데이터 저장 시작");
                               try {
                                 await _saveCorpIntroToDatabase(
                                     corpIntroduce, corpDifferent);
-                                print("✅ 회사 소개 데이터 저장 완료");
                               } catch (saveError) {
                                 // ⚠️ 서버 저장 실패해도 캐시는 저장되어 있으므로 계속 진행
-                                print("⚠️ 서버 저장 실패 (캐시에는 저장됨): $saveError");
                               }
 
                               // 저장이 다 끝났으니 _isSaving = false
@@ -528,7 +494,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                                   await prefs.setString(
                                       'corp_career_input_progress_$corpId',
                                       'corp_3');
-                                  debugPrint('📍 진행 상태 저장: corp_3');
                                 }
 
                                 if (mounted) {
@@ -541,7 +506,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                                 }
                               }
                             } catch (e) {
-                              print("데이터 저장 중 오류 발생: $e");
                               setState(() {
                                 _isSaving = false;
                               });

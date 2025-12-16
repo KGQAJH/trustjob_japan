@@ -64,11 +64,8 @@ class _UploadImgState extends State<UploadImg> {
 
   // 📌 새롭게 단순화된 이미지 선택 메서드
   Future<void> _pickImage() async {
-    debugPrint("[DEBUG] 이미지 선택 시작");
-
     try {
       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-      debugPrint("[DEBUG] 갤러리에서 이미지 선택 완료: ${picked?.path}");
 
       if (!mounted || picked == null) return;
 
@@ -76,21 +73,15 @@ class _UploadImgState extends State<UploadImg> {
         _imageFiles.add(picked);
         widget.onImagesSelected?.call(_imageFiles.map((e) => e.path).toList());
       });
-
-      debugPrint("[DEBUG] 이미지 등록 완료");
     } catch (e, stack) {
-      debugPrint("[ERROR] 이미지 선택 중 예외 발생: $e");
-      debugPrint("[STACKTRACE] $stack");
+      // 이미지 선택 오류 처리
     }
   }
 
   // 📌 이미지 교체 메서드 추가
   Future<void> _replaceImage(int index) async {
-    debugPrint("[DEBUG] 이미지 교체 시작 (index: $index)");
-
     try {
       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-      debugPrint("[DEBUG] 갤러리에서 이미지 선택 완료: ${picked?.path}");
 
       if (!mounted || picked == null) return;
 
@@ -98,11 +89,8 @@ class _UploadImgState extends State<UploadImg> {
         _imageFiles[index] = picked;
         widget.onImagesSelected?.call(_imageFiles.map((e) => e.path).toList());
       });
-
-      debugPrint("[DEBUG] 이미지 교체 완료");
     } catch (e, stack) {
-      debugPrint("[ERROR] 이미지 교체 중 예외 발생: $e");
-      debugPrint("[STACKTRACE] $stack");
+      // 이미지 교체 오류 처리
     }
   }
 
@@ -112,7 +100,6 @@ class _UploadImgState extends State<UploadImg> {
       _imageFiles.removeAt(index);
       widget.onImagesSelected?.call(_imageFiles.map((e) => e.path).toList());
     });
-    debugPrint("[DEBUG] 이미지 삭제 완료 (index: $index)");
   }
 
   Widget _buildImagePreview(XFile file, int index) {

@@ -39,11 +39,9 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
         setState(() {
           chatRooms = data.map((e) => Map<String, dynamic>.from(e)).toList();
         });
-      } else {
-        debugPrint('채팅방 목록 불러오기 실패: ${res.body}');
       }
     } catch (e) {
-      debugPrint('오류 발생: $e');
+      // 채팅방 목록 조회 오류 무시
     }
   }
 

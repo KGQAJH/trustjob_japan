@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -116,15 +116,10 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     try {
       final info = await PackageInfo.fromPlatform();
       final appVersion = '${info.version}+${info.buildNumber}';
-      debugPrint('📦 앱 버전: $appVersion');
-
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/ping'),
         headers: {'app-version': appVersion},
       ).timeout(const Duration(seconds: 10));
-
-      debugPrint('📡 서버 응답: ${response.statusCode}');
-
       if (response.statusCode == 426) {
         // 업데이트 필요
         if (!mounted) return false;
@@ -183,7 +178,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
       return true;
     } catch (e) {
-      debugPrint('❌ 서버 버전 체크 오류: $e');
       // 네트워크 오류 시 일단 통과 (오프라인 상태 등)
       return true;
     }
@@ -254,7 +248,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           }
         }
       } catch (e) {
-        debugPrint('❌ [prepareTargetScreen] 개인 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -315,7 +308,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           }
         }
       } catch (e) {
-        debugPrint('❌ [prepareTargetScreen] 기업 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -457,7 +449,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           }
         }
       } catch (e) {
-        debugPrint('❌ 개인 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -557,7 +548,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           }
         }
       } catch (e) {
-        debugPrint('❌ 기업 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -657,8 +647,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     try {
       final info = await PackageInfo.fromPlatform();
       final current = info.version; // e.g. '1.2.0'
-      debugPrint('📦 PackageInfo.version = ${info.version}'); // ex) 1.2.0+2 ?
-      debugPrint('    buildNumber        = ${info.buildNumber}'); // ex) 2
 
       final url =
           Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');

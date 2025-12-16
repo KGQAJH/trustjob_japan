@@ -718,13 +718,6 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         ownerOk: ownerOk,
       );
 
-      // (선택) 로그
-      debugPrint(
-          '[CMP] name: "${detail.inName}" vs "${detail.ocrName}" => $nameOk');
-      debugPrint(
-          '[CMP] owner: "${detail.inOwner}" vs "${detail.ocrOwner}" => $ownerOk');
-      debugPrint(
-          '[CMP] biz : "${detail.inBiz}"   vs "${detail.ocrBiz}"   => $bizOk');
 
       // ✅ 다이얼로그를 결과 상태로 전환 (로딩 문구/스피너 → 라벨/결과 + 확인 버튼)
       dialogState.value =
@@ -759,7 +752,6 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         return false;
       }
     } catch (e) {
-      debugPrint('사업자등록번호 중복 확인 오류: $e');
       await _showError('사업자등록번호 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
       return false;
     }
@@ -876,7 +868,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   Future<void> debugDumpCache(List<String> keys) async {
     final prefs = await SharedPreferences.getInstance();
     for (final k in keys) {
-      debugPrint('[CACHE] $k = ${prefs.get(k)}');
+      // Cache dump removed
     }
   }
 

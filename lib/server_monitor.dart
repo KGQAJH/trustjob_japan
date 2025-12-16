@@ -1,4 +1,4 @@
-// lib/server_monitor.dart
+﻿// lib/server_monitor.dart
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -35,7 +35,6 @@ class ServerMonitor {
   /// 앱이 백그라운드에서 복귀했음을 알림
   void notifyAppResumed() {
     _lastResumedTime = DateTime.now();
-    print('📱 ServerMonitor: 앱 복귀 시간 기록 $_lastResumedTime');
   }
 
   /// 최근에 앱이 복귀했는지 확인 (2분 이내)
@@ -60,7 +59,6 @@ class ServerMonitor {
 
         // 백그라운드 복귀 직후에는 에러 팝업 띄우지 않음
         if (_isRecentlyResumed()) {
-          print('📱 ServerMonitor: 최근 복귀 상태 - 모니터링 스킵');
           return;
         }
 

@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'noti_page.dart';
 import 'chat_main_page.dart';
@@ -82,7 +82,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
     _checkUnreadChats();
     _checkUnreadNotis();
 
-    print(
         '📌 전달된 값: userId=${widget.userId}, corpId=${widget.corpId}, type=${widget.currentUserType}');
 
     if (widget.fromChatExit) {
@@ -159,15 +158,11 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
         }
       }
     } catch (e) {
-      print('[알람 설정 체크 실패] $e');
     }
   }
 
   Future<void> _checkUnreadChats() async {
     try {
-      print('🔍 DEBUG: currentUserType = "${widget.currentUserType}"');
-      print('🔍 DEBUG: userId = "${widget.userId}"');
-      print('🔍 DEBUG: corpId = "${widget.corpId}"');
 
       final userId = widget.userId.trim();
       final corpId = widget.corpId.trim();
@@ -210,15 +205,11 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
         url =
             Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/user?userId=$userId');
       } else {
-        print('[오류] currentUserType에 따른 ID가 없습니다.');
         return;
       }
 
-      print('🔍 DEBUG: API URL = $url');
 
       final res = await http.get(url);
-      print('🔍 DEBUG: Response status = ${res.statusCode}');
-      print('🔍 DEBUG: Response body = ${res.body}');
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
@@ -227,18 +218,15 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
               .where((e) => e is Map<String, dynamic>)
               .toList();
 
-          print('🔍 DEBUG: chatRooms count = ${chatRooms.length}');
 
           // ✅ 읽지 않은 메시지 수 계산
           final totalUnreadCount =
               chatRooms.fold<int>(0, (int sum, dynamic room) {
             final unreadCount = room['unread_count'];
             final count = unreadCount is int ? unreadCount : 0;
-            print('🔍 DEBUG: Room ${room['id']} unread_count = $count');
             return sum + count;
           });
 
-          print('🔍 DEBUG: Total unread count = $totalUnreadCount');
 
           setState(() {
             _hasUnreadMessages = totalUnreadCount > 0;
@@ -246,7 +234,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
         }
       }
     } catch (e) {
-      print('[오류] 채팅방 목록 조회 실패: $e');
     }
   }
 
@@ -262,7 +249,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
           onNotificationRead: widget.onNotificationRead, // ✅ 알림 읽음 콜백 전달
         );
       case 1:
-        print(
             'Building ChatMainPage with userId: ${widget.userId}, corpId: ${widget.corpId}, currentUserType: ${widget.currentUserType}');
         return ChatMainPage(
           userId: widget.userId,

@@ -1,4 +1,4 @@
-//유저 로그인 > 기업 카드
+﻿//유저 로그인 > 기업 카드
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'dart:convert';
@@ -91,9 +91,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   @override
   void initState() {
     super.initState();
-    debugPrint('[MATCH-PAGE] adType=${widget.adType} '
-        'userId=${widget.userId} corpId=${widget.corpId}');
-
     // ✅ NEW 배지 애니메이션 초기화
     _newBadgeAnimationController = AnimationController(
       duration: const Duration(milliseconds: 100),
@@ -154,7 +151,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
 
     // ── 캐시 HIT → 즉시 표시 ──
     final cached = SummaryCache().fetch(_cacheKey);
-    debugPrint('[CACHE-GET] key=$_cacheKey hit=${cached != null}');
     if (cached != null && cached.isNotEmpty) {
       summaryText = cached; // HIT
       _summaryRequested = true; // ★ 더 이상 요약 호출 금지
@@ -198,15 +194,12 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'corp_id': cid}), // ✅ 정확한 corp_id 전송
       );
-      debugPrint(
-          '[VIEW][CORP] corp=$cid status=${res.statusCode} body=${res.body}');
       if (res.statusCode == 200) {
         _viewLoggedForCorpId = cid; // 성공 후에만 영구 가드
       } else {
         _inFlightForCorpId = null; // 실패 시 재시도 가능
       }
     } catch (e) {
-      debugPrint('[VIEW][CORP][ERR] $e');
       _inFlightForCorpId = null; // 예외 시 재시도 가능
     }
   }
@@ -248,12 +241,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
       if (mounted) {
         setState(() {
           isMutualChatReady = isApplied && isCorpLikedMe;
-          debugPrint('[CHAT-READY] isApplied=$isApplied, isCorpLikedMe=$isCorpLikedMe, isMutualChatReady=$isMutualChatReady');
           isLoading = false;
         });
       }
     } catch (e) {
-      debugPrint('[LOAD-ERROR] $e');
       if (mounted) {
         setState(() {
           isLoading = false; // 에러 시에도 화면 표시
@@ -319,7 +310,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         }
       }
     } catch (e) {
-      debugPrint("_fetchCompanyDetail 오류: $e");
     }
   }
 
@@ -448,7 +438,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         );
       }
     } else {
-      print('❌ 지원 실패: ${response.statusCode} - ${response.body}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('지원에 실패했습니다. 다시 시도해주세요.')),
@@ -537,7 +526,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         _score['total'] ?? companyData?['matchScore']?['total'] ?? 0;
 
     try {
-      debugPrint('[AI-REQ] key=$_cacheKey');
       final response = await http.post(
         Uri.parse("${AppConfig.apiBaseUrl}/ai/summarize_corp"),
         headers: {'Content-Type': 'application/json'},
@@ -594,11 +582,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
       final finalKey = "user:${widget.userId}:corp:$corpIdKey:$dateKey";
 
       setState(() => summaryText = summary);
-      debugPrint(
-          '[AI-RES] key=$finalKey status=${response.statusCode} len=${summary.length}');
       SummaryCache().set(finalKey, summary);
     } catch (e) {
-      debugPrint('[AI-ERR] $_cacheKey msg=$e');
       if (mounted) setState(() => summaryText = "AI 요약 에러: $e");
     }
   }
@@ -626,7 +611,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         });
       }
     } catch (e) {
-      debugPrint("기업 찜 여부 조회 에러: $e");
     }
   }
 
@@ -635,8 +619,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         widget.item['corp_id']?.toString() ??
         '';
     if (corpId.isEmpty) return;
-    debugPrint(
-        '[CHAT NAV] open from USER -> corpId=$corpId / userId=${widget.userId}');
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChatDetailPage(
@@ -663,7 +645,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         });
       }
     } catch (e) {
-      print("지원 여부 확인 에러: $e");
     }
   }
 

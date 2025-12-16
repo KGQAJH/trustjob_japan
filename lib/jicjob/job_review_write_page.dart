@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -65,7 +65,6 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
         }
       }
     } catch (e) {
-      debugPrint('리뷰 확인 오류: $e');
     }
   }
 
@@ -183,7 +182,6 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
           () {},
         );
       }
-      debugPrint('리뷰 제출 오류: $e');
     }
   }
 

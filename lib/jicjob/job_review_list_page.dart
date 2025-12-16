@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -78,7 +78,6 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
         }
       }
     } catch (e) {
-      debugPrint('리뷰 조회 오류: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -118,7 +117,6 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
         }
       }
     } catch (e) {
-      debugPrint('리뷰 추가 로드 오류: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;

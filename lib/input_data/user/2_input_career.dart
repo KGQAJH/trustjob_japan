@@ -249,8 +249,6 @@ class UserCareerInputState extends State<UserCareerInput>
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
 
-      debugPrint('🗑️ 경력 삭제 시작: ${careerToRemove['company']}');
-
       // 현재 경력 리스트에서 해당 경력 제거
       setState(() {
         careers.removeAt(index);
@@ -276,7 +274,6 @@ class UserCareerInputState extends State<UserCareerInput>
       );
 
       if (response.statusCode == 200) {
-        debugPrint('✅ 경력 삭제 성공 (DB 업데이트 완료)');
         setState(() {
           _isCareerSavedToDB = true;
         });
@@ -287,14 +284,12 @@ class UserCareerInputState extends State<UserCareerInput>
           );
         }
       } else {
-        debugPrint('⚠️ 경력 삭제 실패: ${response.statusCode}');
         // 실패 시 다시 추가
         setState(() {
           careers.insert(index, careerToRemove);
         });
       }
     } catch (e) {
-      debugPrint('❌ 경력 삭제 오류: $e');
       // 오류 시 다시 추가
       setState(() {
         careers.insert(index, careerToRemove);
@@ -313,8 +308,6 @@ class UserCareerInputState extends State<UserCareerInput>
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
 
-      debugPrint('📥 DB에서 파일 조회 시작 - userId: $userId');
-
       // 자격증 불러오기
       final certResponse = await http.get(
         Uri.parse(
@@ -324,8 +317,6 @@ class UserCareerInputState extends State<UserCareerInput>
       if (certResponse.statusCode == 200) {
         final certData = jsonDecode(certResponse.body);
         final certFiles = certData['files'] as List<dynamic>;
-
-        debugPrint('✅ 자격증 조회 성공: ${certFiles.length}개');
 
         for (var file in certFiles) {
           if (mounted) {
@@ -347,8 +338,6 @@ class UserCareerInputState extends State<UserCareerInput>
         final portfolioData = jsonDecode(portfolioResponse.body);
         final portfolioFiles = portfolioData['files'] as List<dynamic>;
 
-        debugPrint('✅ 포트폴리오 조회 성공: ${portfolioFiles.length}개');
-
         for (var file in portfolioFiles) {
           if (mounted) {
             setState(() {
@@ -359,7 +348,7 @@ class UserCareerInputState extends State<UserCareerInput>
         }
       }
     } catch (e) {
-      debugPrint('❌ 파일 조회 오류: $e');
+      // 파일 조회 오류 처리
     }
   }
 
@@ -423,7 +412,6 @@ class UserCareerInputState extends State<UserCareerInput>
             }
           }
         } catch (e) {
-          debugPrint('⚠️ 서버에서 경력 리스트 가져오기 실패: $e');
           // 실패 시 기존 로직 사용
           setState(() {
             careers.clear();
@@ -452,7 +440,7 @@ class UserCareerInputState extends State<UserCareerInput>
                       DateTimeRange(start: start, end: DateTime.now());
                   dateSelectionMode = 'start';
                 } catch (e) {
-                  debugPrint('날짜 파싱 오류: $e');
+                  // 날짜 파싱 오류 처리
                 }
               }
             } else {
@@ -466,7 +454,7 @@ class UserCareerInputState extends State<UserCareerInput>
                   selectedDateRange = DateTimeRange(start: start, end: end);
                   dateSelectionMode = 'start';
                 } catch (e) {
-                  debugPrint('날짜 파싱 오류: $e');
+                  // 날짜 파싱 오류 처리
                 }
               }
             }
@@ -474,11 +462,9 @@ class UserCareerInputState extends State<UserCareerInput>
 
           stepIndex = 0; // 첫 번째 스텝으로
         });
-        debugPrint(
-            '📥 수정 모드 데이터 로드 완료: company=${data['company']}, task=${data['task']}, duration=${data['duration']}');
         return;
       } catch (e) {
-        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+        // 수정 모드 데이터 로드 실패 처리
       }
     }
 
@@ -488,8 +474,6 @@ class UserCareerInputState extends State<UserCareerInput>
 
     // DB에서 경력 데이터 조회
     try {
-      debugPrint('🔍 [2_input_career] DB에서 경력 데이터 조회 시작: $userId');
-
       final response = await http.get(
         Uri.parse(
             '${AppConfig.apiBaseUrl}/user_career_input1/getCareer/$userId'),
@@ -511,19 +495,12 @@ class UserCareerInputState extends State<UserCareerInput>
                 });
               }
               careerCount = careers.length;
-
-              debugPrint(
-                  '✅ [2_input_career] DB 데이터 로드 완료 (${careers.length}개)');
             });
           }
-        } else {
-          debugPrint('📭 [2_input_career] 저장된 경력 데이터 없음');
         }
-      } else {
-        debugPrint('⚠️ [2_input_career] 경력 조회 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('❌ [2_input_career] DB 조회 오류: $e');
+      // DB 조회 오류 처리
     }
 
     // 기존 캐시 복원 로직 제거 - 아래는 유지 (파일 존재 여부만 확인)
@@ -534,11 +511,8 @@ class UserCareerInputState extends State<UserCareerInput>
       final checkCertResponse = await http.get(
         Uri.parse('$serverUrl/checkFile/$userId/certificate'),
       );
-      debugPrint('🔍 [자격증 DB 확인] 응답 코드: ${checkCertResponse.statusCode}');
       if (checkCertResponse.statusCode == 200) {
         final certData = jsonDecode(checkCertResponse.body);
-        debugPrint(
-            '🔍 [자격증 DB 확인] exists: ${certData['exists']}, _certificateFileNames.isEmpty: ${_certificateFileNames.isEmpty}, _certificateFiles.length: ${_certificateFiles.length}');
 
         if (certData['exists'] == true && _certificateFileNames.isEmpty) {
           // DB에는 있는데 캐시에 없으면 DB에서 파일명 가져오기
@@ -553,20 +527,15 @@ class UserCareerInputState extends State<UserCareerInput>
                     .map((f) => f['file_url']?.split('/').last ?? '')
                     .where((s) => s.isNotEmpty));
               });
-              debugPrint('📥 DB에서 자격증 파일명 복원: $_certificateFileNames');
             }
           }
         } else if (certData['exists'] == false) {
           // DB에 없으면 캐시 삭제 (조건 간소화)
-          debugPrint(
-              '🗑️ DB에 자격증 파일 없음 - 캐시 삭제 전: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
           setState(() {
             _certificateFileNames.clear();
             _certificateFilePaths.clear();
             _certificateFiles.clear();
           });
-          debugPrint(
-              '🗑️ DB에 자격증 파일 없음 - 캐시 삭제 후: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
         }
       }
 
@@ -589,7 +558,6 @@ class UserCareerInputState extends State<UserCareerInput>
                     .map((f) => f['file_url']?.split('/').last ?? '')
                     .where((s) => s.isNotEmpty));
               });
-              debugPrint('📥 DB에서 포트폴리오 파일명 복원: $_portfolioFileNames');
             }
           }
         } else if (portData['exists'] == false &&
@@ -600,7 +568,6 @@ class UserCareerInputState extends State<UserCareerInput>
             _portfolioFilePaths.clear();
             _portfolioFiles.clear();
           });
-          debugPrint('🗑️ DB에 포트폴리오 파일 없음 - 캐시 삭제');
         }
       }
 
@@ -611,31 +578,27 @@ class UserCareerInputState extends State<UserCareerInput>
       if (checkEduResponse.statusCode == 200) {
         final eduData = jsonDecode(checkEduResponse.body);
         if (eduData['exists'] == true) {
-          debugPrint('📥 DB에 졸업증명서 파일이 존재합니다.');
           // 필요시 추가 처리 (현재는 확인만)
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 파일 확인 실패: $e');
+      // DB 파일 확인 실패 처리
     }
 
     // 진행 상태 복원 (자격증/포트폴리오 업로드 페이지)
     if (widget.initialStep == null && !widget.isEditMode) {
       final progressState = prefs.getString('career_input_progress_$userId');
-      debugPrint('📍 저장된 진행 상태: $progressState');
 
       if (progressState == 'career_4') {
         // 자격증 업로드 페이지로 복원
         setState(() {
           stepIndex = 4;
         });
-        debugPrint('📍 진행 상태 복원: career_4 (자격증 업로드 페이지)');
       } else if (progressState == 'career_5') {
         // 포트폴리오 업로드 페이지로 복원
         setState(() {
           stepIndex = 5;
         });
-        debugPrint('📍 진행 상태 복원: career_5 (포트폴리오 업로드 페이지)');
       }
     }
   }
@@ -644,8 +607,6 @@ class UserCareerInputState extends State<UserCareerInput>
 
   /// careers 리스트만 DB에 저장 (경력 확인 페이지에서 사용)
   Future<void> _saveCareersToDB() async {
-    print('💾 [_saveCareersToDB] 시작');
-
     String userId = widget.userId.trim();
     if (userId.isEmpty) {
       final prefs = await SharedPreferences.getInstance();
@@ -654,8 +615,6 @@ class UserCareerInputState extends State<UserCareerInput>
     if (userId.isEmpty) {
       throw Exception("로그인 정보가 없습니다.");
     }
-
-    print('💾 [_saveCareersToDB] userId: $userId');
 
     // careers 리스트 복사
     List<Map<String, dynamic>> allCareers = List.from(careers);
@@ -687,7 +646,6 @@ class UserCareerInputState extends State<UserCareerInput>
           'task': task,
           'duration': duration,
         });
-        print('💾 [_saveCareersToDB] 현재 입력 중인 경력 추가: $company');
       }
     }
 
@@ -704,19 +662,11 @@ class UserCareerInputState extends State<UserCareerInput>
             })
         .toList();
 
-    print('📤 [_saveCareersToDB] 경력 DB 저장 요청:');
-    print('  - userId: $userId');
-    print('  - careerList 개수: ${careerList.length}');
-    print('  - careerList 내용: ${jsonEncode(careerList)}');
-    print('  - 현재 입력 중인 경력: company=$company, task=$task, duration=$duration');
-
     try {
       final requestBody = {
         'userId': userId,
         'careerList': careerList,
       };
-
-      print('📤 [_saveCareersToDB] 서버 요청 본문: ${jsonEncode(requestBody)}');
 
       final careerResponse = await http.post(
         Uri.parse('$serverUrl/career'),
@@ -724,19 +674,11 @@ class UserCareerInputState extends State<UserCareerInput>
         body: jsonEncode(requestBody),
       );
 
-      print(
-          '📥 [_saveCareersToDB] 서버 응답: statusCode=${careerResponse.statusCode}, body=${careerResponse.body}');
-
       if (careerResponse.statusCode != 200) {
         final responseBody = careerResponse.body;
-        print(
-            '❌ [_saveCareersToDB] 경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
         throw Exception('경력 저장 실패: ${careerResponse.statusCode}');
       }
-
-      debugPrint('✅ 경력 DB 저장 성공: ${careerList.length}개');
     } catch (e) {
-      debugPrint('경력 DB 저장 실패: $e');
       rethrow;
     }
   }
@@ -821,15 +763,6 @@ class UserCareerInputState extends State<UserCareerInput>
             })
         .toList();
 
-    debugPrint('📤 경력 저장 요청:');
-    debugPrint('  - userId: $userId');
-    debugPrint('  - careerList 개수: ${careerList.length}');
-    debugPrint('  - careerList 내용: ${jsonEncode(careerList)}');
-    debugPrint(
-        '  - 현재 입력 중인 경력: company=$company, task=$task, duration=$duration');
-    debugPrint('  - careers 리스트 개수: ${careers.length}');
-    debugPrint('  - allCareers 개수: ${allCareers.length}');
-
     try {
       // 빈 배열이어도 저장 (삭제 처리)
       final requestBody = {
@@ -837,26 +770,17 @@ class UserCareerInputState extends State<UserCareerInput>
         'careerList': careerList,
       };
 
-      debugPrint('📤 서버 요청 본문: ${jsonEncode(requestBody)}');
-
       final careerResponse = await http.post(
         Uri.parse('$serverUrl/career'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestBody),
       );
 
-      debugPrint(
-          '📥 서버 응답: statusCode=${careerResponse.statusCode}, body=${careerResponse.body}');
-
       if (careerResponse.statusCode != 200) {
         final responseBody = careerResponse.body;
-        debugPrint('❌ 경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
         throw Exception('경력 저장 실패: ${careerResponse.statusCode}');
       }
-
-      debugPrint('✅ 경력 저장 성공: ${careerList.length}개');
     } catch (e) {
-      debugPrint('저장 실패: $e');
       if (mounted) {
         showDialog(
           context: context,
@@ -885,10 +809,6 @@ class UserCareerInputState extends State<UserCareerInput>
       await _uploadCertificateFiles();
       await _uploadPortfolioFiles();
 
-      // 🗑️ DB 저장 성공 후 캐시 제거 (학력 입력과 동일하게 캐시 유지)
-      // await _clearAllCache();
-      // debugPrint('✅ DB 저장 완료 후 캐시 제거됨');
-
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("저장이 완료되었습니다.")),
@@ -896,7 +816,6 @@ class UserCareerInputState extends State<UserCareerInput>
       }
       return true; // 저장 성공
     } catch (e) {
-      debugPrint('저장 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다: $e")),
@@ -912,13 +831,9 @@ class UserCareerInputState extends State<UserCareerInput>
 
   // 현재 입력 중인 경력을 careers 리스트에 추가
   void _saveCurrentCareer() {
-    print('📝 [_saveCurrentCareer] 호출됨');
-
     final company = companyNameController.text.trim();
     final task = taskController.text.trim();
     String? duration;
-
-    print('📝 [_saveCurrentCareer] company: "$company", task: "$task"');
 
     if (selectedDateRange != null) {
       if (isCurrentlyWorking) {
@@ -930,25 +845,15 @@ class UserCareerInputState extends State<UserCareerInput>
       }
     }
 
-    print(
-        '📝 [_saveCurrentCareer] duration: $duration, careers.length: ${careers.length}');
-
     if (company.isNotEmpty && task.isNotEmpty && duration != null) {
-      print('✅ [_saveCurrentCareer] 유효성 검사 통과');
-
       // 중복 체크: 동일한 경력이 이미 careers에 있는지 확인
       bool isDuplicate = careers.any((c) =>
           c['company'] == company &&
           c['task'] == task &&
           c['duration'] == duration);
 
-      print(
-          '📝 [_saveCurrentCareer] isDuplicate: $isDuplicate, careers.length: ${careers.length}, careerLimit: $careerLimit');
-
       // 3개 제한 체크
       if (!isDuplicate && careers.length < careerLimit) {
-        print('✅ [_saveCurrentCareer] 중복 아님 & 3개 미만 - 추가 진행');
-
         setState(() {
           careers.add({
             'company': company,
@@ -965,14 +870,6 @@ class UserCareerInputState extends State<UserCareerInput>
           dateSelectionMode = 'start';
           isCurrentlyWorking = false;
         });
-
-        print(
-            '✅ [_saveCurrentCareer] setState 완료 - careers.length: ${careers.length}');
-        debugPrint('✅ 경력 추가: $company, 현재 경력 수: ${careers.length}');
-      } else if (isDuplicate) {
-        debugPrint('⚠️ 중복된 경력은 추가하지 않습니다: $company');
-      } else if (careers.length >= careerLimit) {
-        debugPrint('⚠️ 경력은 최대 $careerLimit개까지만 추가할 수 있습니다');
       }
     }
   }
@@ -2400,19 +2297,15 @@ class UserCareerInputState extends State<UserCareerInput>
                         _portfolioFileNames.clear();
                         _portfolioFilePaths.clear();
                       });
-                      debugPrint('✅ 포트폴리오 파일 DB에서 삭제 완료');
 
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('포트폴리오가 삭제되었습니다.')),
                         );
                       }
-                    } else {
-                      debugPrint(
-                          '⚠️ 포트폴리오 삭제 실패: ${deleteResponse.statusCode}');
                     }
                   } catch (e) {
-                    debugPrint('❌ 포트폴리오 삭제 오류: $e');
+                    // 포트폴리오 삭제 오류 처리
                   }
                 },
                 child: Container(
@@ -2520,7 +2413,6 @@ class UserCareerInputState extends State<UserCareerInput>
         }
       }
     } catch (e) {
-      debugPrint('파일 선택 오류: $e');
       setState(() {
         _isOcrProcessing = false;
       });
@@ -2536,18 +2428,13 @@ class UserCareerInputState extends State<UserCareerInput>
   Future<bool> _analyzeDocumentType(
       String filePath, String requiredDocType) async {
     try {
-      debugPrint("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
-
       final file = File(filePath);
       if (!await file.exists()) {
-        debugPrint("[ERROR] 파일이 존재하지 않습니다: $filePath");
         return false;
       }
 
       final fileBytes = await file.readAsBytes();
       final fileName = filePath.split('/').last;
-
-      debugPrint("[INFO] 파일 크기: ${fileBytes.length} bytes");
 
       final request = http.MultipartRequest(
         'POST',
@@ -2569,8 +2456,6 @@ class UserCareerInputState extends State<UserCareerInput>
         contentType: MediaType.parse(mimeType),
       ));
 
-      debugPrint("[INFO] OCR API 요청 전송 중...");
-
       final response = await request.send().timeout(
         const Duration(seconds: 60),
         onTimeout: () {
@@ -2579,25 +2464,16 @@ class UserCareerInputState extends State<UserCareerInput>
       );
 
       final responseBody = await response.stream.bytesToString();
-      debugPrint("[INFO] OCR 응답 상태: ${response.statusCode}");
-      debugPrint("[INFO] OCR 응답 내용: $responseBody");
 
       if (response.statusCode == 200) {
         final result = jsonDecode(responseBody);
         final isValid = result['isValid'] as bool;
-        debugPrint("[INFO] OCR 검증 결과: $isValid");
-
-        if (result.containsKey('extractedText')) {
-          debugPrint("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
-        }
 
         return isValid;
       } else {
-        debugPrint("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
         return false;
       }
     } catch (e) {
-      debugPrint("[ERROR] OCR 검증 중 에러 발생: $e");
       return false;
     }
   }
@@ -2637,7 +2513,6 @@ class UserCareerInputState extends State<UserCareerInput>
         // 포트폴리오는 OCR 검증 없이 바로 추가 (저장 시 업로드)
       }
     } catch (e) {
-      debugPrint('파일 선택 오류: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('파일 선택 중 오류가 발생했습니다.')),
@@ -2678,18 +2553,15 @@ class UserCareerInputState extends State<UserCareerInput>
             _currentCertificateIndex--;
           }
         });
-        debugPrint('✅ 자격증 파일 삭제 완료: $fileName');
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('자격증이 삭제되었습니다.')),
           );
         }
-      } else {
-        debugPrint('⚠️ 자격증 삭제 실패: ${deleteResponse.statusCode}');
       }
     } catch (e) {
-      debugPrint('❌ 자격증 삭제 오류: $e');
+      // 자격증 삭제 오류 처리
     }
   }
 
@@ -2715,7 +2587,6 @@ class UserCareerInputState extends State<UserCareerInput>
           _portfolioFilePaths.removeAt(index);
         }
       });
-      debugPrint('✅ 포트폴리오 파일 삭제 완료');
     }
   }
 
@@ -2763,12 +2634,10 @@ class UserCareerInputState extends State<UserCareerInput>
       if (response.statusCode == 200) {
         final resp = await http.Response.fromStream(response);
         final json = jsonDecode(resp.body);
-        debugPrint('✅ 자격증 파일 업로드 성공: ${json['fileId']}');
       } else {
         throw Exception('파일 업로드 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('파일 업로드 오류: $e');
       rethrow;
     }
   }
@@ -2817,12 +2686,10 @@ class UserCareerInputState extends State<UserCareerInput>
       if (response.statusCode == 200) {
         final resp = await http.Response.fromStream(response);
         final json = jsonDecode(resp.body);
-        debugPrint('✅ 포트폴리오 파일 업로드 성공: ${json['fileId']}');
       } else {
         throw Exception('파일 업로드 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('파일 업로드 오류: $e');
       rethrow;
     }
   }
@@ -2841,7 +2708,6 @@ class UserCareerInputState extends State<UserCareerInput>
     if (checkResponse.statusCode == 200) {
       final checkData = jsonDecode(checkResponse.body);
       if (checkData['exists'] == true) {
-        debugPrint('✅ 자격증 파일이 이미 존재합니다. 업로드 생략');
         return;
       }
     }
@@ -2865,7 +2731,6 @@ class UserCareerInputState extends State<UserCareerInput>
     if (checkResponse.statusCode == 200) {
       final checkData = jsonDecode(checkResponse.body);
       if (checkData['exists'] == true) {
-        debugPrint('✅ 포트폴리오 파일이 이미 존재합니다. 업로드 생략');
         return;
       }
     }
@@ -2898,16 +2763,11 @@ class UserCareerInputState extends State<UserCareerInput>
 
   // 다음 스텝으로 이동
   void _nextStep() async {
-    print(
-        '🔵 [_nextStep] 호출됨 - stepIndex: $stepIndex, _isNextButtonEnabled: $_isNextButtonEnabled');
-
     if (!_isNextButtonEnabled) {
-      print('❌ [_nextStep] 다음 버튼 비활성화 상태 - 리턴');
       return;
     }
 
     // 현재 스텝의 데이터 저장
-    print('💾 [_nextStep] 캐시 저장 완료');
 
     if (stepIndex < 5) {
       // 현재 스텝에서 포커스 해제
@@ -2922,16 +2782,10 @@ class UserCareerInputState extends State<UserCareerInput>
         // stepIndex == 2 (담당업무 입력)에서 3 (경력 확인)으로 넘어갈 때
         // 현재 입력 중인 경력을 careers 리스트에 추가 (DB 저장은 경력 확인 페이지에서 '다음' 클릭 시)
         if (stepIndex == 2) {
-          print(
-              '✅ [_nextStep] stepIndex == 2 조건 충족 - 경력 리스트에 추가 (현재 stepIndex: $stepIndex)');
           _saveCurrentCareer();
-          print(
-              '📝 [_nextStep] _saveCurrentCareer() 호출 완료 - careers.length: ${careers.length}');
         }
 
         stepIndex++;
-        print(
-            '🔄 [_nextStep] setState 완료 - 새로운 stepIndex: $stepIndex, careers.length: ${careers.length}');
       });
 
       // 스크롤 초기화
@@ -2984,7 +2838,6 @@ class UserCareerInputState extends State<UserCareerInput>
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_1');
-        debugPrint('📍 진행 상태 되돌림: career_1 (학력 입력)');
       }
 
       if (mounted) {
@@ -3048,7 +2901,6 @@ class UserCareerInputState extends State<UserCareerInput>
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_1');
-        debugPrint('📍 진행 상태 되돌림: career_1 (학력 입력)');
       }
 
       if (mounted) {
@@ -3149,7 +3001,6 @@ class UserCareerInputState extends State<UserCareerInput>
                                 await prefs.setString(
                                     'career_input_progress_$userId',
                                     'career_2_2');
-                                debugPrint('📍 진행 상태 저장: career_2_2');
                               }
 
                               if (mounted) {
@@ -3164,8 +3015,6 @@ class UserCareerInputState extends State<UserCareerInput>
                           : (stepIndex == 4
                               ? () async {
                                   // 자격증 페이지에서 '저장' 버튼 클릭 시 DB에 저장
-                                  print('🔵 [자격증 페이지] 저장 버튼 클릭');
-
                                   setState(() {
                                     _isSaving = true;
                                   });
@@ -3173,7 +3022,6 @@ class UserCareerInputState extends State<UserCareerInput>
                                   try {
                                     // 자격증 파일 업로드
                                     await _uploadCertificateFiles();
-                                    print('✅ [자격증 페이지] 자격증 DB 저장 완료');
 
                                     setState(() {
                                       _isSaving = false;
@@ -3202,8 +3050,6 @@ class UserCareerInputState extends State<UserCareerInput>
                                     });
                                     _showCheckPointPopupWithButtons();
                                   } catch (e) {
-                                    print('❌ [자격증 페이지] 자격증 DB 저장 실패: $e');
-
                                     setState(() {
                                       _isSaving = false;
                                     });
@@ -3236,12 +3082,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                     }
                                   : (stepIndex == 3
                                       ? () async {
-                                          print('🔵 [경력 확인 페이지] 다음 버튼 클릭');
-
                                           // 경력 확인 페이지에서 '다음' 클릭 시 항상 DB에 저장
-                                          print(
-                                              '✅ [경력 확인 페이지] DB 저장 시작 - careers.length: ${careers.length}');
-
                                           setState(() {
                                             _isSaving = true;
                                           });
@@ -3254,11 +3095,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                               _isCareerSavedToDB = true;
                                               _isSaving = false;
                                             });
-
-                                            print('✅ [경력 확인 페이지] 경력 DB 저장 완료');
                                           } catch (e) {
-                                            print(
-                                                '❌ [경력 확인 페이지] 경력 DB 저장 실패: $e');
 
                                             setState(() {
                                               _isSaving = false;
@@ -3343,18 +3180,6 @@ class UserCareerInputState extends State<UserCareerInput>
     final hasCachedPortfolio =
         _portfolioFileNames.isNotEmpty || _portfolioFiles.isNotEmpty;
 
-    debugPrint('🔍 [체크포인트] step=$step');
-    debugPrint(
-        '   - _certificateFileNames: $_certificateFileNames (isEmpty: ${_certificateFileNames.isEmpty})');
-    debugPrint(
-        '   - _certificateFiles: ${_certificateFiles.length}개 (isEmpty: ${_certificateFiles.isEmpty})');
-    debugPrint('   - hasCachedCertificate: $hasCachedCertificate');
-    debugPrint(
-        '   - _portfolioFileNames: $_portfolioFileNames (isEmpty: ${_portfolioFileNames.isEmpty})');
-    debugPrint(
-        '   - _portfolioFiles: ${_portfolioFiles.length}개 (isEmpty: ${_portfolioFiles.isEmpty})');
-    debugPrint('   - hasCachedPortfolio: $hasCachedPortfolio');
-
     final steps = [
       {
         'title': hasCachedCertificate
@@ -3424,7 +3249,6 @@ class UserCareerInputState extends State<UserCareerInput>
         final userId = prefs.getString('userId') ?? widget.userId;
         if (userId.isNotEmpty) {
           await prefs.setString('career_input_progress_$userId', 'career_4');
-          debugPrint('📍 진행 상태 저장: career_4 (자격증 업로드)');
         }
 
         if (_verticalScrollController.hasClients) {
@@ -3446,7 +3270,6 @@ class UserCareerInputState extends State<UserCareerInput>
         final userId = prefs.getString('userId') ?? widget.userId;
         if (userId.isNotEmpty) {
           await prefs.setString('career_input_progress_$userId', 'career_5');
-          debugPrint('📍 진행 상태 저장: career_5 (포트폴리오 업로드)');
         }
         if (_verticalScrollController.hasClients) {
           _verticalScrollController.animateTo(

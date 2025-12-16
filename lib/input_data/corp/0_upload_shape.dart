@@ -117,7 +117,6 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         _isNewLocalImage(interior2Path, _originalInterior2Path);
 
     if (!hasNewImages) {
-      debugPrint('⏭️ 새로 추가된 이미지 없음 - 업로드 스킵');
       return;
     }
 
@@ -154,10 +153,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       // ✅ 업로드 완료 후 DB 저장 시간 확보를 위한 지연 (로고가 첫 번째로 조회되도록)
       // 로고를 먼저 업로드했으므로, DB에 저장되는 시간을 확보
       await Future.delayed(const Duration(milliseconds: 1000));
-
-      debugPrint('[INFO] 모든 이미지 업로드 완료');
     } catch (e) {
-      debugPrint('저장 실패: $e');
       showDialog(
         context: context,
         builder: (_) => AlertDialog(
@@ -177,11 +173,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   Future<void> _uploadImageWithType(
       String imagePath, String corpId, String fileType, {bool isLogo = false}) async {
     try {
-      debugPrint('[INFO] $fileType 이미지 업로드 시작: $imagePath');
-
       final file = File(imagePath);
       if (!await file.exists()) {
-        debugPrint('[WARN] 파일이 존재하지 않음: $imagePath');
         return;
       }
 
@@ -220,34 +213,14 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
       final response = await request.send();
       final responseBody = await response.stream.bytesToString();
-      debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
-      debugPrint('[INFO] 업로드 응답 본문: $responseBody');
 
       if (response.statusCode != 200) {
-        debugPrint('[ERROR] 업로드 실패: ${response.statusCode} $responseBody');
         throw Exception('$fileType 이미지 업로드 실패: ${response.statusCode}');
       }
 
-      // 응답 본문 확인
-      try {
-        final responseJson = jsonDecode(responseBody);
-        debugPrint('[INFO] 업로드 응답 JSON: $responseJson');
-        if (responseJson['message'] != null) {
-          debugPrint('[INFO] 업로드 메시지: ${responseJson['message']}');
-        }
-        if (responseJson['s3Url'] != null) {
-          debugPrint('[INFO] 업로드된 S3 URL: ${responseJson['s3Url']}');
-        }
-      } catch (e) {
-        debugPrint('[WARN] 응답 본문 파싱 실패: $e');
-      }
-
-      debugPrint('[INFO] $fileType 이미지 업로드 성공: $imagePath');
-      
       // ✅ 각 이미지 업로드 후 짧은 지연 (DB 저장 시간 확보)
       await Future.delayed(const Duration(milliseconds: 200));
     } catch (e) {
-      debugPrint('[ERROR] $fileType 이미지 업로드 중 오류: $e');
       rethrow;
     }
   }
@@ -256,26 +229,20 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       List<String> imagePaths, String corpId, String fileType) async {
     // ✅ 빈 리스트는 건너뛰기
     if (imagePaths.isEmpty) {
-      debugPrint('[INFO] $fileType 이미지가 없어서 업로드 건너뜀');
       return;
     }
 
     for (final path in imagePaths) {
-      debugPrint('📤 [업로드 시작] $fileType: $path');
-
       // ✅ 파일 존재 여부 확인
       final file = File(path);
       if (!await file.exists()) {
-        debugPrint('[WARN] 파일이 존재하지 않음: $path');
         continue; // 존재하지 않는 파일은 건너뜀
       }
 
       final fileSize = await file.length();
-      debugPrint('[INFO] 파일 크기: $fileSize bytes');
 
       // ✅ 파일이 비어있는지 확인
       if (fileSize == 0) {
-        debugPrint('[WARN] 파일이 비어있음: $path');
         continue;
       }
 
@@ -313,46 +280,23 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
           ),
         );
 
-        debugPrint('[INFO] 업로드 요청 전송 중...');
-
         // ✅ 타임아웃 설정 (5분)
         final response = await request.send().timeout(
           const Duration(minutes: 5),
           onTimeout: () {
-            debugPrint('⏱️ [타임아웃] $fileType 업로드 시간 초과');
             throw Exception('업로드 시간이 초과되었습니다. 네트워크 연결을 확인해주세요.');
           },
         );
 
         final responseBody = await response.stream.bytesToString();
-        debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
-        debugPrint('[INFO] 업로드 응답 본문: $responseBody');
 
         if (response.statusCode != 200) {
-          debugPrint('❌ [업로드 실패] $fileType: ${response.statusCode} - $responseBody');
           throw Exception('$fileType 이미지 업로드 실패: ${response.statusCode}');
         }
 
-        // 응답 본문 확인
-        try {
-          final responseJson = jsonDecode(responseBody);
-          debugPrint('[INFO] 업로드 응답 JSON: $responseJson');
-          if (responseJson['message'] != null) {
-            debugPrint('[INFO] 업로드 메시지: ${responseJson['message']}');
-          }
-          if (responseJson['s3Url'] != null) {
-            debugPrint('[INFO] 업로드된 S3 URL: ${responseJson['s3Url']}');
-          }
-        } catch (e) {
-          debugPrint('[WARN] 응답 본문 파싱 실패: $e');
-        }
-
-        debugPrint('✅ [업로드 성공] $fileType: $path');
-        
         // ✅ 각 이미지 업로드 후 짧은 지연 (DB 저장 시간 확보)
         await Future.delayed(const Duration(milliseconds: 200));
       } catch (e) {
-        debugPrint('🔴 [업로드 오류] $fileType: $e');
         rethrow;
       }
     }
@@ -393,7 +337,6 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       if (corpId.isNotEmpty) {
         await prefs.setString(
             'corp_career_input_progress_$corpId', 'corp_1');
-        debugPrint('📍 진행 상태 저장: corp_1');
       }
 
       if (mounted) {
@@ -489,12 +432,11 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
               _originalInterior1Path = interior1Path;
               _originalInterior2Path = interior2Path;
             });
-            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page0)');
           }
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 데이터 로드 실패: $e');
+      // DB 데이터 로드 실패 처리
     }
   }
 
@@ -674,7 +616,26 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       imageToDelete = interior2Path;
     }
 
-    // ✅ 먼저 로컬 상태 즉시 업데이트 (UI 반응성 향상)
+    // S3 URL인 경우 서버에서 삭제
+    if (imageToDelete != null && _isS3Url(imageToDelete)) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId') ?? widget.corpId;
+
+        await http.delete(
+          Uri.parse('$serverUrl/deleteImage'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'corpId': corpId,
+            'imageUrl': imageToDelete,
+          }),
+        );
+      } catch (e) {
+        // 이미지 삭제 중 오류 처리
+      }
+    }
+
+    // UI 상태 업데이트
     setState(() {
       if (frameIndex == 0) {
         logoPath = null;

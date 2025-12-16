@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -66,7 +66,6 @@ class _JobReviewSectionState extends State<JobReviewSection> {
         }
       }
     } catch (e) {
-      debugPrint('리뷰 데이터 로드 오류: $e');
     } finally {
       if (mounted) {
         setState(() {

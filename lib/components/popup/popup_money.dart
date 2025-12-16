@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -65,10 +65,8 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
           workedHours = data['hours'] ?? 0;
         });
       } else {
-        print("[ERROR] 조회 실패: ${res.statusCode}");
       }
     } catch (e) {
-      print("[EXCEPTION] API 오류: $e");
     }
   }
 

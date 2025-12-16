@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../components/top_navigation_bar_nomal_form_info.dart';
 import '../components/bottom_nv.dart';
@@ -51,9 +51,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
   @override
   void initState() {
     super.initState();
-    print('✅ [MyInfoPage] userId: ${widget.userId}');
-    print('✅ [MyInfoPage] corpId: ${widget.corpId}');
-    print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
     _coin = widget.coin; // 화면 진입 즉시 기존 값(전달 값) 먼저 표시
 
     fetchUserInfo();
@@ -64,7 +61,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (widget.currentUserType != 'corp') return;
     final cid = (widget.corpId).toString().trim();
     if (cid.isEmpty || cid == '0') {
-      debugPrint('🟥 [MyInfoPage] corpId 비어있음 → 씨앗 조회 스킵');
       return;
     }
     try {
@@ -78,13 +74,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
             int.tryParse('${data['balance'] ?? 0}') ?? 0; // 문자열/숫자 모두 대응
         if (!mounted) return;
         setState(() => _coin = parsed);
-        debugPrint('🟢 [MyInfoPage] 씨앗 동기화=_coin=$_coin');
       } else {
-        debugPrint(
-            '🟥 [MyInfoPage] 씨앗 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      debugPrint('🟥 [MyInfoPage] 씨앗 조회 예외: $e');
     }
   }
 
@@ -93,7 +85,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (widget.currentUserType != 'user') return;
     final cid = (widget.userId).toString().trim();
     if (cid.isEmpty || cid == '0') {
-      debugPrint('🟥 [MyInfoPage] userId 비어있음 → 씨앗 조회 스킵');
       return;
     }
     try {
@@ -107,13 +98,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
             int.tryParse('${data['balance'] ?? 0}') ?? 0; // 문자열/숫자 모두 대응
         if (!mounted) return;
         setState(() => _coin = parsed);
-        debugPrint('🟢 [MyInfoPage] 씨앗 동기화=_coin=$_coin');
       } else {
-        debugPrint(
-            '🟥 [MyInfoPage] 씨앗 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      debugPrint('🟥 [MyInfoPage] 씨앗 조회 예외: $e');
     }
   }
 
@@ -171,12 +158,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
             : int.tryParse(vcRaw?.toString() ?? '0') ?? 0;
         if (!mounted) return;
         setState(() => _viewCount = parsed);
-        print('🟢 프로필 조회수 = $_viewCount');
       } else {
-        print('🟥 프로필 조회수 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      print('🟥 프로필 조회수 조회 에러: $e');
     }
   }
 
@@ -187,7 +171,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
     // corpId 유효성 체크 (int/String 어떤 타입이든 문자열로 안전 변환)
     final String cid = (widget.corpId ?? '').toString().trim();
     if (cid.isEmpty || cid == '0') {
-      print('🟥 corpId 비어있음: ${widget.corpId}');
       return;
     }
     try {
@@ -208,12 +191,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
             : int.tryParse(vcRaw?.toString() ?? '0') ?? 0;
         if (!mounted) return;
         setState(() => _viewCount = parsed);
-        print('🟢 프로필 조회수 = $_viewCount');
       } else {
-        print('🟥 프로필 조회수 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      print('🟥 프로필 조회수 조회 에러: $e');
     }
   }
 
@@ -230,12 +210,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
         final int count = int.tryParse(json['count']?.toString() ?? '0') ?? 0;
         if (!mounted) return;
         setState(() => _likeCount = count);
-        print('🟢 유저 받은 찜 개수 = $_likeCount');
       } else {
-        print('🟥 유저 받은 찜 개수 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      print('🟥 유저 받은 찜 개수 조회 에러: $e');
     }
   }
 
@@ -253,12 +230,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
         final int count = int.tryParse(json['count']?.toString() ?? '0') ?? 0;
         if (!mounted) return;
         setState(() => _likeCount = count);
-        print('🟢 기업 받은 지원 개수 = $_likeCount');
       } else {
-        print('🟥 기업 받은 지원 개수 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      print('🟥 기업 받은 지원 개수 조회 에러: $e');
     }
   }
 
@@ -285,7 +259,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
-            print('🟢 API 응답: ${userJson.toString()}');
 
             if (userJson['success'] == true &&
                 userJson['data'] != null &&
@@ -299,11 +272,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   (imageUrl != null && imageUrl.toString().trim().isNotEmpty)
                       ? imageUrl.toString().trim()
                       : '';
-
-              print(
-                  '🟢 프로필 이미지 URL: ${newImageUrl.isNotEmpty ? newImageUrl : "없음"}');
-              print('🟢 사용자 이름: $userName');
-
               if (mounted) {
                 setState(() {
                   userImageUrl = newImageUrl;
@@ -311,8 +279,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 });
               }
             } else {
-              print(
-                  '🟥 API 응답 구조 오류: success=${userJson['success']}, data=${userJson['data']}');
               if (mounted) {
                 setState(() {
                   userImageUrl = '';
@@ -320,8 +286,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
               }
             }
           } else {
-            print(
-                '🟥 API 호출 실패: statusCode=${userRes.statusCode}, body=${userRes.body}');
             if (mounted) {
               setState(() {
                 userImageUrl = '';
@@ -329,8 +293,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
             }
           }
         } catch (e, stackTrace) {
-          print('🟥 유저 이미지 조회 실패: $e');
-          print('🟥 스택 트레이스: $stackTrace');
           if (mounted) {
             setState(() {
               userImageUrl = '';
@@ -341,7 +303,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
         companyName = '';
       }
     } catch (e) {
-      print('🟥 유저 정보 조회 실패: $e');
     }
 
     // ✅ 유저 정보 로딩 후, 프로필 조회수도 함께 갱신
@@ -407,9 +368,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                             'assets/icon_img/info/info_pen.svg',
                             '프로필',
                             '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
-                          debugPrint(
-                              "🟡 프로필 버튼 클릭 → userId: ${widget.userId} / corpId: ${widget.corpId} / type: ${widget.currentUserType}");
-
                           if (widget.currentUserType == 'user' &&
                               widget.userId.isNotEmpty) {
                             Navigator.of(context).push(
@@ -786,7 +744,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 backgroundColor: const Color(0xFFC2C2C2),
                 onBackgroundImageError: (exception, stackTrace) {
                   // 이미지 로딩 실패 시 기본 아이콘으로 fallback
-                  print('🟥 프로필 이미지 로딩 실패: $exception');
                   if (mounted) {
                     setState(() {
                       _imageLoadFailed = true;

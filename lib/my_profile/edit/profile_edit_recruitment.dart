@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
@@ -102,7 +102,6 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
           selectedWorkTypes = List<String>.from(workTypes);
         }
       } catch (e) {
-        print('work_types 파싱 오류: $e');
       }
     }
 
@@ -115,7 +114,6 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
           selectedLocations = List<String>.from(locations);
         }
       } catch (e) {
-        print('locations 파싱 오류: $e');
       }
     }
 
@@ -128,7 +126,6 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
           selectedJobs = List<String>.from(jobs);
         }
       } catch (e) {
-        print('jobs 파싱 오류: $e');
       }
     }
   }
@@ -213,18 +210,11 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
       final data = {
         'jobPreferences': jobPreferences,
       };
-
-      print('💾 [채용조건] 저장할 데이터: $data');
-
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
-
-      print('📡 응답 상태: ${response.statusCode}');
-      print('📡 응답 내용: ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         if (responseData['success'] == true) {
@@ -242,7 +232,6 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
         throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print('❌ 저장 실패: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('저장 실패: $e'),

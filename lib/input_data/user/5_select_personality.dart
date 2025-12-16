@@ -155,12 +155,10 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     if (widget.isEditMode) {
       // 수정 모드에서는 진행 상태를 삭제 (이미 저장된 상태가 있을 수 있음)
       await prefs.remove('career_input_progress_$userId');
-      debugPrint('🗑️ [수정 모드 진입] 경험·성격 진행 상태 삭제');
       return;
     }
 
     await prefs.setString('career_input_progress_$userId', 'career_3');
-    debugPrint('📍 경험·성격 페이지 진행 상태 저장: career_3');
   }
   
   @override
@@ -198,16 +196,10 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     if (widget.isEditMode && widget.existingData != null) {
       try {
         final data = widget.existingData!;
-        debugPrint('📥 [5_select_personality] existingData 전체: $data');
-        debugPrint('📥 [5_select_personality] job_experience 원본: ${data['job_experience']} (타입: ${data['job_experience']?.runtimeType})');
 
         final savedMbti = parseList(data['mbti'] ?? []);
         final parsedJobExp = parseList(data['job_experience'] ?? []);
         final parsedAppeal = parseList(data['appeal_status'] ?? []);
-
-        debugPrint('📥 [5_select_personality] job_experience 파싱 후: $parsedJobExp');
-        debugPrint('📥 [5_select_personality] mbti 파싱 후: $savedMbti');
-        debugPrint('📥 [5_select_personality] appeal_status 파싱 후: $parsedAppeal');
 
         setState(() {
           jobExperience = parsedJobExp;
@@ -224,10 +216,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
           appealList = parsedAppeal;
           stepIndex = 0; // 첫 번째 스텝으로
         });
-        debugPrint('📥 수정 모드 데이터 로드 완료: jobExperience=$jobExperience, mbti=$savedMbti, appealList=$appealList');
         return;
       } catch (e) {
-        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+        // 수정 모드 데이터 로드 실패 처리
       }
     }
 
@@ -237,7 +228,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
     // DB에서 키워드 데이터 조회
     try {
-      debugPrint('🔍 [5_select_personality] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
@@ -266,14 +256,11 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
               stepIndex = 0;
             });
-            debugPrint('✅ [5_select_personality] DB 조회 완료: jobExperience=$jobExperience, mbti=$savedMbti, appealList=$appealList');
           }
-        } else {
-          debugPrint('📭 [5_select_personality] DB에 저장된 데이터 없음');
         }
       }
     } catch (e) {
-      debugPrint('❌ [5_select_personality] DB 조회 오류: $e');
+      // DB 조회 오류 처리
     }
 
     // 진행 상태 복원 (페이지 이동용)
@@ -288,7 +275,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
           stepIndex = 2; // 어필 포인트 페이지
         });
       }
-      debugPrint('📍 진행 상태 복원: $progressState');
     }
   }
 
@@ -323,7 +309,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
+      // parseList 오류 처리
     }
     return [];
   }
@@ -346,32 +332,25 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     if (mbtiList.isNotEmpty) payload['mbti'] = mbtiList;
     if (appealList.isNotEmpty) payload['appeal_status'] = appealList;
 
-    debugPrint('📤 전송할 데이터: $payload');
-
     try {
       final res = await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
-
-      debugPrint('📥 키워드 저장 응답: ${res.statusCode} - ${res.body}');
       
       if (res.statusCode == 200) {
-        debugPrint("✅ 키워드 정보 저장 성공");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        debugPrint('❌ 저장 실패: ${res.statusCode} - ${res.body}');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("저장에 실패했습니다: ${res.statusCode}")),
         );
       }
     } catch (e) {
-      debugPrint('❌ 서버 오류: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
@@ -795,7 +774,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     final userId = prefs.getString('userId');
 
     if (userId == null || userId.isEmpty) {
-      debugPrint('⚠️ userId가 없어서 저장 스킵');
       return;
     }
 
@@ -813,16 +791,11 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         body: jsonEncode(payload),
       );
 
-      debugPrint('📤 키워드 단계별 저장 요청: $payload');
-      debugPrint('📥 키워드 단계별 저장 응답: ${res.statusCode} - ${res.body}');
-
       if (res.statusCode == 200) {
-        debugPrint('✅ 키워드 단계별 저장 성공');
-      } else {
-        debugPrint('⚠️ 키워드 단계별 저장 실패: ${res.body}');
+        // 키워드 단계별 저장 성공
       }
     } catch (e) {
-      debugPrint('❌ 키워드 단계별 저장 오류: $e');
+      // 키워드 단계별 저장 오류 처리
     }
   }
   
@@ -853,7 +826,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_2_3');
-                                  debugPrint('📍 진행 상태 되돌림: career_2_3');
                                 }
 
                                 if (mounted) {
@@ -942,7 +914,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                                 if (userId != null && userId.isNotEmpty) {
                                   await prefs.setString(
                                     'career_input_progress_$userId', 'career_3_2');
-                                  debugPrint('📍 진행 상태 저장: career_3_2');
                                 }
                               
                               setState(() {

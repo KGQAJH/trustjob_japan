@@ -468,7 +468,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
+      // parseList 오류 처리
     }
 
     return [];
@@ -482,7 +482,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인이 필요합니다.")),
       );
-      print("유저 ID 없음 - 데이터 저장 중단");
       return;
     }
 
@@ -498,8 +497,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       'jobs': formattedJobs,
     };
 
-    print("전송할 데이터: $jobData");
-
     try {
       final response = await http.post(
         Uri.parse(
@@ -510,23 +507,18 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
         body: jsonEncode(jobData),
       );
 
-      debugPrint('📥 직종 정보 저장 응답: ${response.statusCode} - ${response.body}');
-
       if (response.statusCode == 200) {
-        debugPrint("✅ 직종 정보 저장 성공");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
       } else {
-        debugPrint("❌ 저장 실패: ${response.statusCode} - ${response.body}");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("저장에 실패했습니다: ${response.statusCode}")),
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
@@ -587,11 +579,9 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
           selectedJobs = parseList(data['jobs'] ?? []);
           stepIndex = 0; // 첫 번째 스텝으로
         });
-        debugPrint(
-            '📥 수정 모드 데이터 로드 완료: locations=$selectedLocations, jobs=$selectedJobs');
         return;
       } catch (e) {
-        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+        // 수정 모드 데이터 로드 실패 처리
       }
     }
 
@@ -601,7 +591,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
 
     // DB에서 직종/위치 데이터 조회
     try {
-      debugPrint('🔍 [3_select_job_category] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
         Uri.parse(
             '${AppConfig.apiBaseUrl}/user_career_input2/getJobData/$userId'),
@@ -618,15 +607,11 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
               // stepIndex는 0으로 초기화 (첫 번째 스텝부터 시작)
               stepIndex = 0;
             });
-            debugPrint(
-                '✅ [3_select_job_category] DB 조회 완료: locations=$selectedLocations, jobs=$selectedJobs');
           }
-        } else {
-          debugPrint('📭 [3_select_job_category] DB에 저장된 데이터 없음');
         }
       }
     } catch (e) {
-      debugPrint('❌ [3_select_job_category] DB 조회 오류: $e');
+      // DB 조회 오류 처리
     }
 
     // 진행 상태 복원 (페이지 이동용)
@@ -635,7 +620,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       setState(() {
         stepIndex = 1; // 구직직종 페이지
       });
-      debugPrint('📍 진행 상태 복원: job_1 (구직직종 페이지)');
     }
   }
 
@@ -1263,7 +1247,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       final userId = prefs.getString('userId');
       if (userId != null && userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_2');
-        debugPrint('📍 진행 상태 되돌림: career_2 (경력 입력)');
       }
 
       if (mounted) {
@@ -1357,7 +1340,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                                 await prefs.setString(
                                     'career_input_progress_$userId',
                                     'career_2_3');
-                                debugPrint('📍 진행 상태 저장: career_2_3');
                               }
 
                               setState(() {

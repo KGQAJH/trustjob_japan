@@ -298,7 +298,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       vsync: this,
     )..repeat(reverse: true);
 
-    debugPrint('[00] initState 호출');
     userCoin = widget.initialCoin ?? 0;
     _initializeAll(); // ✅ 모든 초기화를 순차적으로 실행
   }
@@ -323,7 +322,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       // 4. ⏱️ 카운트다운 타이머 시작
       _startCountdownTimer();
     } catch (e) {
-      debugPrint('❌ 초기화 실패: $e');
+      // 초기화 실패 처리
     } finally {
       // ✅ 모든 로딩 완료
       if (mounted) {
@@ -346,7 +345,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
     // 상품 탭(index 0)으로 이동 시 광고 상태 리로드
     if (_tabController.index == 0) {
-      debugPrint('[TAB] 상품 탭으로 전환 - 광고 상태 리로드');
       _reloadAdStatus();
     }
   }
@@ -418,7 +416,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
         }
       }
     } catch (e) {
-      debugPrint('⏱️ 만료 시간 로드 실패: $e');
+      // 만료 시간 로드 실패 처리
     }
   }
 
@@ -563,7 +561,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
         isSearchFPurchased = resultSearchF;
       });
     } catch (e) {
-      print("❌ 광고 구매 여부 로딩 실패: $e");
+      // 광고 구매 여부 로딩 실패 처리
     }
   }
 
@@ -575,38 +573,28 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       final prefs = await SharedPreferences.getInstance();
       _userId = prefs.getString('userId');
     }
-    debugPrint("✅ userId 불러옴(위젯/Prefs): $_userId");
   }
 
   /// 서버에서 보유 씨앗 가져오기
   Future<void> _fetchUserCoin() async {
     if (_userId == null || _userId!.isEmpty) {
-      debugPrint("⚠️ [COIN] userId가 null 또는 비어있음");
       return;
     }
-
-    debugPrint("💰 [COIN] 씨앗 조회 시작: userId=$_userId");
 
     try {
       final url = Uri.parse(
           '${AppConfig.apiBaseUrl}/purchase/user/total_balance?user_id=$_userId');
       final res = await http.get(url);
 
-      debugPrint("💰 [COIN] 서버 응답: ${res.statusCode}");
-
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final newBalance = int.tryParse(data['balance'].toString()) ?? 0;
-        debugPrint("💰 [COIN] 응답 데이터: $data");
-        debugPrint("💰 [COIN] 새 잔액: $newBalance");
         setState(() {
           userCoin = newBalance;
         });
-      } else {
-        debugPrint("❌ [COIN] 보유 씨앗 가져오기 실패 ${res.statusCode}: ${res.body}");
       }
     } catch (e) {
-      debugPrint("❌ [COIN] 보유 씨앗 가져오기 오류 $e");
+      // 보유 씨앗 가져오기 오류 처리
     }
   }
 
@@ -861,7 +849,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
               )
               .timeout(const Duration(seconds: 10));
         } catch (activationError) {
-          debugPrint('광고 활성화 API 실패 (무시 가능): $activationError');
           // 활성화 실패는 무시 - 구매는 이미 완료됨
         }
 
@@ -919,7 +906,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
         }
       }
     } catch (e) {
-      debugPrint('서버 요청 실패: $e');
       String errorMessage = '서버 요청 실패';
 
       // 🌐 네트워크 오류 상세 분류
@@ -946,7 +932,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   @override
   void dispose() {
-    debugPrint('[99] dispose – purchaseStream 구독 해제');
     _countdownTimer?.cancel(); // ⏱️ 카운트다운 타이머 해제
     _dailyLottieController?.dispose(); // 데일리 광고 Lottie 애니메이션 해제
     _searchLottieController?.dispose(); // 서치 광고 Lottie 애니메이션 해제
@@ -962,32 +947,28 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   // ────────────────────────────────────────────────────────────────────────────
   Future<void> _prepareIAP() async {
-    debugPrint('[01] _prepareIAP 시작');
-
     bool available = false;
     try {
       available = await _iap.isAvailable();
-      debugPrint('[02] isAvailable → $available');
     } on PlatformException catch (e) {
-      debugPrint('[02-E] isAvailable 예외 → $e');
+      // isAvailable 예외 처리
     }
 
     if (!mounted) return;
 
     if (!available) {
-      debugPrint('[03] 스토어 사용 불가 → 로딩 중지');
       setState(() => _loading = false);
       return;
     }
 
-    debugPrint('[04] purchaseStream 구독 시작');
     _sub = _iap.purchaseStream.listen(
       _onPurchaseUpdated,
-      onError: (e) => debugPrint('[04-E] 스트림 오류 → $e'),
+      onError: (e) {
+        // 스트림 오류 처리
+      },
     );
 
     // ✅ 미완료 구매 처리
-    debugPrint('[04-1] 미완료 구매 확인 중...');
     await _restorePendingPurchases();
 
     await _loadProducts();
@@ -996,28 +977,21 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
   // ✅ 미완료 구매 복원 및 처리
   Future<void> _restorePendingPurchases() async {
     try {
-      debugPrint('[RESTORE] 🔄 구매 복원 시작...');
-
       // ✅ 구매 복원 (Android/iOS 모두 지원)
       await _iap.restorePurchases();
-      debugPrint('[RESTORE] 구매 복원 요청 완료 - purchaseStream을 통해 처리됨');
 
       // restorePurchases()는 복원된 구매를 purchaseStream으로 전달하므로
       // _onPurchaseUpdated()에서 자동으로 처리됩니다.
 
       // 복원 완료될 때까지 잠시 대기
       await Future.delayed(const Duration(milliseconds: 1500));
-      debugPrint('[RESTORE] ✅ 구매 복원 완료');
     } catch (e) {
-      debugPrint('[RESTORE-E] 구매 복원 실패: $e');
+      // 구매 복원 실패 처리
     }
   }
 
   // ────────────────────────────────────────────────────────────────────────────
   Future<void> _loadProducts() async {
-    debugPrint('📦 [PRODUCTS] 상품 정보 로딩 시작');
-    debugPrint('[05] _loadProducts 호출');
-
     final ids = {
       'seed_1200',
       'seed_2200',
@@ -1026,40 +1000,16 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       'seed_19900',
       'seed_49000'
     };
-    debugPrint('📦 [PRODUCTS] 요청할 상품 ID: $ids');
 
     final response = await _iap.queryProductDetails(ids);
-
-    debugPrint('[06] queryProductDetails 결과'
-        ' found=${response.productDetails.map((e) => e.id).toList()}'
-        ' notFound=${response.notFoundIDs.toList()}');
-
-    if (response.productDetails.isEmpty) {
-      debugPrint('⚠️ [PRODUCTS] 경고: 로딩된 상품이 없습니다!');
-      debugPrint('⚠️ [PRODUCTS] 에뮬레이터에서는 정상 동작하지 않습니다.');
-      debugPrint('⚠️ [PRODUCTS] 실제 기기 또는 TestFlight에서 테스트하세요.');
-    } else {
-      debugPrint('✅ [PRODUCTS] ${response.productDetails.length}개 상품 로딩 성공');
-      for (var p in response.productDetails) {
-        debugPrint('  - ${p.id}: ${p.title} (${p.price})');
-      }
-    }
 
     setState(() {
       _products = response.productDetails;
       _loading = false;
     });
-    debugPrint('📦 [PRODUCTS] 상품 로딩 완료 (_products.length=${_products.length})');
   }
 
   void _buy(ProductDetails pd) {
-    debugPrint('💰 [BUY] 구매 시도 시작');
-    debugPrint('[07] _buy → ${pd.id}');
-    debugPrint('  - 상품명: ${pd.title}');
-    debugPrint('  - 가격: ${pd.price}');
-    debugPrint('  - 설명: ${pd.description}');
-    debugPrint('  - 소모성 여부: ${_isConsumable(pd.id)}');
-
     // 현재 구매 중인 상품 ID 저장 (에러 처리용)
     _processingItemId = pd.id;
 
@@ -1072,9 +1022,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
     try {
       _iap.buyConsumable(purchaseParam: param, autoConsume: false);
-      debugPrint('💰 [BUY] buyConsumable 호출 완료 - Google Play 화면으로 이동 대기 중');
     } catch (e) {
-      debugPrint('❌ [BUY] buyConsumable 호출 실패: $e');
       _processingItemId = null; // 실패 시 초기화
       setState(() {
         _isPurchasing = false; // 실패 시 로딩 해제
@@ -1094,7 +1042,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
   Future<void> _consumeOwnedPurchase(String? productId) async {
     // 이미 정리 중이면 중복 실행 방지
     if (_isCleaningPurchase) {
-      debugPrint('⚠️ [CONSUME] 이미 구매 정리 중입니다. 스킵.');
       if (mounted) {
         msgbox(context, '알림', '구매 정리 중입니다. 잠시만 기다려주세요...', true, () {});
       }
@@ -1105,24 +1052,19 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
     try {
       final targetProduct = productId ?? 'unknown';
-      debugPrint('🔄 [CONSUME] 기존 구매 정리 시작: $targetProduct');
 
       // restorePurchases 호출 - pending 구매들이 purchaseStream으로 전달됨
       // purchaseStream에서 자동으로 consume됨
       await _iap.restorePurchases();
-      debugPrint('🔄 [CONSUME] restorePurchases() 호출 완료');
 
       // 복원된 구매가 purchaseStream으로 들어와서 처리될 때까지 대기
       await Future.delayed(const Duration(seconds: 3));
-
-      debugPrint('✅ [CONSUME] 구매 정리 완료');
 
       // 사용자에게 안내
       if (mounted) {
         msgbox(context, '완료', '구매 정리가 완료되었습니다.\n5초 후 다시 시도해주세요.', true, () {});
       }
     } catch (e) {
-      debugPrint('❌ [CONSUME] 구매 정리 실패: $e');
       if (mounted) {
         msgbox(
             context, '오류', '구매 정리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.', true, () {});
@@ -1134,35 +1076,21 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
   Future<void> _onPurchaseUpdated(List<PurchaseDetails> details) async {
-    debugPrint('🎯 [IAP] _onPurchaseUpdated 호출됨, 구매 건수: ${details.length}');
-
     for (final p in details) {
-      debugPrint('🎯 [IAP] 구매 상태: ${p.status}, 상품ID: ${p.productID}');
-
       if (p.status == PurchaseStatus.error) {
         final errorCode = p.error?.code ?? '';
         final errorMessage = p.error?.message ?? '';
-        debugPrint('❌ [IAP] 구매 실패');
-        debugPrint('   - 메시지: $errorMessage');
-        debugPrint('   - 코드: $errorCode');
-        debugPrint('   - 상품ID: ${p.productID}');
-        debugPrint('   - _processingItemId: $_processingItemId');
 
         // itemAlreadyOwned 에러 처리: 메시지에 'itemAlreadyOwned' 또는 'Already owned' 포함
         if (errorMessage.contains('itemAlreadyOwned') ||
             errorMessage.contains('Already owned') ||
             errorCode.contains('itemAlreadyOwned')) {
-          debugPrint('🔄 [IAP] itemAlreadyOwned 감지 - pending 구매 정리 시도');
-
           // productID가 비어있으면 _processingItemId 사용
           final productToConsume =
               p.productID.isNotEmpty ? p.productID : _processingItemId;
 
           if (productToConsume != null && _isConsumable(productToConsume)) {
-            debugPrint('🔥 [IAP] 기존 구매 consume 시도: $productToConsume');
             await _consumeOwnedPurchase(productToConsume);
-          } else {
-            debugPrint('⚠️ [IAP] productToConsume이 null이거나 consumable이 아님');
           }
         }
 
@@ -1179,13 +1107,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       }
 
       if (p.status == PurchaseStatus.pending) {
-        debugPrint('⏳ [IAP] 구매 대기 중...');
         // pending은 나중에 다시 처리될 수 있으므로 초기화하지 않음
         continue;
       }
 
       if (p.status == PurchaseStatus.canceled) {
-        debugPrint('🚫 [IAP] 구매 취소됨: ${p.productID}');
         if (mounted) {
           setState(() {
             _isPurchasing = false; // 💳 취소 시 로딩 해제
@@ -1200,42 +1126,33 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       // ✅ purchased 또는 restored 상태만 처리
       if (p.status != PurchaseStatus.purchased &&
           p.status != PurchaseStatus.restored) {
-        debugPrint('⚠️ [IAP] 알 수 없는 구매 상태: ${p.status}');
         continue;
       }
 
       final isRestored = p.status == PurchaseStatus.restored;
-      debugPrint('✅ [IAP] 구매 ${isRestored ? "복원" : "완료"}! 상품: ${p.productID}');
-      debugPrint(
-          '📝 [IAP] 영수증 길이: ${p.verificationData.serverVerificationData.length}');
-      debugPrint('📝 [IAP] 구매 ID: ${p.purchaseID}');
 
       // 서버 기록 (중복 구매는 서버에서 자동으로 필터링됨)
       await _sendPurchaseToServer(widget.userId, p);
 
       // 최신 씨앗 잔액 반영
       await _fetchUserCoin();
-      debugPrint('💰 [IAP] 씨앗 갱신 완료, 현재 잔액: $userCoin');
 
       // ✅ 소모성 상품만 consume (completePurchase 전에 해야 함!)
       if (Platform.isAndroid &&
           p is GooglePlayPurchaseDetails &&
           _isConsumable(p.productID)) {
-        debugPrint('🔥 [IAP] 소모성 상품 consume 시작: ${p.productID}');
         final androidAdd =
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
         try {
           await androidAdd.consumePurchase(p);
-          debugPrint('✅ [IAP] consume 완료');
         } catch (e) {
-          debugPrint('❌ [IAP] consume 실패: $e');
+          // consume 실패 처리
         }
       }
 
       // 플랫폼별 구매 완료 처리
       if (p.pendingCompletePurchase) {
         await _iap.completePurchase(p);
-        debugPrint('✅ [IAP] completePurchase 완료');
       }
 
       // 구매 완료 후 _processingItemId 초기화
@@ -1265,26 +1182,20 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('ad_purchased_$userId', true);
     } catch (e) {
-      debugPrint('A광고 후처리 실패: $e');
+      // A광고 후처리 실패 처리
     }
   }
 
 // ───────────────────────────────────────────── IAP 구매 서버 기록 ──────────
   Future<void> _sendPurchaseToServer(String uid, PurchaseDetails p) async {
-    debugPrint('📤 [IAP] _sendPurchaseToServer 시작');
-
     final orderId =
         p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     final isUser = userId != null && userId.isNotEmpty;
 
-    debugPrint('📤 [IAP] isUser: $isUser, userId: $userId, uid: $uid');
-
     // 상품별 지급 씨앗 수량 (productCoinMap은 클래스 상단에 이미 존재)
     final coinAmount = productCoinMap[p.productID] ?? 1;
-
-    debugPrint('💰 [IAP] 상품ID: ${p.productID}, 씨앗 수량: $coinAmount');
 
     final body = {
       'user_id': isUser ? userId : uid,
@@ -1297,22 +1208,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
     // ✅ 유저는 user API로 보내야 함
     final url = '${AppConfig.apiBaseUrl}/purchase/user';
 
-    debugPrint('📤 [IAP] 서버 URL: $url');
-    debugPrint('📤 [IAP] Body: ${jsonEncode(body).substring(0, 200)}...');
-
     try {
       final response = await http.post(Uri.parse(url),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(body));
-
-      debugPrint('✅ [IAP] 서버 응답: ${response.statusCode}');
-      debugPrint('✅ [IAP] 응답 Body: ${response.body}');
-
-      if (response.statusCode != 200) {
-        debugPrint('❌ [IAP] 서버 에러: ${response.statusCode} ${response.body}');
-      }
     } catch (e) {
-      debugPrint('❌ [IAP] 서버 전송 실패: $e');
+      // 서버 전송 실패 처리
     }
   }
 
@@ -1644,12 +1545,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
           return GestureDetector(
             onTap: pd != null
                 ? () {
-                    debugPrint('🔵 [CLICK] 씨앗 버튼 클릭: $name ($productId)');
                     _buy(pd);
                   }
-                : () {
-                    debugPrint('🔴 [CLICK] 씨앗 버튼 클릭 실패: 상품 정보 없음 ($productId)');
-                  },
+                : null,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -1848,12 +1746,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
           return GestureDetector(
             onTap: pd != null
                 ? () {
-                    debugPrint('🔵 [CLICK] 씨앗 버튼 클릭: $name ($productId)');
                     _buy(pd);
                   }
-                : () {
-                    debugPrint('🔴 [CLICK] 씨앗 버튼 클릭 실패: 상품 정보 없음 ($productId)');
-                  },
+                : null,
             child: Container(
               decoration: BoxDecoration(
                 color: pd != null ? Colors.orange[50] : Colors.grey[300],

@@ -90,26 +90,20 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   late CareerInputStep _currentStep;
 
   Future<void> _uploadShortform(File file) async {
-    debugPrint('[INFO] 숏폼 업로드 시작: ${file.path}');
-
     // ✅ 파일 존재 여부 확인
     if (!await file.exists()) {
-      debugPrint('[ERROR] 숏폼 파일이 존재하지 않음: ${file.path}');
       throw Exception('숏폼 파일을 찾을 수 없습니다');
     }
 
     final fileSize = await file.length();
-    debugPrint('[INFO] 숏폼 파일 크기: $fileSize bytes');
 
     // ✅ 파일이 비어있는지 확인
     if (fileSize == 0) {
-      debugPrint('[ERROR] 숏폼 파일이 비어있음');
       throw Exception('숏폼 파일이 비어있습니다');
     }
 
     // ✅ 파일 크기 제한 (200MB)
     if (fileSize > 200 * 1024 * 1024) {
-      debugPrint('[ERROR] 숏폼 파일이 너무 큼: $fileSize bytes');
       throw Exception('파일 크기는 200MB 이하여야 합니다');
     }
 
@@ -117,7 +111,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     final userId = prefs.getString('userId');
 
     if (userId == null || userId.isEmpty) {
-      debugPrint('[ERROR] userId가 없음');
       throw Exception('사용자 정보를 찾을 수 없습니다');
     }
 
@@ -143,8 +136,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         contentType = 'video/mp4'; // 기본값
       }
 
-      debugPrint('[INFO] contentType: $contentType, filename: $filename');
-
       request.files.add(
         await http.MultipartFile.fromPath(
           'file',
@@ -154,9 +145,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         ),
       );
 
-      debugPrint('[INFO] 숏폼 업로드 요청 전송 중...');
       final response = await request.send();
-      debugPrint('[INFO] 숏폼 업로드 응답 코드: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final resp = await http.Response.fromStream(response);
@@ -167,14 +156,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             _isShortformPendingUpload = false;
           });
         }
-        debugPrint('[INFO] 숏폼 업로드 성공: ${json['url']}');
       } else {
         final responseBody = await response.stream.bytesToString();
-        debugPrint('[ERROR] 숏폼 업로드 실패: ${response.statusCode} $responseBody');
         throw Exception('숏폼 업로드 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('[ERROR] 숏폼 업로드 중 오류: $e');
       rethrow;
     }
   }
@@ -200,8 +186,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   Future<bool> checkIfIDPhoto(Uint8List imageBytes) async {
     try {
-      debugPrint('[INFO] 백엔드 얼굴 검증 API 호출 시작');
-
       // 백엔드로 이미지 전송하여 검증
       final request = http.MultipartRequest(
         'POST',
@@ -217,32 +201,19 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         ),
       );
 
-      debugPrint('[INFO] 백엔드로 이미지 전송 중...');
       final response =
           await request.send().timeout(const Duration(seconds: 15));
       final responseBody = await response.stream.bytesToString();
 
-      debugPrint('[INFO] 백엔드 응답 코드: ${response.statusCode}');
-      debugPrint('[INFO] 백엔드 응답: $responseBody');
-
       if (response.statusCode != 200) {
-        debugPrint('[ERROR] 백엔드 오류: $responseBody');
         throw Exception('얼굴 검증 API 호출 실패: ${response.statusCode}');
       }
 
       final data = jsonDecode(responseBody);
       final isValid = data['isValid'] == true;
-      final reason = data['reason'];
-
-      if (!isValid) {
-        debugPrint('[WARN] 얼굴 검증 실패: $reason');
-      } else {
-        debugPrint('[INFO] 얼굴 검증 통과');
-      }
 
       return isValid;
     } catch (e) {
-      debugPrint('[ERROR] checkIfIDPhoto 오류: $e');
       rethrow;
     }
   }
@@ -264,8 +235,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (idPhotoPath?.isNotEmpty ?? false) {
       items.add(
         _PreviewItem(
-          isRequired: false, // ✅ 항상 선택으로 표시
-          label: '선택', // ✅ 항상 선택으로 표시
+          isRequired: false,
+          label: '선택',
           defaultAsset: 'assets/icon_img/input/id_pic_user.png',
           imagePath: idPhotoPath,
           onRemove: () => _removeImageForFrame(0),
@@ -313,16 +284,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     String userId = widget.userId;
 
     if (userId.isEmpty) {
-      debugPrint('[WARN] widget.userId가 비어있음, SharedPreferences에서 가져오기 시도');
       final prefs = await SharedPreferences.getInstance();
       userId = prefs.getString('userId') ?? '';
 
       if (userId.isEmpty) {
-        debugPrint('[ERROR] userId를 찾을 수 없음');
         throw Exception('사용자 ID를 찾을 수 없습니다. 다시 로그인해주세요.');
       }
-
-      debugPrint('[INFO] SharedPreferences에서 userId 가져옴: $userId');
     }
 
     try {
@@ -341,7 +308,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         if (mainCheckResponse.statusCode == 200) {
           final mainData = jsonDecode(mainCheckResponse.body);
           mainImageExists = mainData['exists'] == true;
-          debugPrint('[INFO] DB main 이미지 존재 여부: $mainImageExists');
         }
 
         // sub 이미지 확인
@@ -354,34 +320,26 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         if (subCheckResponse.statusCode == 200) {
           final subData = jsonDecode(subCheckResponse.body);
           subImageExists = subData['exists'] == true;
-          debugPrint('[INFO] DB sub 이미지 존재 여부: $subImageExists');
         }
       } catch (checkError) {
-        debugPrint('[WARN] 이미지 존재 확인 중 오류 (계속 진행): $checkError');
+        // 이미지 존재 확인 중 오류 (계속 진행)
       }
 
-      // 필수 이미지: DB에 없고 로컬에 있으면 업로드
+      // 정면 이미지: DB에 없고 로컬에 있으면 업로드
       if (!mainImageExists && idPhotoPath != null && idPhotoPath!.isNotEmpty) {
-        debugPrint('[INFO] 필수 이미지 업로드 시작');
         await _uploadImageWithType(idPhotoPath!, userId, 'id', 'id');
-      } else if (mainImageExists) {
-        debugPrint('[INFO] 필수 이미지 이미 DB에 존재 - 업로드 건너뜀');
       }
 
       // 선택 이미지: DB에 없고 로컬에 있으면 업로드
       if (!subImageExists) {
         if (optionalPhoto1Path != null && optionalPhoto1Path!.isNotEmpty) {
-          debugPrint('[INFO] 선택 이미지1 업로드 시작');
           await _uploadImageWithType(optionalPhoto1Path!, userId,
               optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
         }
         if (optionalPhoto2Path != null && optionalPhoto2Path!.isNotEmpty) {
-          debugPrint('[INFO] 선택 이미지2 업로드 시작');
           await _uploadImageWithType(optionalPhoto2Path!, userId,
               optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
         }
-      } else {
-        debugPrint('[INFO] 선택 이미지 이미 DB에 존재 - 업로드 건너뜀');
       }
 
       // 기존 변수들 (하위 호환성)
@@ -391,7 +349,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       await _uploadImages(facePhotoPaths2, userId, 'face');
       await _uploadImages(facePhotoPaths3, userId, 'face');
     } catch (e) {
-      debugPrint('이미지 업로드 중 오류: $e');
       rethrow;
     }
   }
@@ -399,10 +356,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   Future<void> _completeShortformStep() async {
     try {
       if (shortformVideoPath != null && _isShortformPendingUpload) {
-        debugPrint('[INFO] 숏폼 업로드 시작: $shortformVideoPath');
         await _uploadShortform(File(shortformVideoPath!));
-      } else {
-        debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
       }
 
       // fileUploadOnly 모드일 때는 profile_user.dart로 이동
@@ -419,14 +373,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         await prefs.setString('career_input_progress_$userId', 'career_1');
         // ✅ shape_input_progress 삭제 (핫리로드 시 숏폼 페이지로 돌아가지 않도록)
         await prefs.remove('shape_input_progress_$userId');
-        debugPrint('📍 진행 상태 저장: career_1, shape_input_progress 삭제');
       }
 
       if (mounted) {
         Navigator.of(context).push(_createCardRoute());
       }
     } catch (e) {
-      debugPrint('숏폼 단계 처리 중 오류: $e');
       rethrow;
     }
   }
@@ -452,12 +404,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   Future<void> _uploadImageWithType(String imagePath, String userId,
       String fileType, String photoType) async {
     try {
-      debugPrint(
-          '[INFO] $fileType 이미지 업로드 시작: $imagePath (photoType: $photoType)');
-
       final file = File(imagePath);
       if (!await file.exists()) {
-        debugPrint('[WARN] 파일이 존재하지 않음: $imagePath');
         return;
       }
 
@@ -496,17 +444,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       );
 
       final response = await request.send();
-      debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
 
       if (response.statusCode != 200) {
         final responseBody = await response.stream.bytesToString();
-        debugPrint('[ERROR] 업로드 실패: ${response.statusCode} $responseBody');
         throw Exception('$fileType 이미지 업로드 실패');
       }
-
-      debugPrint('[INFO] $fileType 이미지 업로드 성공: $imagePath');
     } catch (e) {
-      debugPrint('[ERROR] $fileType 이미지 업로드 중 오류: $e');
       rethrow;
     }
   }
@@ -515,26 +458,20 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       List<String> imagePaths, String userId, String fileType) async {
     // ✅ 빈 리스트는 건너뛰기
     if (imagePaths.isEmpty) {
-      debugPrint('[INFO] $fileType 이미지가 없어서 업로드 건너뜀');
       return;
     }
 
     for (final path in imagePaths) {
-      debugPrint('[INFO] $fileType 이미지 업로드 시작: $path');
-
       // ✅ 파일 존재 여부 확인
       final file = File(path);
       if (!await file.exists()) {
-        debugPrint('[WARN] 파일이 존재하지 않음: $path');
         continue; // 존재하지 않는 파일은 건너뜀
       }
 
       final fileSize = await file.length();
-      debugPrint('[INFO] 파일 크기: ${fileSize} bytes');
 
       // ✅ 파일이 비어있는지 확인
       if (fileSize == 0) {
-        debugPrint('[WARN] 파일이 비어있음: $path');
         continue;
       }
 
@@ -572,19 +509,13 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           ),
         );
 
-        debugPrint('[INFO] 업로드 요청 전송 중...');
         final response = await request.send();
-        debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
 
         if (response.statusCode != 200) {
           final responseBody = await response.stream.bytesToString();
-          debugPrint('[ERROR] 업로드 실패: ${response.statusCode} $responseBody');
           throw Exception('$fileType 이미지 업로드 실패');
         }
-
-        debugPrint('[INFO] $fileType 이미지 업로드 성공: $path');
       } catch (e) {
-        debugPrint('[ERROR] $fileType 이미지 업로드 중 오류: $e');
         rethrow;
       }
     }
@@ -623,7 +554,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         final userId = prefs.getString('userId') ?? widget.userId;
         if (userId.isNotEmpty) {
           await prefs.setString('shape_input_progress_$userId', 'shortform');
-          debugPrint('📍 진행 상태 저장: shortform (숏폼 업로드)');
         }
         if (_verticalScrollController.hasClients) {
           await _verticalScrollController.animateTo(
@@ -901,7 +831,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                           );
                         },
                         errorBuilder: (context, error, stackTrace) {
-                          debugPrint('⚠️ 이미지 로드 실패: $error');
                           return Image.asset(
                             defaultAsset,
                             fit: BoxFit.cover,
@@ -988,7 +917,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       // 필수 사진(frameIndex == 0)일 때는 정면 얼굴 검증
       if (frameIndex == 0) {
         try {
-          debugPrint('[INFO] 필수 사진 검증 시작');
           final bytes = await pickedFile.readAsBytes();
           final isValidIDPhoto = await checkIfIDPhoto(bytes);
 
@@ -999,7 +927,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 builder: (_) => AlertDialog(
                   title: const Text("정면 사진이 아닙니다"),
                   content: const Text(
-                      "필수 사진은 얼굴이 정면을 향하고 있는 증명사진 형태의 사진이어야 합니다. 다시 선택해주세요."),
+                      "정면 사진은 얼굴이 정면을 향하고 있는 증명사진 형태의 사진이어야 합니다. 다시 선택해주세요."),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
@@ -1009,12 +937,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 ),
               );
             }
-            debugPrint('[WARN] 정면 사진 검증 실패');
             return; // 등록 거부
           }
-          debugPrint('[INFO] 정면 사진 검증 통과');
         } catch (e) {
-          debugPrint('[ERROR] 얼굴 검증 중 오류: $e');
           // 검증 실패 시에도 일단 등록은 허용 (API 오류 등의 경우)
           if (mounted) {
             showDialog(
@@ -1058,8 +983,31 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   // 이미지 제거 (프레임 인덱스별)
-  void _removeImageForFrame(int frameIndex) {
-    // ✅ 먼저 로컬 상태 즉시 업데이트 (UI 반응성 향상)
+  void _removeImageForFrame(int frameIndex) async {
+    // DB에서 이미지 삭제
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? widget.userId;
+
+      if (userId.isNotEmpty) {
+        // imageType 결정: frameIndex 0은 'main', 나머지는 'sub'
+        final imageType = frameIndex == 0 ? 'main' : 'sub';
+
+        try {
+          await http
+              .delete(
+                Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
+              )
+              .timeout(const Duration(seconds: 10));
+        } catch (deleteError) {
+          // DB 이미지 삭제 중 오류 처리
+        }
+      }
+    } catch (e) {
+      // 이미지 삭제 처리 중 오류 처리
+    }
+
+    // 로컬 상태 업데이트
     setState(() {
       if (frameIndex == 0) {
         idPhotoPath = null;
@@ -1116,30 +1064,23 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (userId.isEmpty) return;
 
     try {
-      debugPrint('[INFO] 서버에서 기존 숏폼 체크 시작 - userId: $userId');
       final response = await http
           .get(
             Uri.parse('$serverUrl/checkShortform/$userId'),
           )
           .timeout(const Duration(seconds: 10));
 
-      debugPrint('[INFO] 숏폼 체크 응답 코드: ${response.statusCode}');
-
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        debugPrint('[INFO] 숏폼 체크 결과: $data');
 
         if (data['exists'] == true) {
           setState(() {
             shortformVideoUrl = data['videoUrl'];
           });
-          debugPrint('[INFO] 서버에 이미 숏폼이 등록되어 있음: ${data['videoUrl']}');
-        } else {
-          debugPrint('[INFO] 서버에 등록된 숏폼 없음');
         }
       }
     } catch (e) {
-      debugPrint('[ERROR] 기존 숏폼 체크 실패: $e');
+      // 기존 숏폼 체크 실패 처리
     }
   }
 
@@ -1150,8 +1091,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (userId.isEmpty) return;
 
     try {
-      debugPrint('[INFO] 숏폼 삭제 시작 - userId: $userId');
-
       if (shortformVideoUrl == null || shortformVideoUrl!.isEmpty) {
         await _removeLocalShortform(showMessage: true);
         return;
@@ -1163,18 +1102,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           )
           .timeout(const Duration(seconds: 10));
 
-      debugPrint('[INFO] 숏폼 삭제 응답 코드: ${response.statusCode}');
-
       if (response.statusCode == 200 || response.statusCode == 404) {
         await _removeLocalShortform(showMessage: response.statusCode == 200);
-        if (response.statusCode == 404) {
-          debugPrint('[WARN] 서버에 삭제할 숏폼이 없어 404 반환 - 로컬만 초기화');
-        }
       } else {
         throw Exception('숏폼 삭제 실패: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('[ERROR] 숏폼 삭제 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('숏폼 삭제 중 오류가 발생했습니다.')),
@@ -1189,10 +1122,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         final file = File(shortformVideoPath!);
         if (await file.exists()) {
           await file.delete();
-          debugPrint('[INFO] 로컬 숏폼 파일 삭제 완료');
         }
       } catch (e) {
-        debugPrint('[WARN] 로컬 숏폼 파일 삭제 실패: $e');
+        // 로컬 숏폼 파일 삭제 실패 처리
       }
     }
 
@@ -1217,16 +1149,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (userId.isEmpty) return;
 
     try {
-      debugPrint('🔍 [0_upload_shape] DB에서 이미지 데이터 조회 시작');
-      debugPrint('   - userId: $userId');
-      debugPrint('   - URL: $serverUrl/getImages/$userId');
-
       final response = await http.get(
         Uri.parse('$serverUrl/getImages/$userId'),
       );
-
-      debugPrint('📡 [0_upload_shape] 응답 코드: ${response.statusCode}');
-      debugPrint('📡 [0_upload_shape] 응답 본문: ${response.body}');
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body);
@@ -1243,36 +1168,23 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               optionalPhoto1Type = data['full'] != null ? 'full' : 'face';
               optionalPhoto2Type = 'side';
               shortformVideoUrl = data['shortform'];
-
-              debugPrint('✅ [0_upload_shape] DB 데이터 로드 완료');
-              debugPrint('   - ID Photo: $idPhotoPath');
-              debugPrint('   - Optional 1: $optionalPhoto1Path');
-              debugPrint('   - Optional 2: $optionalPhoto2Path');
-              debugPrint('   - Shortform: $shortformVideoUrl');
             });
           }
-        } else {
-          debugPrint('📭 [0_upload_shape] 저장된 이미지 데이터 없음: ${json.toString()}');
         }
-      } else {
-        debugPrint('⚠️ [0_upload_shape] 이미지 조회 실패: ${response.statusCode}');
-        debugPrint('   - 응답 본문: ${response.body}');
       }
     } catch (e) {
-      debugPrint('❌ [0_upload_shape] DB 조회 오류: $e');
+      // DB 조회 오류 처리
     }
 
     // 진행 상태는 유지 (리로드 시 마지막 페이지로 이동)
     // ✅ requireImageForApply 모드에서는 진행 상태 복원 건너뛰기
     if (widget.initialStep == null && !widget.fileUploadOnly && !widget.requireImageForApply) {
       final progressState = prefs.getString('shape_input_progress_$userId');
-      debugPrint('📍 저장된 진행 상태: $progressState');
 
       if (progressState == 'shortform') {
         setState(() {
           _currentStep = CareerInputStep.shortform;
         });
-        debugPrint('📍 진행 상태 복원: shortform (숏폼 업로드 페이지)');
       }
     }
   }
@@ -1299,16 +1211,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     final additionalProgress =
         prefs.getString('additional_input_progress_$userId');
 
-    debugPrint('📍 [0_upload_shape] 저장된 진행 상태 확인:');
-    debugPrint('   - careerProgress: $careerProgress');
-    debugPrint('   - schoolProgress: $schoolProgress');
-    debugPrint('   - selfintroProgress: $selfintroProgress');
-    debugPrint('   - additionalProgress: $additionalProgress');
-
     // 우선순위: additional > selfintro > career_4/5 > school_4 > 기타
     if (additionalProgress == 'additional') {
       // 추가정보 입력 페이지로 이동
-      debugPrint('📍 [0_upload_shape] 추가정보 입력 페이지로 이동');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.of(context).pushReplacement(
@@ -1320,7 +1225,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       });
     } else if (selfintroProgress == 'selfintro') {
       // 자기소개 입력 페이지로 이동
-      debugPrint('📍 [0_upload_shape] 자기소개 입력 페이지로 이동');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.of(context).pushReplacement(
@@ -1332,7 +1236,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       });
     } else if (careerProgress == 'career_4' || careerProgress == 'career_5') {
       // 경력 입력 페이지의 자격증/포트폴리오 페이지로 이동
-      debugPrint('📍 [0_upload_shape] 경력 입력 페이지로 이동: $careerProgress');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.of(context).pushReplacement(
@@ -1344,7 +1247,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       });
     } else if (schoolProgress == 'school_4') {
       // 학력 입력 페이지의 졸업증명서 페이지로 이동
-      debugPrint('📍 [0_upload_shape] 학력 입력 페이지로 이동: $schoolProgress');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.of(context).pushReplacement(
@@ -1481,8 +1383,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildPreviewCard(
-                    isRequired: false, // ✅ 항상 선택으로 표시
-                    label: '선택', // ✅ 항상 선택으로 표시
+                    isRequired: false,
+                    label: '선택',
                     defaultAsset: 'assets/icon_img/input/id_pic_user.png',
                     imagePath: null,
                     onRemove: () {},
@@ -1512,7 +1414,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 children: [
                   if (idPhotoPath == null)
                     _buildUploadFrame(
-                      isRequired: false, // ✅ 항상 선택으로 표시
+                      isRequired: false,
                       imagePath: idPhotoPath,
                       onTap: () => _pickImageForFrame(0),
                       onRemove: () => _removeImageForFrame(0),
@@ -1546,7 +1448,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '첫번째 이미지는 정면을 보고 있는 사진을 업로드 해주세요!',
+                '정면 사진은 정면을 보고 있는 사진을 업로드 해주세요!',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.grey[600],
@@ -1595,7 +1497,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         initialVideoPath: shortformVideoPath,
         initialVideoUrl: shortformVideoUrl, // ✅ DB에서 로드한 S3 URL 전달
         onShortformUploaded: (file) async {
-          debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
           shortformVideoPath = file.path;
           shortformVideoUrl = null;
           _isShortformPendingUpload = true;
@@ -1607,7 +1508,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           setState(() {
             _isShortformCompressing = isCompressing;
           });
-          debugPrint('🎬 숏폼 압축 상태 변경: $isCompressing');
         },
       ),
       SizedBox(height: 24.h),

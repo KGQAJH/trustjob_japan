@@ -183,7 +183,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         setState(() {
           isIdDuplicate = isDup;
           duplicateCheckMessage = isDup ? '이미 사용 중인 아이디입니다.' : '사용 가능한 아이디입니다.';
-          print('[DEBUG] 중복 여부: $isDup / 메시지: $duplicateCheckMessage');
         });
       } else {
         throw Exception('응답 오류');
@@ -197,8 +196,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   }
 
   Future<Map<String, dynamic>> registerUser() async {
-    print('[DEBUG] ✅ registerUser() 진입');
-
     final uri = Uri.parse("${AppConfig.apiBaseUrl}/user/user");
     final prefs = await SharedPreferences.getInstance();
 
@@ -222,8 +219,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
       "created_at": DateTime.now().toIso8601String(),
     };
 
-    print('[DEBUG] 🔍 요청 데이터: $data');
-
     try {
       final response = await http.post(
         uri,
@@ -231,13 +226,9 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         body: jsonEncode(data),
       );
 
-      print('[DEBUG] 📬 응답 상태코드: ${response.statusCode}');
-      print('[DEBUG] 📬 응답 바디: ${response.body}');
-
       final body = jsonDecode(response.body);
 
       if (response.statusCode == 201) {
-        print('[DEBUG] ✅ 회원가입 성공');
         return {"success": true, "data": body};
       } else {
         return {
@@ -246,7 +237,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         };
       }
     } catch (e) {
-      print('❌ 네트워크 오류: $e');
       return {"success": false};
     }
   }
@@ -546,11 +536,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onPressed: isSubmitEnabled
                   ? () async {
                       if (isLastStep) {
-                        print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
-
                         final result =
                             await registerUser(); // Map<String, dynamic>
-                        print('[DEBUG] 📬 registerUser 결과: $result');
 
                         final success = result["success"] == true;
 
@@ -563,7 +550,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                           if (data != null && data["id"] != null) {
                             final oduserId = data["id"].toString();
                             await prefs.setString('userId', oduserId);
-                            print('✅ userId 저장 완료: $oduserId');
                           }
 
                           await Future.delayed(

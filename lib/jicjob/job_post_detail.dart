@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -124,9 +124,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           _hasApplied = isLocallyApplied;
         });
       }
-
-      print('🔍 로컬 저장소 지원 여부: $isLocallyApplied');
-
       // 2. 백엔드에서도 확인 시도 (실패해도 로컬 데이터 사용)
       try {
         final resp = await http.get(
@@ -148,14 +145,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
             localAppliedPosts.add(widget.postId);
             await prefs.setStringList(
                 'applied_posts_$currentUserId', localAppliedPosts);
-            print('📋 백엔드에서 지원 확인, 로컬 저장소에 추가');
           }
         }
       } catch (backendError) {
-        print('🔍 백엔드 지원 상태 확인 실패, 로컬 데이터 사용: $backendError');
       }
     } catch (e) {
-      print('지원 상태 확인 오류: $e');
     }
   }
 
@@ -1372,7 +1366,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         }
       }
     } catch (e) {
-      print('캐시 로드 오류: $e');
     }
 
     // 캐시에 없으면 API 호출
@@ -1404,7 +1397,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
               });
               await prefs.setString(cacheKey, cacheData);
             } catch (e) {
-              print('캐시 저장 오류: $e');
             }
 
             return latLng;
@@ -1414,7 +1406,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       _geocodeCache[address] = null; // 실패 시에도 캐시에 null 저장
       return null;
     } catch (e) {
-      print('지오코딩 오류: $e');
       _geocodeCache[address] = null; // 오류 시에도 캐시에 null 저장
       return null;
     }
@@ -1561,7 +1552,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         }
       }
     } catch (e) {
-      print('게시물 삭제 오류: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1584,7 +1574,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
   Future<void> _showSupportOptions(BuildContext context) async {
     // 이미 지원 처리 중이면 중복 호출 방지
     if (_isApplying) {
-      print('🔍 이미 지원 처리 중입니다. 중복 호출 방지.');
       return;
     }
 
@@ -1837,8 +1826,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
       if (!context.mounted) return;
       if (resp.statusCode == 201) {
-        print('🔍 지원 API 성공 - DB에 저장됨');
-
         // 지원 성공 시 상대방에게 알림 전송 (백엔드에서 자동 처리)
 
         // 지원 상태 업데이트
@@ -1864,7 +1851,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           Navigator.pop(context, true); // true는 지원 완료를 의미
         }
       } else if (resp.statusCode == 409) {
-        print('🔍 이미 지원한 게시물 - DB에 이미 존재');
         // 이미 지원한 경우 상태 업데이트
         setState(() {
           _hasApplied = true;
@@ -1880,7 +1866,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           );
         }
       } else {
-        print('🔍 지원 API 실패 - DB에 저장되지 않음: ${resp.statusCode}');
         // API 실패 시 플래그 해제
         setState(() {
           _isApplying = false;
@@ -1894,7 +1879,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         }
       }
     } catch (e) {
-      print('지원 처리 오류: $e');
       // 오류 발생 시 플래그 해제
       setState(() {
         _isApplying = false;
@@ -1914,19 +1898,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
       final userName = prefs.getString('userName') ?? '사용자';
-
-      print('🔔 [알림 전송 시작] userId: $userId, userName: $userName');
-
       // 게시물 정보에서 작성자 정보 가져오기
       final postData = await _dataFuture;
-      print('🔔 [게시물 데이터] $postData');
-
       if (postData != null && postData['author_user_id'] != null) {
         final postOwnerId = postData['author_user_id'].toString();
         final postTitle = postData['title'] ?? '게시물';
-
-        print('🔔 [User 타겟] postOwnerId: $postOwnerId, postTitle: $postTitle');
-
         // 알림 전송 API 호출
         final notificationBody = {
           'typeCode': 'job_apply',
@@ -1940,31 +1916,18 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           },
           'linkUrl': '/job_post_detail?postId=${widget.postId}',
         };
-
-        print('🔔 [알림 요청 데이터] $notificationBody');
-
         final notificationResp = await http.post(
           Uri.parse('${AppConfig.apiBaseUrl}/notifications/send'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(notificationBody),
         );
-
-        print(
-            '🔔 [알림 응답] 상태코드: ${notificationResp.statusCode}, 바디: ${notificationResp.body}');
-
         if (notificationResp.statusCode == 200) {
-          print('🔔 지원 알림 전송 성공: $userName이 $postTitle에 지원');
         } else {
-          print(
-              '🔔 지원 알림 전송 실패: ${notificationResp.statusCode} - ${notificationResp.body}');
         }
       } else if (postData != null && postData['author_corp_id'] != null) {
         // 게시물 작성자가 기업인 경우
         final postOwnerId = postData['author_corp_id'].toString();
         final postTitle = postData['title'] ?? '게시물';
-
-        print('🔔 [Corp 타겟] postOwnerId: $postOwnerId, postTitle: $postTitle');
-
         final notificationBody = {
           'typeCode': 'job_apply',
           'targetType': 'corp', // 게시물 작성자가 corp인 경우
@@ -1977,29 +1940,17 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           },
           'linkUrl': '/job_post_detail?postId=${widget.postId}',
         };
-
-        print('🔔 [알림 요청 데이터] $notificationBody');
-
         final notificationResp = await http.post(
           Uri.parse('${AppConfig.apiBaseUrl}/notifications/send'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(notificationBody),
         );
-
-        print(
-            '🔔 [알림 응답] 상태코드: ${notificationResp.statusCode}, 바디: ${notificationResp.body}');
-
         if (notificationResp.statusCode == 200) {
-          print('🔔 지원 알림 전송 성공: $userName이 $postTitle에 지원');
         } else {
-          print(
-              '🔔 지원 알림 전송 실패: ${notificationResp.statusCode} - ${notificationResp.body}');
         }
       } else {
-        print('🔔 [오류] 게시물 작성자 정보를 찾을 수 없음');
       }
     } catch (e) {
-      print('🔔 지원 알림 전송 오류: $e');
     }
   }
 
@@ -2069,10 +2020,8 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         existingAppliedPosts.add(widget.postId);
         await prefs.setStringList(
             'applied_posts_$currentUserId', existingAppliedPosts);
-        print('📋 로컬 저장소에 지원한 게시물 저장: ${widget.postId}');
       }
     } catch (e) {
-      print('로컬 저장소 저장 오류: $e');
     }
   }
 
@@ -2246,7 +2195,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[페이 요청 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -2289,7 +2237,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[페이 지급 확인 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -2373,7 +2320,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[리뷰 완료 처리 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -2488,7 +2434,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[거래 완료 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -2556,7 +2501,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
             );
           }
         } catch (e) {
-          debugPrint('[거래 취소 오류] $e');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -2605,12 +2549,10 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       );
 
       if (notificationResp.statusCode == 200) {
-        print('🔔 페이 요청 알림 전송 성공 (상대방): $senderName');
-      } else {
-        print('🔔 페이 요청 알림 전송 실패 (상대방): ${notificationResp.statusCode}');
+        // 알림 전송 성공
       }
     } catch (e) {
-      print('🔔 페이 요청 알림 전송 오류 (상대방): $e');
+      // 알림 전송 오류 처리
     }
   }
 
@@ -2640,12 +2582,10 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       );
 
       if (notificationResp.statusCode == 200) {
-        print('🔔 페이 요청 알림 전송 성공 (요청자): $senderName');
-      } else {
-        print('🔔 페이 요청 알림 전송 실패 (요청자): ${notificationResp.statusCode}');
+        // 알림 전송 성공
       }
     } catch (e) {
-      print('🔔 페이 요청 알림 전송 오류 (요청자): $e');
+      // 알림 전송 오류 처리
     }
   }
 
@@ -2676,13 +2616,10 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       );
 
       if (notificationResp.statusCode == 200) {
-        print(
-            '🔔 페이 지급 확인 알림 전송 성공 (지원자): $senderName -> $targetType:$targetId');
-      } else {
-        print('🔔 페이 지급 확인 알림 전송 실패 (지원자): ${notificationResp.statusCode}');
+        // 알림 전송 성공
       }
     } catch (e) {
-      print('🔔 페이 지급 확인 알림 전송 오류 (지원자): $e');
+      // 알림 전송 오류 처리
     }
   }
 
@@ -2914,7 +2851,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[모집 마감 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -2967,7 +2903,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[다시 모집 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
@@ -3020,7 +2955,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         );
       }
     } catch (e) {
-      debugPrint('[완료 처리 오류] $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),

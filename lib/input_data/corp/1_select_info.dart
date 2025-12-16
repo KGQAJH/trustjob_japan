@@ -250,7 +250,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
+      // parseList 오류 처리
     }
 
     return [];
@@ -259,7 +259,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
   Future<void> _saveJobData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
       return;
     }
 
@@ -270,7 +269,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인이 필요합니다.")),
       );
-      print("유저 ID 없음 - 데이터 저장 중단");
       return;
     }
 
@@ -286,8 +284,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
       jobData['category'] = selectedCategories.join(',');
     }
 
-    debugPrint("📤 전송할 데이터 (corp_information): $jobData");
-
     try {
       // 1. corp_information 저장
       final response1 = await http.post(
@@ -300,9 +296,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       );
 
       if (response1.statusCode == 200) {
-        print("기업 정보 저장 성공!");
-      } else {
-        print("기업 정보 저장 실패: ${response1.body}");
+        // 기업 정보 저장 성공
       }
 
       // 2. work_benefits와 work_holidays를 corp_target에 저장
@@ -317,8 +311,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
       }
 
       if (selectedWorkBenefits.isNotEmpty || selectedWorkHolidays.isNotEmpty) {
-        debugPrint("📤 전송할 데이터 (corp_target): $workConditionsData");
-
         final response2 = await http.post(
           Uri.parse(
               '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
@@ -329,9 +321,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
         );
 
         if (response2.statusCode == 200) {
-          print("근무 조건 저장 성공!");
-        } else {
-          print("근무 조건 저장 실패: ${response2.body}");
+          // 근무 조건 저장 성공
         }
       }
 
@@ -352,7 +342,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
@@ -437,12 +426,11 @@ class CorpCareerInputState extends State<CorpCareerInput>
               _originalWorkBenefits = List<String>.from(selectedWorkBenefits);
               _originalWorkHolidays = List<String>.from(selectedWorkHolidays);
             });
-            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page1)');
           }
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 데이터 로드 실패: $e');
+      // DB 데이터 로드 실패 처리
     }
   }
 
@@ -679,7 +667,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
   Future<void> _saveCurrentStepData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
       return;
     }
 
@@ -687,7 +674,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
     final corpId = prefs.getString('corpId');
 
     if (corpId == null || corpId.isEmpty) {
-      debugPrint('⚠️ corpId가 없어서 저장 스킵');
       return;
     }
 
@@ -706,8 +692,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(infoData),
         );
-        debugPrint('📤 기업정보 단계별 저장: $infoData');
-        debugPrint('📥 응답: ${res1.statusCode}');
       }
 
       // corp_target 저장 (work_benefits, work_holidays)
@@ -724,8 +708,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(targetData),
         );
-        debugPrint('📤 근무조건 단계별 저장: $targetData');
-        debugPrint('📥 응답: ${res2.statusCode}');
       }
 
       // 저장 성공 후 원본 데이터 업데이트
@@ -734,10 +716,8 @@ class CorpCareerInputState extends State<CorpCareerInput>
       _originalCategories = List<String>.from(selectedCategories);
       _originalWorkBenefits = List<String>.from(selectedWorkBenefits);
       _originalWorkHolidays = List<String>.from(selectedWorkHolidays);
-
-      debugPrint('✅ 단계별 저장 완료');
     } catch (e) {
-      debugPrint('❌ 단계별 저장 오류: $e');
+      // 단계별 저장 오류 처리
     }
   }
 
@@ -768,7 +748,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {
           await prefs.setString('corp_career_input_progress_$corpId', 'corp_0');
-          debugPrint('📍 진행 상태 되돌림: corp_0');
         }
 
         if (mounted) {
@@ -924,7 +903,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
                                     await prefs.setString(
                                         'corp_career_input_progress_$corpId',
                                         'corp_2');
-                                    debugPrint('📍 진행 상태 저장: corp_2');
                                   }
 
                                   Navigator.of(context)

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -231,12 +231,8 @@ class _AdCard extends StatelessWidget {
         final uri = Uri.parse(a);
         // URL 유효성 검증
         if (!uri.hasScheme) {
-          print('⚠️ Invalid URL (no scheme): $a');
           return;
         }
-
-        print('🔗 Opening URL: $uri');
-
         // canLaunchUrl 체크 없이 바로 실행 (더 안정적)
         final launched = await launchUrl(
           uri,
@@ -244,12 +240,9 @@ class _AdCard extends StatelessWidget {
         );
 
         if (!launched) {
-          print('❌ Failed to launch URL: $uri');
         } else {
-          print('✅ Successfully launched URL');
         }
       } catch (e) {
-        print('❌ Error launching URL: $e');
       }
       return;
     }

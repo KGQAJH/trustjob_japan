@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '5_select_job_opening_info.dart'; // ì´ì „ í˜ì´ì§€
-import '7_select_target_personality.dart'; // ë‹¤ìŒ í˜ì´ì§€
+import '5_select_job_opening_info.dart'; // ??Àü ??ÀÌÁö
+import '7_select_target_personality.dart'; // ??À½ ??ÀÌÁö
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart'; // â¬…ï¸ Lottie ì• ë‹ˆë©”ì´ì…˜
+import 'package:lottie/lottie.dart'; // ?? Lottie ??´Ï¸ŞÀÌ??
 import 'package:table_calendar/table_calendar.dart';
-import 'package:trustjob/config/app_config.dart'; // âœ… í™˜ê²½ ì„¤ì • import
+import 'package:trustjob/config/app_config.dart'; // ????°æ ??Á¤ import
 
 class CorpCareerInputKeyWord3 extends StatefulWidget {
-  final bool isEditMode; // ìˆ˜ì • ëª¨ë“œ ì—¬ë¶€
-  final Map<String, dynamic>? existingData; // ê¸°ì¡´ ë°ì´í„°
+  final bool isEditMode; // ??Á¤ ¸ğµå ????
+  final Map<String, dynamic>? existingData; // ±âÁ¸ ??ÀÌ??
 
   const CorpCareerInputKeyWord3({
     Key? key,
@@ -26,26 +26,26 @@ class CorpCareerInputKeyWord3 extends StatefulWidget {
 
 class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     with TickerProviderStateMixin {
-  // ìŠ¤í… ê´€ë¦¬ (0-4, ì´ 5ê°œ ìŠ¤í…)
+  // ??ÅÜ °ü??(0-4, ??5????ÅÜ)
   int stepIndex = 0;
 
-  // ê° ì„¹ì…˜ë³„ ì„ íƒ ìƒíƒœ
-  List<String> worklocations = []; // ê·¼ë¬´ í˜•íƒœ (ë‹¨ì¼ ì„ íƒ)
-  List<String> work_days = []; // ê·¼ë¬´ ì¼ì (ìµœëŒ€ 5ê°œ)
-  DateTime? _selectedWorkDate; // ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œ
-  List<String> work_times = []; // ê°„ì£¼ ê·¼ë¡œ ìŠ¤ì¼€ì¥´ (ë‹¨ì¼ ì„ íƒ)
-  List<String> jobExperiences = []; // ì§€ì›ì ê²½í—˜ (ë‹¤ì¤‘ ì„ íƒ)
+  // ????¼Ç????ÅÃ ??ÅÂ
+  List<String> worklocations = []; // ±Ù¹« ??ÅÂ (??ÀÏ ??ÅÃ)
+  List<String> work_days = []; // ±Ù¹« ??ÀÚ (ÃÖ?? 5??
+  DateTime? _selectedWorkDate; // Ãâ±Ù °¡????Â¥
+  List<String> work_times = []; // °£ÁÖ ±Ù·Î ??????(??ÀÏ ??ÅÃ)
+  List<String> jobExperiences = []; // Áö??ÀÚ °æÇè (??Áß ??ÅÃ)
 
   bool _isSaving = false;
 
-  // ì¤‘ë³µ ì €ì¥ ë°©ì§€ë¥¼ ìœ„í•œ ì›ë³¸ ë°ì´í„° ì €ì¥
+  // Áßº¹ ????¹æ??????ÇÑ ??º» ??ÀÌ??????
   List<String> _originalWorklocations = [];
   List<String> _originalWorkDays = [];
   DateTime? _originalWorkDate;
   List<String> _originalWorkTimes = [];
   List<String> _originalJobExperiences = [];
 
-  // ë°ì´í„° ë³€ê²½ ì—¬ë¶€ í™•ì¸
+  // ??ÀÌ??º¯?????? ??ÀÎ
   bool get _hasDataChanged {
     if (!_listEquals(worklocations, _originalWorklocations)) return true;
     if (!_listEquals(work_days, _originalWorkDays)) return true;
@@ -68,75 +68,75 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
 
-  // ì²´í¬ë°•ìŠ¤ ì• ë‹ˆë©”ì´ì…˜ ì»¨íŠ¸ë¡¤ëŸ¬
+  // Ã¼Å©¹Ú½º ??´Ï¸ŞÀÌ??ÄÁÆ®·Ñ·¯
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
-  // ê·¼ë¬´ í˜•íƒœ ì˜µì…˜
-  final List<String> _locationOptions = ['ë³¸ì‚¬', 'ì§€ë°© ì‚¬ì—…ì¥', 'ì¬íƒ ê·¼ë¬´', 'í•˜ì´ë¸Œë¦¬ë“œ'];
+  // ±Ù¹« ??ÅÂ ??¼Ç
+  final List<String> _locationOptions = ['º»»ç', 'Áö????¾÷??, '??ÅÃ ±Ù¹«', '??ÀÌºê¸®??];
 
-  // ê·¼ë¬´ ì¼ì ì˜µì…˜
+  // ±Ù¹« ??ÀÚ ??¼Ç
   final List<String> _workDayOptions = [
-    'ì£¼ 5ì¼ (ì›”~ê¸ˆ)',
-    'ì£¼ 6ì¼ (ì›”~í† )',
-    'ê²©ì£¼ í† ìš”ì¼ ê·¼ë¬´',
-    'ì£¼ë§ ê·¼ë¬´ (í† /ì¼ í¬í•¨)',
-    'íƒ„ë ¥ê·¼ë¬´ì œ',
-    'ì‹œì°¨ì¶œí‡´ê·¼ì œ',
-    'ì‹œê°„ì„ íƒì œ (íŒŒíŠ¸íƒ€ì„)',
-    'êµëŒ€ê·¼ë¬´ (2êµëŒ€/3êµëŒ€)',
-    'ì•¼ê°„ê·¼ë¬´',
-    'ì•¼ê°„/ì£¼ê°„ êµëŒ€ê·¼ë¬´',
-    'ì¬íƒê·¼ë¬´',
-    'í˜„ì¥ê·¼ë¬´ (ìƒì£¼)',
-    'ì™¸ê·¼ (ì¶œì¥/íŒŒê²¬)',
-    'ë‹¨ê¸°ê·¼ë¬´ (1ê°œì›” ì´í•˜)',
-    'í”„ë¡œì íŠ¸ ë‹¨ìœ„ ê·¼ë¬´',
-    'ìƒì‹œê·¼ë¬´ (24ì‹œê°„ ìš´ì˜)',
-    'ììœ¨ê·¼ë¬´ì œ',
-    'ê¸°íƒ€ (íšŒì‚¬ ë‚´ê·œì— ë”°ë¦„)'
+    '??5??(????',
+    '??6??(????',
+    '°İÁÖ ??¿ä??±Ù¹«',
+    'ÁÖ¸» ±Ù¹« (??????ÇÔ)',
+    '??·Â±Ù¹«??,
+    '??Â÷ÃâÅğ±ÙÁ¦',
+    '??°£??ÅÃ??(??Æ®????',
+    '±³??±Ù¹« (2±³??/3±³??)',
+    '??°£±Ù¹«',
+    '??°£/ÁÖ°£ ±³??±Ù¹«',
+    '??ÅÃ±Ù¹«',
+    '??Àå±Ù¹« (??ÁÖ)',
+    '??±Ù (ÃâÀå/??°ß)',
+    '??±â±Ù¹« (1°³¿ù ??ÇÏ)',
+    '??·Î??Æ® ??À§ ±Ù¹«',
+    '??½Ã±Ù¹« (24??°£ ??¿µ)',
+    '??À²±Ù¹«??,
+    '±â?? (??»ç ??±Ô????¸§)'
   ];
 
-  // ê·¼ë¬´ ìŠ¤ì¼€ì¥´ ì˜µì…˜
+  // ±Ù¹« ????????¼Ç
   final List<String> _workTimeOptions = [
     '08:00~17:00',
     '09:00~18:00',
     '10:00~19:00',
-    'ì‹œì°¨ ì¶œí‡´ê·¼',
-    '2êµëŒ€',
-    '3êµëŒ€'
+    '??Â÷ ÃâÅğ??,
+    '2±³??',
+    '3±³??'
   ];
 
-  // ì§€ì›ì ê²½í—˜ ì˜µì…˜
+  // Áö??ÀÚ °æÇè ??¼Ç
   final List<String> _jobExperienceOptions = [
-    "ê°œë°œ",
-    "ë°ì´í„° ë¶„ì„",
-    "ë””ìì¸",
-    "ê¸°íš/PM",
-    "ë§ˆì¼€íŒ…/ê´‘ê³ ",
-    "ì˜ì—…/CS",
-    "ê¸ˆìœµ/íšŒê³„",
-    "ë²•ë¥ /ì •ì±…",
-    "ì˜ë£Œ/ë³´ê±´",
-    "êµìœ¡/ê°•ì‚¬",
-    "ì œì¡°/ì—”ì§€ë‹ˆì–´",
-    "ê±´ì¶•/ì„¤ê³„",
-    "ë¶€ë™ì‚°",
-    "ë¬¼ë¥˜/ìš´ì†¡",
-    "ì˜ˆìˆ /ë¯¸ë””ì–´",
-    "ìŠ¤í¬ì¸ /íŠ¸ë ˆì´ë„ˆ",
-    "ìš”ì‹ì—…/í‘¸ë“œ",
-    "íŒ¨ì…˜/ë·°í‹°",
-    "ì„œë¹„ìŠ¤ì—…",
-    "ê´€ê´‘/í•­ê³µ"
+    "°³¹ß",
+    "??ÀÌ??ºĞ¼®",
+    "??ÀÚ??,
+    "±âÈ¹/PM",
+    "¸¶????±¤°í",
+    "??¾÷/CS",
+    "±İÀ¶/??°è",
+    "¹ı·ü/??Ã¥",
+    "??·á/º¸°Ç",
+    "±³À°/°­»ç",
+    "??Á¶/??????¾î",
+    "°ÇÃà/??°è",
+    "ºÎ??»ê",
+    "¹°·ù/??¼Û",
+    "??¼ú/¹Ìµğ??,
+    "??Æ÷????·¹??³Ê",
+    "??½Ä????µå",
+    "??¼Ç/ºäÆ¼",
+    "??ºñ??¾÷",
+    "°ü??????"
   ];
 
-  // ìŠ¤í…ë³„ ì œëª©
+  // ??ÅÜ????¸ñ
   final List<String> _stepTitles = [
-    'ê·¼ë¬´ í˜•íƒœë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”!',
-    'ê·¼ë¬´ ì¼ìë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”! (ìµœëŒ€ 5ê°œ)',
-    'ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”!',
-    'ê°„ì£¼ ê·¼ë¡œ ìŠ¤ì¼€ì¥´ì„ ì„ íƒí•´ì£¼ì„¸ìš”!',
-    'ì§€ì›ìì˜ ê²½í—˜ì„ ì„ íƒí•´ì£¼ì„¸ìš”!',
+    '±Ù¹« ??ÅÂ????ÅÃ??ÁÖ??¿ä!',
+    '±Ù¹« ??ÀÚ????ÅÃ??ÁÖ??¿ä! (ÃÖ?? 5??',
+    'Ãâ±Ù °¡????Â¥????ÅÃ??ÁÖ??¿ä!',
+    '°£ÁÖ ±Ù·Î ????ÁìÀ» ??ÅÃ??ÁÖ??¿ä!',
+    'Áö??ÀÚ??°æÇè????ÅÃ??ÁÖ??¿ä!',
   ];
 
   void setData(Map<String, dynamic> keywordData) {
@@ -190,17 +190,15 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
             .toList();
       }
     } catch (e) {
-      print("parseList ì˜¤ë¥˜: $e");
     }
 
     return [];
   }
 
-  /// ì„œë²„ë¡œ ë°ì´í„° ì „ì†¡
+  /// ??¹ö????ÀÌ????¼Û
   Future<void> _saveJobData() async {
-    // ë°ì´í„°ê°€ ë³€ê²½ë˜ì§€ ì•Šì•˜ìœ¼ë©´ ì €ì¥ ìŠ¤í‚µ
+    // ??ÀÌ???? º¯°æµÇÁö ??¾Ò??¸é ??????Åµ
     if (!_hasDataChanged) {
-      debugPrint('â­ï¸ ìµœì¢… ì €ì¥ - ë°ì´í„° ë³€ê²½ ì—†ìŒ ìŠ¤í‚µ (corp_page4_3)');
       return;
     }
 
@@ -209,7 +207,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
 
     if (corpId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("ë¡œê·¸ì¸ì´ í•„ìš”í•©ë‹ˆë‹¤.")),
+        const SnackBar(content: Text("·Î±×??ÀÌ ??¿ä??´Ï??")),
       );
       return;
     }
@@ -245,27 +243,24 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       );
 
       if (response.statusCode == 200) {
-        print("í‚¤ì›Œë“œ ì •ë³´ ì €ì¥ ì„±ê³µ!");
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("í‚¤ì›Œë“œ ì •ë³´ê°€ ì €ì¥ë˜ì—ˆìŠµë‹ˆë‹¤.")),
+          const SnackBar(content: Text("??¿ö????º¸°¡ ????µÇ??½À??´Ù.")),
         );
 
-        // ì €ì¥ ì„±ê³µ í›„ ì›ë³¸ ë°ì´í„° ì—…ë°ì´íŠ¸
+        // ??????°ø ????º» ??ÀÌ????µ¥??Æ®
         _originalWorklocations = List<String>.from(worklocations);
         _originalWorkDays = List<String>.from(work_days);
         _originalWorkDate = _selectedWorkDate;
         _originalWorkTimes = List<String>.from(work_times);
         _originalJobExperiences = List<String>.from(jobExperiences);
       } else {
-        print("ì €ì¥ ì‹¤íŒ¨: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("ì €ì¥ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.")),
+          const SnackBar(content: Text("????¿¡ ??ÆĞ??½À??´Ù.")),
         );
       }
     } catch (e) {
-      print("ì„œë²„ ì˜¤ë¥˜ ë°œìƒ: $e");
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("ì„œë²„ì™€ì˜ ì—°ê²°ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.")),
+        const SnackBar(content: Text("??¹ö??????°á????ÆĞ??½À??´Ù.")),
       );
     }
   }
@@ -275,7 +270,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
 
-    // ìˆ˜ì • ëª¨ë“œë©´ ê¸°ì¡´ ë°ì´í„° ë¡œë“œ, ì•„ë‹ˆë©´ DBì—ì„œ ë³µì›
+    // ??Á¤ ¸ğµå??±âÁ¸ ??ÀÌ??·Îµå, ??´Ï??DB??¼­ º¹¿ø
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
@@ -313,7 +308,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     }
   }
 
-  /// DBì—ì„œ ë°ì´í„° ë³µì›
+  /// DB??¼­ ??ÀÌ??º¹¿ø
   Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
@@ -345,19 +340,17 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
               work_times = parseList(data['work_times']);
               jobExperiences = parseList(data['job_experience']);
 
-              // ì›ë³¸ ë°ì´í„° ì €ì¥ (ì¤‘ë³µ ì €ì¥ ë°©ì§€ìš©)
+              // ??º» ??ÀÌ??????(Áßº¹ ????¹æ????
               _originalWorklocations = List<String>.from(worklocations);
               _originalWorkDays = List<String>.from(work_days);
               _originalWorkDate = _selectedWorkDate;
               _originalWorkTimes = List<String>.from(work_times);
               _originalJobExperiences = List<String>.from(jobExperiences);
             });
-            debugPrint('ğŸ“¥ DBì—ì„œ ë°ì´í„° ë³µì› ì™„ë£Œ (corp_page4_3)');
           }
         }
       }
     } catch (e) {
-      debugPrint('âš ï¸ DB ë°ì´í„° ë¡œë“œ ì‹¤íŒ¨: $e');
     }
   }
 
@@ -365,27 +358,27 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     await _saveJobData();
   }
 
-  // ìŠ¤í…ë³„ ì»¨í…ì¸  ë¹Œë“œ
+  // ??ÅÜ??ÄÁÅÙ??ºôµå
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        return _buildLocationStep(); // ê·¼ë¬´ í˜•íƒœ
+        return _buildLocationStep(); // ±Ù¹« ??ÅÂ
       case 1:
-        return _buildWorkDayStep(); // ê·¼ë¬´ ì¼ì
+        return _buildWorkDayStep(); // ±Ù¹« ??ÀÚ
       case 2:
-        return _buildWorkDateStep(); // ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œ
+        return _buildWorkDateStep(); // Ãâ±Ù °¡????Â¥
       case 3:
-        return _buildWorkTimeStep(); // ê°„ì£¼ ê·¼ë¡œ ìŠ¤ì¼€ì¥´
+        return _buildWorkTimeStep(); // °£ÁÖ ±Ù·Î ??????
       case 4:
-        return _buildJobExperienceStep(); // ì§€ì›ì ê²½í—˜
+        return _buildJobExperienceStep(); // Áö??ÀÚ °æÇè
       default:
         return const SizedBox.shrink();
     }
   }
 
-  // ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œ ì„ íƒ (ìº˜ë¦°ë”)
+  // Ãâ±Ù °¡????Â¥ ??ÅÃ (Ä¶¸°??
   Widget _buildWorkDateStep() {
-    final firstDay = DateTime.now(); // ì˜¤ëŠ˜ë¶€í„° ì‹œì‘ (ê³¼ê±° ì„ íƒ ë¶ˆê°€)
+    final firstDay = DateTime.now(); // ??´ÃºÎ????ÀÛ (°ú°Å ??ÅÃ ºÒ??)
     final lastDay = DateTime.now().add(const Duration(days: 365));
     final currentDate = _selectedWorkDate ?? DateTime.now();
 
@@ -397,7 +390,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”!',
+          'Ãâ±Ù °¡????Â¥????ÅÃ??ÁÖ??¿ä!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -431,7 +424,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
                       child: Text(
-                        '${currentDate.year}ë…„',
+                        '${currentDate.year}??,
                         style: TextStyle(
                           fontSize: 20.sp,
                           fontWeight: FontWeight.w600,
@@ -445,7 +438,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
                       child: Text(
-                        '${currentDate.month}ì›”',
+                        '${currentDate.month}??,
                         style: TextStyle(
                           fontSize: 20.sp,
                           fontWeight: FontWeight.w600,
@@ -481,12 +474,12 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
               _selectedWorkDate != null && isSameDay(_selectedWorkDate!, day),
           calendarFormat: CalendarFormat.month,
           enabledDayPredicate: (day) {
-            // ê³¼ê±° ë‚ ì§œëŠ” ì„ íƒ ë¶ˆê°€
+            // °ú°Å ??Â¥????ÅÃ ºÒ??
             return !day
                 .isBefore(DateTime.now().subtract(const Duration(days: 1)));
           },
           onDaySelected: (selected, focused) {
-            // ê³¼ê±° ë‚ ì§œëŠ” ì„ íƒ ë¶ˆê°€
+            // °ú°Å ??Â¥????ÅÃ ºÒ??
             if (selected
                 .isBefore(DateTime.now().subtract(const Duration(days: 1)))) {
               return;
@@ -552,7 +545,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('ë…„ë„ ì„ íƒ'),
+          title: Text('??µµ ??ÅÃ'),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView.builder(
@@ -561,7 +554,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
               itemBuilder: (context, index) {
                 final year = now.year + index;
                 return ListTile(
-                  title: Text('$yearë…„'),
+                  title: Text('$year??),
                   onTap: () => Navigator.pop(context, year),
                 );
               },
@@ -584,7 +577,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('ì›” ì„ íƒ'),
+          title: Text('????ÅÃ'),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView.builder(
@@ -593,7 +586,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
               itemBuilder: (context, index) {
                 final month = index + 1;
                 return ListTile(
-                  title: Text('$monthì›”'),
+                  title: Text('$month??),
                   onTap: () => Navigator.pop(context, month),
                 );
               },
@@ -611,7 +604,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     }
   }
 
-  // ì²´í¬ë°•ìŠ¤ ìœ„ì ¯ (ì• ë‹ˆë©”ì´ì…˜ í¬í•¨)
+  // Ã¼Å©¹Ú½º ??Á¬ (??´Ï¸ŞÀÌ????ÇÔ)
   Widget _buildCheckboxItem({
     required String label,
     required bool isSelected,
@@ -677,7 +670,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     );
   }
 
-  // ìŠ¤í… 0: ê·¼ë¬´ í˜•íƒœ
+  // ??ÅÜ 0: ±Ù¹« ??ÅÂ
   Widget _buildLocationStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,7 +694,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                 if (isSelected) {
                   worklocations.clear();
                 } else {
-                  worklocations = [location]; // ë‹¨ì¼ ì„ íƒ
+                  worklocations = [location]; // ??ÀÏ ??ÅÃ
                 }
               });
             },
@@ -711,7 +704,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     );
   }
 
-  // ìŠ¤í… 1: ê·¼ë¬´ ì¼ì
+  // ??ÅÜ 1: ±Ù¹« ??ÀÚ
   Widget _buildWorkDayStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -739,7 +732,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                     work_days.add(workDay);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ìµœëŒ€ 5ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
+                      const SnackBar(content: Text('ÃÖ?? 5°³±îÁö ??ÅÃ °¡??ÇÕ??´Ù.')),
                     );
                   }
                 }
@@ -751,7 +744,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     );
   }
 
-  // ìŠ¤í… 3: ê°„ì£¼ ê·¼ë¡œ ìŠ¤ì¼€ì¥´
+  // ??ÅÜ 3: °£ÁÖ ±Ù·Î ??????
   Widget _buildWorkTimeStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,7 +768,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                 if (isSelected) {
                   work_times.clear();
                 } else {
-                  work_times = [workTime]; // ë‹¨ì¼ ì„ íƒ
+                  work_times = [workTime]; // ??ÀÏ ??ÅÃ
                 }
               });
             },
@@ -785,7 +778,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     );
   }
 
-  // ìŠ¤í… 4: ì§€ì›ì ê²½í—˜
+  // ??ÅÜ 4: Áö??ÀÚ °æÇè
   Widget _buildJobExperienceStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,7 +802,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                 if (isSelected) {
                   jobExperiences.remove(experience);
                 } else {
-                  jobExperiences.add(experience); // ë‹¤ì¤‘ ì„ íƒ
+                  jobExperiences.add(experience); // ??Áß ??ÅÃ
                 }
               });
             },
@@ -819,7 +812,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     );
   }
 
-  // ë‹¤ìŒ ë²„íŠ¼ í™œì„±í™” ì—¬ë¶€
+  // ??À½ ¹öÆ° ??¼º??????
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
@@ -831,17 +824,17 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       case 3:
         return work_times.isNotEmpty;
       case 4:
-        return true; // ì§€ì›ì ê²½í—˜ì€ ì„ íƒì‚¬í•­
+        return true; // Áö??ÀÚ °æÇè?? ??ÅÃ??Ç×
       default:
         return false;
     }
   }
 
-  // ë‹¤ìŒ ìŠ¤í…ìœ¼ë¡œ ì´ë™
+  // ??À½ ??ÅÜ??·Î ??µ¿
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
 
-    // âœ… ê° ë‹¨ê³„ì—ì„œ DBì— ì €ì¥
+    // ??????°è??¼­ DB??????
     await _saveCurrentStepData();
 
     if (stepIndex < 4) {
@@ -859,11 +852,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     }
   }
 
-  /// ê° ë‹¨ê³„ì—ì„œ í˜„ì¬ ë°ì´í„°ë¥¼ DBì— ë¶€ë¶„ ì €ì¥
+  /// ????°è??¼­ ??Àç ??ÀÌ???? DB??ºÎ??????
   Future<void> _saveCurrentStepData() async {
-    // ë°ì´í„°ê°€ ë³€ê²½ë˜ì§€ ì•Šì•˜ìœ¼ë©´ ì €ì¥ ìŠ¤í‚µ
+    // ??ÀÌ???? º¯°æµÇÁö ??¾Ò??¸é ??????Åµ
     if (!_hasDataChanged) {
-      debugPrint('â­ï¸ ë°ì´í„° ë³€ê²½ ì—†ìŒ - ì €ì¥ ìŠ¤í‚µ (corp_page4_3)');
       return;
     }
 
@@ -871,30 +863,29 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     final corpId = prefs.getString('corpId');
 
     if (corpId == null || corpId.isEmpty) {
-      debugPrint('âš ï¸ corpIdê°€ ì—†ì–´ì„œ ì €ì¥ ìŠ¤í‚µ');
       return;
     }
 
     try {
       final Map<String, dynamic> payload = {'corpId': corpId};
 
-      // work_location (ê·¼ë¬´ì§€)
+      // work_location (±Ù¹«Áö)
       if (worklocations.isNotEmpty) {
         payload['work_location'] = worklocations;
       }
-      // work_days (ê·¼ë¬´ì¼)
+      // work_days (±Ù¹«??
       if (work_days.isNotEmpty) {
         payload['work_days'] = work_days;
       }
-      // date (ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œ)
+      // date (Ãâ±Ù °¡????Â¥)
       if (_selectedWorkDate != null) {
         payload['date'] = _selectedWorkDate;
       }
-      // work_times (ê·¼ë¬´ ì‹œê°„)
+      // work_times (±Ù¹« ??°£)
       if (work_times.isNotEmpty) {
         payload['work_times'] = work_times;
       }
-      // job_experience (ì§€ì›ì ê²½í—˜)
+      // job_experience (Áö??ÀÚ °æÇè)
       if (jobExperiences.isNotEmpty) {
         payload['job_experience'] = jobExperiences.join(',');
       }
@@ -906,10 +897,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
-        debugPrint('ğŸ“¤ ê·¼ë¬´ì¡°ê±´ ë‹¨ê³„ë³„ ì €ì¥: $payload');
-        debugPrint('ğŸ“¥ ì‘ë‹µ: ${res.statusCode}');
-
-        // ì €ì¥ ì„±ê³µ í›„ ì›ë³¸ ë°ì´í„° ì—…ë°ì´íŠ¸
+        // ??????°ø ????º» ??ÀÌ????µ¥??Æ®
         if (res.statusCode == 200) {
           _originalWorklocations = List<String>.from(worklocations);
           _originalWorkDays = List<String>.from(work_days);
@@ -918,14 +906,11 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
           _originalJobExperiences = List<String>.from(jobExperiences);
         }
       }
-
-      debugPrint('âœ… ë‹¨ê³„ë³„ ì €ì¥ ì™„ë£Œ');
     } catch (e) {
-      debugPrint('âŒ ë‹¨ê³„ë³„ ì €ì¥ ì˜¤ë¥˜: $e');
     }
   }
 
-  // ì´ì „ ìŠ¤í…ìœ¼ë¡œ ì´ë™
+  // ??Àü ??ÅÜ??·Î ??µ¿
   void _previousStep() async {
     if (stepIndex > 0) {
       setState(() {
@@ -941,7 +926,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       }
     } else {
       if (widget.isEditMode) {
-        // ìˆ˜ì • ëª¨ë“œë©´ í”„ë¡œí•„ë¡œ ì´ë™
+        // ??Á¤ ¸ğµå????·Î??·Î ??µ¿
         if (mounted) {
           Navigator.of(context).pop(true);
         }
@@ -951,7 +936,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
         if (corpId != null && corpId.isNotEmpty) {
           await prefs.setString(
               'corp_career_input_progress_$corpId', 'corp_4_2');
-          debugPrint('ğŸ“ ì§„í–‰ ìƒíƒœ ë˜ëŒë¦¼: corp_4_2');
         }
 
         if (mounted) {
@@ -965,7 +949,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     }
   }
 
-  // í•˜ë‹¨ ë²„íŠ¼
+  // ??´Ü ¹öÆ°
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
 
@@ -998,7 +982,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                     ),
                   ),
                   child: Text(
-                    stepIndex > 0 ? "ì´ì „" : "ë’¤ë¡œ",
+                    stepIndex > 0 ? "??Àü" : "??·Î",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -1025,7 +1009,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
 
                               await _saveJobData();
 
-                              // âœ… ê²½ë ¥ ì…ë ¥ ì§„í–‰ ìƒíƒœ ì €ì¥ (ìˆ˜ì • ëª¨ë“œê°€ ì•„ë‹ ë•Œë§Œ)
+                              // ??°æ·Â ??·Â ÁøÇà ??ÅÂ ????(??Á¤ ¸ğµå°¡ ??´Ò ??¸¸)
                               if (!widget.isEditMode) {
                                 final prefs =
                                     await SharedPreferences.getInstance();
@@ -1034,7 +1018,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                                   await prefs.setString(
                                       'corp_career_input_progress_$corpId',
                                       'corp_4_3');
-                                  debugPrint('ğŸ“ ì§„í–‰ ìƒíƒœ ì €ì¥: corp_4_3');
                                 }
                               }
 
@@ -1044,7 +1027,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
 
                               if (mounted) {
                                 if (widget.isEditMode) {
-                                  // ìˆ˜ì • ëª¨ë“œë©´ í”„ë¡œí•„ë¡œ ì´ë™
+                                  // ??Á¤ ¸ğµå????·Î??·Î ??µ¿
                                   Navigator.of(context).pop(true);
                                 } else {
                                   Navigator.of(context)
@@ -1078,7 +1061,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                           ),
                         )
                       : Text(
-                          isLastStep ? "ì €ì¥" : "ë‹¤ìŒ",
+                          isLastStep ? "???? : "??À½",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -1105,15 +1088,15 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     final double navHeight =
         dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
-    // í•˜ë‹¨ ë²„íŠ¼ ë†’ì´ ê³„ì‚° (SafeArea í¬í•¨)
+    // ??´Ü ¹öÆ° ??ÀÌ °è»ê (SafeArea ??ÇÔ)
     final double bottomButtonHeight =
-        52.h + 32.r + media.viewPadding.bottom; // ë²„íŠ¼ ë†’ì´ + padding + SafeArea
+        52.h + 32.r + media.viewPadding.bottom; // ¹öÆ° ??ÀÌ + padding + SafeArea
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // ìƒë‹¨ ì½˜í…ì¸  ì˜ì—­ (í•˜ë‹¨ ë²„íŠ¼ ë†’ì´ë§Œí¼ bottom padding ì¶”ê°€)
+          // ??´Ü ÄÜÅÙ????¿ª (??´Ü ¹öÆ° ??ÀÌ¸¸Å­ bottom padding Ãß??)
           Positioned.fill(
             child: Padding(
               padding: EdgeInsets.only(bottom: bottomButtonHeight),
@@ -1133,7 +1116,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "ì§€ì›ì ì§ì±…Â·ê·¼ë¬´ì§€Â·ê·¼ë¬´ì¼ìÂ·ì‹œê°„Â·ë³µì§€ ì •ë³´",
+                            "Áö??ÀÚ Á÷Ã¥¡¤±Ù¹«Áö¡¤±Ù¹«??ÀÚ¡¤??°£¡¤º¹?? ??º¸",
                             style: TextStyle(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.bold,
@@ -1152,7 +1135,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
             ),
           ),
 
-          // ê·¸ë¼ë°ì´ì…˜ ì˜¤ë²„ë ˆì´ (ìŠ¤í¬ë¡¤ ì‹œì—ë§Œ í‘œì‹œ)
+          // ±×¶ó??ÀÌ????¹ö??ÀÌ (??Å©????¿¡????½Ã)
           if (_isScrolled)
             Positioned(
               top: navHeight,
@@ -1175,21 +1158,21 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
               ),
             ),
 
-          // ë„¤ë¹„ê²Œì´ì…˜ ë°” (ìµœìƒë‹¨ì— ë®ì–´ì”Œìš°ê¸°)
+          // ??ºñ°ÔÀÌ????(ÃÖ»ó??¿¡ ??????¿ì??
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: 'ê¸°ì—… ì •ë³´ ë“±ë¡',
-              isScrolled: false, // ë‚´ë¶€ ê·¸ë¼ë°ì´ì…˜ ë¹„í™œì„±í™” (ë³„ë„ ê·¸ë¼ë°ì´ì…˜ ì˜¤ë²„ë ˆì´ ì‚¬ìš©)
-              onBack: null, // í—¤ë”ì˜ ë’¤ë¡œ ë²„íŠ¼ ì œê±°
+              title: '±â¾÷ ??º¸ ??·Ï',
+              isScrolled: false, // ???? ±×¶ó??ÀÌ??ºñÈ°??È­ (º°µµ ±×¶ó??ÀÌ????¹ö??ÀÌ ??¿ë)
+              onBack: null, // ??´õ????·Î ¹öÆ° ??°Å
               currentStep: 7,
               totalSteps: 9,
             ),
           ),
 
-          // í•˜ë‹¨ ë²„íŠ¼ (ê³ ì •)
+          // ??´Ü ¹öÆ° (°íÁ¤)
           Positioned(
             left: 0,
             right: 0,
@@ -1207,7 +1190,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       pageBuilder: (context, animation, secondaryAnimation) =>
           const CorpCareerInputKeyWord(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        // ì™¼ìª½ì—ì„œ ì˜¤ë¥¸ìª½ìœ¼ë¡œ ìŠ¬ë¼ì´ë“œ
+        // ??ÂÊ??¼­ ??¸¥ÂÊÀ¸????¶ó??µå
         final offsetAnimation = Tween<Offset>(
           begin: const Offset(1.0, 0.0),
           end: Offset.zero,
@@ -1225,7 +1208,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
   }
 }
 
-// ì²´í¬ë§ˆí¬ ê·¸ë¦¬ê¸° Painter
+// Ã¼Å©¸¶Å© ±×¸®??Painter
 class CheckmarkPainter extends CustomPainter {
   final double progress;
   final Color color;

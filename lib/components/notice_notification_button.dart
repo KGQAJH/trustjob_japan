@@ -91,7 +91,7 @@ class _NoticeNotificationButtonState extends State<NoticeNotificationButton> {
         }
       }
     } catch (e) {
-      debugPrint('공지사항 로드 실패: $e');
+      // 공지사항 로드 실패 처리
     }
 
     // 실패 시 기본 텍스트 표시
@@ -123,7 +123,7 @@ class _NoticeNotificationButtonState extends State<NoticeNotificationButton> {
         Uri.parse('${AppConfig.apiBaseUrl}/notice-board/${_selectedNotice!['id']}'),
       );
     } catch (e) {
-      debugPrint('조회수 증가 실패: $e');
+      // 조회수 증가 실패 처리
     }
 
     // 상세 페이지로 이동

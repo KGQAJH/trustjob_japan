@@ -406,12 +406,11 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
               _originalAge = List<String>.from(_selectedAge);
               _originalWorkTypes = List<String>.from(_selectedWorkTypes);
             });
-            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page4)');
           }
         }
       }
     } catch (e) {
-      debugPrint('⚠️ DB 데이터 로드 실패: $e');
+      // DB 데이터 로드 실패 처리
     }
   }
 
@@ -473,7 +472,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
+      // parseList 오류 처리
     }
 
     return [];
@@ -482,7 +481,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
   Future<void> _saveJobData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
       return;
     }
 
@@ -493,7 +491,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인이 필요합니다.")),
       );
-      print("유저 ID 없음 - 데이터 저장 중단");
       return;
     }
 
@@ -512,8 +509,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           _selectedWorkTypes.isEmpty ? null : _selectedWorkTypes.join(','),
     };
 
-    debugPrint("📤 전송할 데이터: $jobData");
-
     try {
       final response = await http.post(
         Uri.parse(
@@ -525,8 +520,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
       );
 
       if (response.statusCode == 200) {
-        print("근무 정보 저장 성공!");
-
         // 저장 성공 후 원본 데이터 업데이트
         _originalGender = List<String>.from(_selectedGender);
         _originalNationality = List<String>.from(_selectedNationality);
@@ -537,13 +530,11 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
       } else {
-        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
@@ -838,7 +829,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
   Future<void> _saveCurrentStepData() async {
     // 데이터가 변경되지 않았으면 저장 스킵
     if (!_hasDataChanged) {
-      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
       return;
     }
 
@@ -846,7 +836,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
     final corpId = prefs.getString('corpId');
 
     if (corpId == null || corpId.isEmpty) {
-      debugPrint('⚠️ corpId가 없어서 저장 스킵');
       return;
     }
 
@@ -877,8 +866,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
-        debugPrint('📤 채용조건 단계별 저장: $payload');
-        debugPrint('📥 응답: ${res.statusCode}');
       }
 
       // 저장 성공 후 원본 데이터 업데이트
@@ -886,10 +873,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
       _originalNationality = List<String>.from(_selectedNationality);
       _originalWorkTypes = List<String>.from(_selectedWorkTypes);
       _originalAge = List<String>.from(_selectedAge);
-
-      debugPrint('✅ 단계별 저장 완료');
     } catch (e) {
-      debugPrint('❌ 단계별 저장 오류: $e');
+      // 단계별 저장 오류 처리
     }
   }
 
@@ -919,7 +904,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {
           await prefs.setString('corp_career_input_progress_$corpId', 'corp_2');
-          debugPrint('📍 진행 상태 되돌림: corp_2');
         }
 
         if (mounted) {
@@ -1001,7 +985,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
                                   await prefs.setString(
                                       'corp_career_input_progress_$corpId',
                                       'corp_3_2');
-                                  debugPrint('📍 진행 상태 저장: corp_3_2');
                                 }
                               }
 

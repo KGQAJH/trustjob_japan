@@ -71,7 +71,6 @@ class _PopupWorkInputState extends State<PopupWorkInput>
       onItemSelected: (value) {
         setState(() {
           _selectedPeriod = value!;
-          print("Selected working time: $_selectedPeriod"); // 선택된 값 출력
         });
       },
     );

@@ -108,7 +108,6 @@ class _TextEditState extends State<TextEdit> {
                   readOnly: widget.readOnly, // ✅ 여기에 적용하면 끝!
 
                   onChanged: (value) {
-                    debugPrint("값 변경: $value"); // 디버깅
                     setState(() {
                       _hasUserTyped = value.trim().isNotEmpty; // 사용자 입력 여부 업데이트
                       if (widget.group != null) {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
@@ -276,17 +276,12 @@ class ReportDialog {
         'reported_type': 'job_post',
         'reason': reason,
       };
-      debugPrint('[신고 API 요청] $requestBody');
-
       final url = Uri.parse('${AppConfig.apiBaseUrl}/reports');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestBody),
       );
-
-      debugPrint('[신고 API 응답] statusCode: ${response.statusCode}, body: ${response.body}');
-
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showReportConfirmation(context);
         onComplete?.call();
@@ -300,7 +295,6 @@ class ReportDialog {
         }
       }
     } catch (e) {
-      debugPrint('게시물 신고 제출 중 오류: $e');
       _showErrorDialog(context, '신고 제출 중 오류가 발생했습니다.');
     }
   }
@@ -343,7 +337,6 @@ class ReportDialog {
         }
       }
     } catch (e) {
-      debugPrint('신고 제출 중 오류: $e');
       _showErrorDialog(context, '신고 제출 중 오류가 발생했습니다.');
     }
   }
