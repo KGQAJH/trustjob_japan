@@ -8,7 +8,7 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 class MsgBoxDelete extends StatefulWidget {
   final String userId;
   final VoidCallback? onLogout;
-  // ✅ 기업 안내 모드 (GUI 동일, 동작만 변경)
+  // ✅ 업체 안내 모드 (GUI 동일, 동작만 변경)
   final bool corpGuideMode;
   final String? guideTitle;
   final String? guideMessage;
@@ -34,13 +34,13 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
     // ✅ 안내 모드일 때만 타이틀/메시지 오버라이드
 
     final String _message = widget.corpGuideMode
-        ? (widget.guideMessage ?? '기업의 경우 문의사항을 이용해 주세요')
+        ? (widget.guideMessage ?? '업체의 경우 문의사항을 이용해 주세요')
         : '정말 탈퇴하시겠습니까?'; // ← 기존 기본 문구 유지
     final bool _isGuide = widget.corpGuideMode;
     return AlertDialog(
       title: const Text('회원 탈퇴', style: TextStyle(color: Colors.black)),
       content: Text(
-        _message, // ✅ 기업 모드면 안내 문구로 표시
+        _message, // ✅ 업체 모드면 안내 문구로 표시
         style: const TextStyle(color: Colors.black),
       ),
       actions: [
@@ -62,7 +62,7 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
           onPressed: _isProcessing
               ? null
               : () async {
-                  // ✅ 기업 모드: '예' → 팝업만 닫기
+                  // ✅ 업체 모드: '예' → 팝업만 닫기
                   if (_isGuide) {
                     Navigator.pop(context);
                     return;

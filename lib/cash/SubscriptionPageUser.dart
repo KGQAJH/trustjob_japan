@@ -149,7 +149,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       'name': '탑 쇼케이스A(1일)',
       'icon': Icons.star,
       'desc':
-          '"오늘의 주인공, 바로 나!"\n\n🔹 메인 최상단 1번 슬롯\n🔹 급한 취업! 빠른 매칭!\n🔹 즉시 기업 시선 확보\n🔹 최고 노출 효과',
+          '"오늘의 주인공, 바로 나!"\n\n🔹 메인 최상단 1번 슬롯\n🔹 급한 취업! 빠른 매칭!\n🔹 업체들이 주목하게 만들기!\n🔹 최고 노출 효과',
       'cost': 700,
       'product_id': 'user_ad_A',
     },
@@ -157,7 +157,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       'name': '탑 쇼케이스B(1일)',
       'icon': Icons.star,
       'desc':
-          '"오늘의 주인공, 바로 나!"\n\n🔹 메인 최상단 2번 슬롯\n🔹 급한 취업! 빠른 매칭!\n🔹 즉시 기업 시선 확보\n🔹 최고 노출 효과',
+          '"오늘의 주인공, 바로 나!"\n\n🔹 메인 최상단 2번 슬롯\n🔹 급한 취업! 빠른 매칭!\n🔹 업체들이 주목하게 만들기!\n🔹 최고 노출 효과',
       'cost': 700,
       'product_id': 'user_ad_B',
     },
@@ -197,7 +197,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       'name': '검색 프리미어A(1일)',
       'icon': Icons.search,
       'desc':
-          '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 1번 슬롯\n🔹 기업이 가장 먼저 보는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
+          '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 1번 슬롯\n🔹 업체들에게 가장 먼저 노출되는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
       'cost': 350,
       'product_id': 'user_ad_search_a',
     },
@@ -205,7 +205,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       'name': '검색 프리미어B(1일)',
       'icon': Icons.search,
       'desc':
-          '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 2번 슬롯\n🔹 기업이 가장 먼저 보는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
+          '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 2번 슬롯\n🔹 업체들에게 가장 먼저 노출되는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
       'cost': 350,
       'product_id': 'user_ad_search_b',
     },

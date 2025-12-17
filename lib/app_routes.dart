@@ -52,7 +52,6 @@ import 'comunity/chat_main_page.dart';
 import 'comunity/noti_page.dart';
 import 'comunity/communication_tab_page.dart';
 import 'option/my_info_page.dart';
-import '99_none_used/hrm/hrm_page.dart';
 import 'option/option_page.dart';
 import 'services/in_app_notic_and_event.dart';
 import 'jicjob/job_post_list.dart';
@@ -120,12 +119,6 @@ Map<String, WidgetBuilder> getAppRoutes() {
               as Map<String, dynamic>? ??
           {};
       return CorpProfile(corpId: args['corpId']?.toString() ?? '');
-    },
-
-    '/hrm_page': (context) {
-      return HrmPage(
-        key: const ValueKey("hrm_page"),
-      );
     },
 
     // 매칭

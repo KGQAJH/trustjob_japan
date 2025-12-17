@@ -280,8 +280,6 @@ class _CorpProfileState extends State<CorpProfile>
             parsedCorpImages.insert(0, mainImageUrl);
           }
 
-          debugPrint('📷 기업 이미지 개수: ${parsedCorpImages.length}');
-
           if (mounted) {
             setState(() {
               basicInfo = users;
@@ -582,9 +580,6 @@ class _CorpProfileState extends State<CorpProfile>
               _buildDivider(),
               _buildDetailRow(Icons.location_city, "주소",
                   _convertToDisplayString(basicInfo['address'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.category, "업종",
-                  _convertToDisplayString(corpInfo['category'])),
             ],
           ),
           const SizedBox(height: 30),
@@ -621,7 +616,7 @@ class _CorpProfileState extends State<CorpProfile>
           // [기업 소개]
           _buildInfoSection(
             context,
-            title: "기업 소개",
+            title: "업체 소개",
             editRoute: '',
             onEdit: () {
               Navigator.push(
@@ -1099,7 +1094,7 @@ class _CorpProfileState extends State<CorpProfile>
     if (!hasInfo) {
       return [
         _buildPlaceholderRow(
-            Icons.description, "기업 소개가 없습니다", "수정하기를 눌러 소개를 추가해보세요"),
+            Icons.description, "업체 소개가 없습니다", "수정하기를 눌러 소개를 추가해보세요"),
       ];
     }
 
@@ -1187,8 +1182,8 @@ class _CorpProfileState extends State<CorpProfile>
     List<Widget> children = [];
     if (keywordsInfo['self_intro'] != null &&
         keywordsInfo['self_intro'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.trending_up, "기업 방향",
-          _convertToDisplayString(keywordsInfo['self_intro']), "기업 방향 미작성"));
+      children.add(_buildDetailRowWithFallback(Icons.trending_up, "업체 방향",
+          _convertToDisplayString(keywordsInfo['self_intro']), "업체 방향 미작성"));
     }
     if (keywordsInfo['self_intro'] != null &&
         keywordsInfo['self_intro'].toString().isNotEmpty &&

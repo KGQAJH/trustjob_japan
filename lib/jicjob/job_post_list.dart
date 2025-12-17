@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shimmer/shimmer.dart';
 import '../components/top_navigation_bar_nomal_form_main.dart';
@@ -811,7 +811,7 @@ class _JobPostListPageState extends State<JobPostListPage>
     final double navHeight = dynamicTopPadding +
         40.h +
         30.h; // dynamicTopPadding + title area + tab area
-    final double filterHeight = 56.h; // 필터 탭의 높이
+    final double filterHeight = 44.h; // 필터 탭의 높이 (category_user_page와 동일)
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -870,9 +870,11 @@ class _JobPostListPageState extends State<JobPostListPage>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: [0.0, 0.3, 1.0], // search_main_page와 동일한 부드러운 전환
                       colors: [
-                        Color(0xFFEAB349).withOpacity(0.15),
-                        Colors.white.withOpacity(0.0),
+                        const Color(0xFFEAB349).withOpacity(0.3), // search_main_page와 동일한 스타일
+                        const Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.transparent,
                       ],
                     ),
                   ),
@@ -1260,7 +1262,8 @@ class _JobPostListPageState extends State<JobPostListPage>
     final filters = ['전체', '단기 알바', '프로젝트', '심부름'];
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      color: Color(0xFFF5F5F5), // category_user_page와 동일한 배경색
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
       child: Row(
         children: filters.map((filter) {
           final isSelected = selectedFilter == filter;
@@ -1273,26 +1276,33 @@ class _JobPostListPageState extends State<JobPostListPage>
                 });
               },
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFF6B4423)
-                      : const Color(0xFFE5E5E5),
+                  color: Color(0xFFE8E8E8), // category_user_page와 동일한 색상
                   borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF6B4423)
-                        : const Color(0xFFE5E5E5),
-                    width: 1,
-                  ),
+                  boxShadow: [
+                    // 3D 뉴모피즘 스타일 그림자 (category_user_page와 동일)
+                    BoxShadow(
+                      color: Colors.grey.shade400,
+                      offset: Offset(2.w, 2.h),
+                      blurRadius: 5.r,
+                      spreadRadius: 1.w,
+                    ),
+                    BoxShadow(
+                      color: Colors.white,
+                      offset: Offset(-2.w, -2.h),
+                      blurRadius: 2.r,
+                      spreadRadius: 1.w,
+                    ),
+                  ],
                 ),
                 child: Text(
                   filter,
                   style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 14.sp,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontFamily: 'NotoSansKR',
-                    color: isSelected ? Colors.white : const Color(0xFF666666),
+                    color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
                   ),
                 ),
               ),
@@ -2071,7 +2081,8 @@ class _JobPostListPageState extends State<JobPostListPage>
     final filters = ['모두', '진행 중', '완료', '취소'];
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      color: Color(0xFFF5F5F5), // category_user_page와 동일한 배경색
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
       child: Row(
         children: filters.map((filter) {
           final isSelected = historyFilter == filter;
@@ -2084,26 +2095,33 @@ class _JobPostListPageState extends State<JobPostListPage>
                 });
               },
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFF6B4423)
-                      : const Color(0xFFE5E5E5),
+                  color: Color(0xFFE8E8E8), // category_user_page와 동일한 색상
                   borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF6B4423)
-                        : const Color(0xFFE5E5E5),
-                    width: 1,
-                  ),
+                  boxShadow: [
+                    // 3D 뉴모피즘 스타일 그림자 (category_user_page와 동일)
+                    BoxShadow(
+                      color: Colors.grey.shade400,
+                      offset: Offset(2.w, 2.h),
+                      blurRadius: 5.r,
+                      spreadRadius: 1.w,
+                    ),
+                    BoxShadow(
+                      color: Colors.white,
+                      offset: Offset(-2.w, -2.h),
+                      blurRadius: 2.r,
+                      spreadRadius: 1.w,
+                    ),
+                  ],
                 ),
                 child: Text(
                   filter,
                   style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 14.sp,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontFamily: 'NotoSansKR',
-                    color: isSelected ? Colors.white : const Color(0xFF666666),
+                    color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
                   ),
                 ),
               ),
@@ -2211,7 +2229,8 @@ class _JobPostListPageState extends State<JobPostListPage>
       children: [
         // 필터 탭 스켈레톤
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          color: Color(0xFFF5F5F5), // category_user_page와 동일한 배경색
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
           child: Row(
             children: List.generate(
               4,

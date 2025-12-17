@@ -50,7 +50,7 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
       body: Column(
         children: [
           const SizedBox(height: 30),
-          const TopNavigationBarNomalForm(title: "내 지원 기업 리스트"),
+          const TopNavigationBarNomalForm(title: "내 지원 업체 리스트"),
           Expanded(
             child: Container(
               color: const Color(0xFFF5F5F5),
@@ -66,7 +66,7 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
                     )
                   : const Center(
                       child: Text(
-                        "지원한 기업이 없습니다.",
+                        "지원한 업체가 없습니다.",
                         style: TextStyle(fontSize: 16, color: Colors.grey),
                       ),
                     ),

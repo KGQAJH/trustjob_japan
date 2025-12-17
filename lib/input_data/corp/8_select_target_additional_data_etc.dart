@@ -565,7 +565,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
                                   // 수정 모드면 프로필로 이동
                                   Navigator.of(context).pop(true);
                                 } else {
-                                  // 추가 정보 입력 완료 - 진행 상태 삭제 후 기업 데일리 페이지로 이동
+                                  // 추가 정보 입력 완료 - 진행 상태 삭제 후 업체 데일리 페이지로 이동
                                   final prefs = await SharedPreferences.getInstance();
                                   final corpId = prefs.getString('corpId');
 
@@ -710,7 +710,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: '기업 정보 등록',
+              title: '업체 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               onBack: null, // 헤더의 뒤로 버튼 제거
               currentStep: 9,

@@ -61,8 +61,8 @@ class LocationPermissionDisclosure {
                     SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.business,
-                      title: '주변 기업 찾기',
-                      description: '현재 위치 기반으로 가까운 기업을 추천합니다.',
+                      title: '주변 업체 찾기',
+                      description: '현재 위치 기반으로 가까운 업체를 추천합니다.',
                     ),
                     SizedBox(height: 8),
                     _buildFeatureItem(
@@ -257,7 +257,7 @@ class LocationPermissionDisclosure {
             ),
           ),
           content: Text(
-            '위치 권한이 거부되어 있습니다.\n주변 기업 검색 기능을 사용하려면 설정에서 위치 권한을 허용해 주세요.',
+            '위치 권한이 거부되어 있습니다.\n주변 업체 검색 기능을 사용하려면 설정에서 위치 권한을 허용해 주세요.',
             style: TextStyle(
               fontSize: 15,
               fontFamily: 'NotoSansKR',

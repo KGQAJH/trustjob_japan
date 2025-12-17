@@ -310,7 +310,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     if (logoPath == null || logoPath!.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("기업 로고는 필수입니다. 로고를 등록해주세요.")),
+          const SnackBar(content: Text("업체 로고는 필수입니다. 로고를 등록해주세요.")),
         );
       }
       return;
@@ -531,7 +531,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       items.add(
         _PreviewItem(
           isRequired: true,
-          label: '기업 로고',
+          label: '업체 로고',
           defaultAsset: 'assets/icon_img/input/id_pic_user.png',
           imagePath: logoPath,
           onRemove: () => _removeImageForFrame(0),
@@ -1045,13 +1045,13 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 children: [
                   _buildPreviewCard(
                     isRequired: true,
-                    label: '기업 로고',
+                    label: '업체 로고',
                     defaultAsset: 'assets/icon_img/input/id_pic_corp_1.png',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,
                     customHeight: 215.h,
-                    customLabelText: '기업 로고',
+                    customLabelText: '업체 로고',
                   ),
                   SizedBox(width: 16.w),
                   _buildPreviewCard(
@@ -1111,7 +1111,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '기업 로고, 기업과 관련된 사진등을 업로드해주세요!',
+                '업체 로고, 업체과 관련된 사진등을 업로드해주세요!',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.grey[600],
@@ -1200,7 +1200,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: '기업 정보 등록',
+              title: '업체 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               currentStep: 1,
               totalSteps: 9,

@@ -690,7 +690,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
         careerData = careerRaw;
       }
       
-      if (careerData == null) return '-';
+      if (careerData == null) return '신입';
       
       List<Map<String, dynamic>> careerList = [];
       
@@ -711,7 +711,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
         } catch (_) {}
       }
       
-      if (careerList.isEmpty) return '-';
+      if (careerList.isEmpty) return '신입';
       
       // 각 경력 항목을 "task(company) duration" 형식으로 변환
       final List<String> formattedCareers = [];
@@ -800,7 +800,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
         }
       }
       
-      if (formattedCareers.isEmpty) return '-';
+      if (formattedCareers.isEmpty) return '신입';
       return formattedCareers.join(', ');
     }
 

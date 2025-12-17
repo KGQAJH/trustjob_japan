@@ -1,4 +1,4 @@
-﻿//유저 로그인 > 기업 카드
+﻿//유저 로그인 > 업체 카드
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'dart:convert';
@@ -53,11 +53,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   List<String> badgeAssets = [];
   Map<String, dynamic> _corp = {}; // ✅ 여기에 추가
   Map<String, dynamic> _score = {};
-  bool isCorpLikedMe = false; // ✅ 기업이 나를 찜했는지
-  bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(지원 + 기업찜)
+  bool isCorpLikedMe = false; // ✅ 업체이 나를 찜했는지
+  bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(지원 + 업체찜)
   late final String _cacheKey;
   bool _summaryRequested = false;
-  // ✅ 기업 프로필 조회(유저가 기업 카드 열 때) 중복/레이스 방지용
+  // ✅ 업체 프로필 조회(유저가 업체 카드 열 때) 중복/레이스 방지용
   String? _viewLoggedForCorpId; // 성공적으로 기록된 corpId
   String? _inFlightForCorpId; // 네트워크 진행 중 corpId (레이스 방지)
 
@@ -171,8 +171,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   void didUpdateWidget(covariant MatchUserCardUnified oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.corpId != widget.corpId) {
-      _inFlightForCorpId = null; // 다른 기업으로 전환 시 재시도 허용
-      _logProfileViewOnce(); // 변경된 기업에 대해 1회 증가
+      _inFlightForCorpId = null; // 다른 업체으로 전환 시 재시도 허용
+      _logProfileViewOnce(); // 변경된 업체에 대해 1회 증가
     }
   }
 
@@ -181,7 +181,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     final cid = (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
     if (cid.isEmpty) return; // corpId 없으면 스킵
 
-    // 1) 이미 성공적으로 기록된 기업이면 스킵
+    // 1) 이미 성공적으로 기록된 업체이면 스킵
     if (_viewLoggedForCorpId == cid) return;
     // 2) 네트워크 진행 중이면 스킵(레이스 방지)
     if (_inFlightForCorpId == cid) return;
@@ -439,7 +439,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
           isMutualChatReady = isApplied && isCorpLikedMe;
         });
       }
-      // 지원 직후 기업 찜 여부를 한번 더 확인(실시간 반영)
+      // 지원 직후 업체 찜 여부를 한번 더 확인(실시간 반영)
       await _checkCorpLikedMe();
       widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
       if (mounted) {
@@ -493,7 +493,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     if (_summaryRequested) return; // ❷ 중복 방지
     _summaryRequested = true;
 
-    // === 기업 정보 ===
+    // === 업체 정보 ===
     final corpIntro = companyData?['corpIntro'] ?? "";
     final corpDifferent = companyData?['corpDifferent'] ?? "";
     final corpSelfIntro = companyData?['corpSelfIntro'] ?? "";
@@ -540,7 +540,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         Uri.parse("${AppConfig.apiBaseUrl}/ai/summarize_corp"),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          // === 기업 정보 ===
+          // === 업체 정보 ===
           "corpIntro": corpIntro,
           "corpDifferent": corpDifferent,
           "corpSelfIntro": corpSelfIntro,
@@ -568,7 +568,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
           "matchScoreDetail": matchScoreDetail,
 
           // === 요약 타입 ===
-          "summaryType": "user_view_corp", // 유저가 기업을 보는 관점
+          "summaryType": "user_view_corp", // 유저가 업체을 보는 관점
         }),
       );
       if (!mounted) return; // 🔐 가드
@@ -598,7 +598,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     }
   }
 
-  /// 기업이 이 유저(widget.userId)를 찜했는지 확인
+  /// 업체이 이 유저(widget.userId)를 찜했는지 확인
   Future<void> _checkCorpLikedMe() async {
     try {
       final corpId = widget.item['corpId']?.toString() ??
@@ -1515,7 +1515,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildTextItem("규모", companyData?['employee']),
-                        _buildTextItem("기업의 작년 매출", companyData?['sales']),
+                        _buildTextItem("업체의 작년 매출", companyData?['sales']),
                         //_buildTextItem("본사 위치",formatDynamicList(companyData?['corpLocations'])),
                         _buildTextItem("근무 요일",
                             formatDynamicList(companyData?['workday'])),
@@ -1523,9 +1523,9 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                             formatDynamicList(companyData?['worktime'])),
                         _buildTextItem("정기 휴무일",
                             formatDynamicList(companyData?['workholiday'])),
-                        _buildTextItem("기업 복지",
+                        _buildTextItem("업체 복지",
                             formatDynamicList(companyData?['workbenefits'])),
-                        // _buildTextItem("기업 소개", companyData?['corpIntro']), // '우리 회사는...' 섹션과 중복되어 제거
+                        // _buildTextItem("업체 소개", companyData?['corpIntro']), // '우리 회사는...' 섹션과 중복되어 제거
                       ],
                     ),
                   ),
@@ -2322,7 +2322,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   }
 }
 
-/// 기업 정보 섹션(텍스트 묶음)을 감싸는 카드
+/// 업체 정보 섹션(텍스트 묶음)을 감싸는 카드
 class SectionCard extends StatelessWidget {
   final Widget child;
   const SectionCard({super.key, required this.child});

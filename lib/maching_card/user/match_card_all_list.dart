@@ -370,7 +370,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   // 신고 다이얼로그 표시
   void _showReportDialog(Map<String, dynamic> item) {
     final corpId = item['corpId']?.toString() ?? '';
-    final corpName = item['corpName']?.toString() ?? '기업';
+    final corpName = item['corpName']?.toString() ?? '업체';
 
     ReportDialog.show(
       context: context,
@@ -994,7 +994,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                     height: buttonH,
                     icon: Image.asset('assets/daily/near_map.png',
                         fit: BoxFit.contain),
-                    label: '주변 기업 검색',
+                    label: '주변 업체 검색',
                   ),
                 ),
                 SizedBox(width: 10.w),

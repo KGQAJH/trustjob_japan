@@ -648,7 +648,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                 (isAnySearchAdPurchased || isSearchCLocked));
 
     if (isAlreadyPurchasedOrLocked) {
-      msgbox(context, '알림', '이미 구매했거나 다른 기업이 사용 중인 광고입니다.', true, () {});
+      msgbox(context, '알림', '이미 구매했거나 다른 업체가 사용 중인 광고입니다.', true, () {});
       return;
     }
 
@@ -790,9 +790,9 @@ class _SubscriptionPageState extends State<SubscriptionPage>
           // 경합 조건 실패 시 명확한 메시지
           String message = '구매 실패';
           if (data['message'] == 'ad_type_taken') {
-            message = '다른 기업이 먼저 구매했습니다. 다른 광고를 선택해주세요.';
+            message = '해당 상품의 제한 수량이 초과되었습니다. 다른 광고를 선택해주세요.';
           } else if (data['message'] == 'active_ad_exists') {
-            message = '이미 다른 광고를 사용 중입니다.';
+            message = '이미 다른 형태의 광고를 이용 중입니다.';
           } else if (data['message'] != null) {
             message = '구매 실패: ${data['message']}';
           }
@@ -1911,7 +1911,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
           statusMessage = '잔여 ${days > 0 ? '${days}일 ' : ''}${hours}시간 후 구매 가능';
         }
       } else {
-        statusMessage = '다른 기업 사용중';
+        statusMessage = '다른 업체가 사용중';
       }
       statusColor = const Color(0xFFFF9800); // 주황색
     }
@@ -2154,7 +2154,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                                       !(statusMessage != null && isPurchased))
                                     Text(
                                       statusMessage != null
-                                          ? '*다른 기업이 사용중인 광고입니다.'
+                                          ? '*다른 업체가 사용중인 광고입니다.'
                                           : '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
                                       style: TextStyle(
                                         fontSize: 12,
@@ -3225,9 +3225,9 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                     ),
                     child: Text(
                       isThisLocked
-                          ? '다른 기업이 점유 중'
+                          ? '다른 업체가 점유 중'
                           : isMainAd && hasActiveMainAd
-                              ? '다른 광고 사용 중 (1개만 가능)'
+                              ? '다른 형태의 광고 사용 중 (1개만 가능)'
                               : isSearchAd && hasActiveSearchAd
                                   ? '다른 검색 광고 사용 중 (1개만 가능)'
                                   : productId == 'search_unlock'
@@ -3566,9 +3566,9 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                           ),
                           child: Text(
                             isThisLocked
-                                ? '다른 기업이 점유 중'
+                                ? '다른 업체가 점유 중'
                                 : isMainAd && hasActiveMainAd
-                                    ? '다른 광고 사용 중 (1개만 가능)'
+                                    ? '다른 형태의 광고 사용 중 (1개만 가능)'
                                     : isSearchAd && hasActiveSearchAd
                                         ? '다른 검색 광고 사용 중 (1개만 가능)'
                                         : productId == 'search_unlock'

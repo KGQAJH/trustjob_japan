@@ -67,7 +67,6 @@ import 'comunity/chat_main_page.dart';
 import 'comunity/noti_page.dart';
 import 'comunity/communication_tab_page.dart';
 import 'option/my_info_page.dart';
-import '99_none_used/hrm/hrm_page.dart';
 import 'option/option_page.dart';
 import 'services/in_app_notic_and_event.dart';
 import 'package:trustjob/account/account_type.dart';
@@ -614,15 +613,6 @@ class FigmaToCodeApp extends StatelessWidget {
                   as Map<String, dynamic>? ??
               {};
           return CorpProfile(corpId: args['corpId']?.toString() ?? '');
-        },
-
-        // 내 업체
-        '/hrm_page': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return HrmPage(
-            key: const ValueKey("hrm_page"),
-          );
         },
 
         // ✅ 매칭

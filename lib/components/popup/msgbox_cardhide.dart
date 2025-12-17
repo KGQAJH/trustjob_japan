@@ -138,15 +138,15 @@ class _MsgBoxCardHideState extends State<MsgBoxCardHide> {
     // UI 문구/버튼 라벨 분기
     final bool isCorp = widget.actorType == 'corp';
     final String title = currentlyHidden
-        ? (isCorp ? '기업 카드 숨기기 해제' : '숨기기 해제')
-        : (isCorp ? '기업 카드 숨기기' : '카드 숨기기');
+        ? (isCorp ? '업체 카드 숨기기 해제' : '숨기기 해제')
+        : (isCorp ? '업체 카드 숨기기' : '카드 숨기기');
     final String contentText = currentlyHidden
         ? (isCorp
-            ? '현재 기업 카드는 숨김 상태입니다.\n유저에게 다시 노출하시겠습니까?'
-            : '현재 내 카드는 숨김 상태입니다.\n기업에게 다시 노출하시겠습니까?')
+            ? '현재 업체 카드는 숨김 상태입니다.\n유저에게 다시 노출하시겠습니까?'
+            : '현재 내 카드는 숨김 상태입니다.\n업체에게 다시 노출하시겠습니까?')
         : (isCorp
-            ? '기업 카드를 유저에게 노출하지 않습니다.\n정말로 숨기시겠습니까?'
-            : '나의 카드를 기업에게 노출하지 않습니다.\n정말로 숨기시겠습니까?');
+            ? '업체 카드를 유저에게 노출하지 않습니다.\n정말로 숨기시겠습니까?'
+            : '나의 카드를 업체에게 노출하지 않습니다.\n정말로 숨기시겠습니까?');
     final String actionText = currentlyHidden ? '숨기기 해제' : '숨기기';
 
     return AlertDialog(

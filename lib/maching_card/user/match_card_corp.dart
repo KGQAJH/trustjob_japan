@@ -2302,7 +2302,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                         const SizedBox(width: 8),
                                                         Expanded(
                                                           child: Text(
-                                                            "매칭 정보가 없습니다.\n기업 정보를 입력하면 매칭 점수를 확인할 수 있습니다.",
+                                                            "데일리 매칭으로 접근하지않은 경우,\n매칭 정보를 확인하실 수 없습니다.",
                                                             style: TextStyle(
                                                               fontSize: 13.sp,
                                                               color: Colors.white,

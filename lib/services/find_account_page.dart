@@ -298,7 +298,7 @@ class _FindAccountPageState extends State<FindAccountPage>
                             ),
                             SizedBox(height: 8.h),
                             Text(
-                              '(기업회원의 경우 문의사항을 이용해주세요.)',
+                              '(업체회원의 경우 문의사항을 이용해주세요.)',
                               style: TextStyle(
                                 fontFamily: 'NotoSansKR',
                                 fontSize: 14.sp,
@@ -340,7 +340,7 @@ class _FindAccountPageState extends State<FindAccountPage>
                             ),
                             SizedBox(height: 8.h),
                             Text(
-                              '(기업회원의 경우 문의사항을 이용해주세요.)',
+                              '(업체 회원님의 경우 문의사항을 이용해주세요.)',
                               style: TextStyle(
                                 fontFamily: 'NotoSansKR',
                                 fontSize: 14.sp,

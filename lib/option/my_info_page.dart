@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../components/top_navigation_bar_nomal_form_info.dart';
 import '../components/bottom_nv.dart';
@@ -591,7 +591,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.3),
-            blurRadius: 15,
+            blurRadius: 15.r,
             offset: Offset(0, 0),
           ),
         ],
@@ -607,68 +607,68 @@ class _MyInfoPageState extends State<MyInfoPage> {
               /// ▶ 내 프로필 조회
               Column(
                 children: [
+                  Text(
+                    '내 프로필 조회',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
                   Row(
                     children: [
                       SvgPicture.asset(
                         'assets/icon_img/info/info_view.svg',
-                        width: 20,
-                        height: 20,
+                        width: 32.w,
+                        height: 32.h,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '내 프로필 조회',
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      '${formatNumber(viewCount)}회',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${formatNumber(viewCount)}회',
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
+            ),
 
               /// ▶ 내가 받은 좋아요 / 지원한 이력서
               Column(
                 children: [
+                  Text(
+                    widget.currentUserType == 'corp'
+                        ? '지원받은 이력서'
+                        : '내가 받은 찜',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
                   Row(
                     children: [
                       SvgPicture.asset(
                         'assets/icon_img/info/info_like.svg',
-                        width: 20,
-                        height: 20,
+                        width: 32.w,
+                        height: 32.h,
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6.w),
                       Text(
-                        widget.currentUserType == 'corp'
-                            ? '지원받은 이력서'
-                            : '내가 받은 찜',
+                        '${formatNumber(likeCount)}개',
                         style: TextStyle(
                           color: Colors.black,
-                          fontSize: 16,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${formatNumber(likeCount)}개',
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                    ]
+                  )
                 ],
               ),
             ],
@@ -789,17 +789,10 @@ class _MyInfoPageState extends State<MyInfoPage> {
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color.fromARGB(255, 245, 245, 245),
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-              ),
               child: SvgPicture.asset(
                 svgAssetPath,
-                width: 24,
-                height: 24,
+                width: 50,
+                height: 50,
               ),
             ),
             const SizedBox(width: 16),

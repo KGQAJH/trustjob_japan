@@ -140,7 +140,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           _checkExitStatus();
 
           userName = targetRoom['user_name'] ?? '유저';
-          corpName = targetRoom['corp_name'] ?? '기업';
+          corpName = targetRoom['corp_name'] ?? '업체';
         });
 
         await fetchNotices();
@@ -781,7 +781,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
             .get(Uri.parse('${AppConfig.apiBaseUrl}/company/${widget.corpId}'));
         if (corpRes.statusCode == 200) {
           final data = json.decode(corpRes.body);
-          finalCorpName = data['corp_name'] ?? '기업';
+          finalCorpName = data['corp_name'] ?? '업체';
         }
       }
     } catch (e) {

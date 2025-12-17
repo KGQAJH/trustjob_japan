@@ -20,7 +20,7 @@ class AllCompletePopup extends StatelessWidget {
   String _getMainMessage() {
     return type == 'corp'
         ? '업체 등록이 완료되었어요!'
-        : '추가 정보까지 기입을 완료하셨어요!\n이제 새로운 기업을 찾아볼까요?';
+        : '추가 정보까지 기입을 완료하셨어요!\n이제 새로운 업체를 찾아볼까요?';
   }
 
   // 타이틀 결정
