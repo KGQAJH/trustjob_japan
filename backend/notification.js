@@ -546,7 +546,7 @@ router.post('/accept', async (req, res) => {
           console.log('🔔 [수락 처리] 채팅방 상태 초기화');
           await db.query(`
             INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
-            VALUES 
+            VALUES
             (?, 'user', ?, 0, 0, ?),
             (?, 'corp', ?, 0, 0, ?)
           `, [chatRoomId, chatUserId, nowKST, chatRoomId, chatCorpId, nowKST]);
@@ -570,7 +570,17 @@ router.post('/accept', async (req, res) => {
         } else {
           chatRoomId = existingRoom[0].id;
           console.log('🔔 [수락 처리] 기존 채팅방 사용 - chatRoomId:', chatRoomId);
-          message = '이미 채팅방이 존재합니다.';
+
+          // ✅ 기존 채팅방의 퇴장 상태를 리셋 (재활성화)
+          const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
+          const [resetResult] = await db.query(`
+            UPDATE chat_room_status
+            SET has_exited = 0, last_read_at = ?
+            WHERE room_id = ?
+          `, [nowKST, chatRoomId]);
+          console.log('🔔 [수락 처리] 채팅방 퇴장 상태 리셋 완료 - affected:', resetResult.affectedRows);
+
+          message = '채팅방이 재활성화되었습니다.';
         }
       } else {
         console.log('🔔 [수락 처리] 채팅방 생성 불가 - chatUserId:', chatUserId, 'chatCorpId:', chatCorpId);

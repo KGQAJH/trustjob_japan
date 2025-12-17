@@ -834,17 +834,70 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       final prefs = await SharedPreferences.getInstance();
       final corpId = widget.corpId ?? prefs.getString('corpId') ?? '';
 
+      print('🔍 [noti_page] _navigateToUserCard 호출 - userId: $userId, corpId: $corpId');
+
       if (corpId.isEmpty) {
+        print('❌ [noti_page] corpId가 비어있음');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('기업 정보를 찾을 수 없습니다.')),
+        );
         return;
       }
 
-      // ✅ 매칭 API를 사용하여 유저 데이터 가져오기 (찜/지원 상태 포함)
+      // ✅ 먼저 기본 API로 유저 데이터 조회 (확실하게 데이터 가져오기)
+      print('🔍 [noti_page] InquireUser API 호출 - userId: $userId');
+      final basicResponse = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId'),
+      );
+
+      print('🔍 [noti_page] InquireUser 응답 상태: ${basicResponse.statusCode}');
+
+      if (basicResponse.statusCode == 200) {
+        final data = jsonDecode(basicResponse.body);
+        print('🔍 [noti_page] InquireUser 응답 데이터: ${data['success']}');
+
+        if (data['success'] == true && data['data'] != null) {
+          final basicUserData = Map<String, dynamic>.from(data['data']['users'] ?? {});
+          basicUserData['userId'] = userId; // userId 추가
+
+          print('✅ [noti_page] 유저 데이터 로드 성공 - name: ${basicUserData['name']}');
+
+          if (!mounted) return;
+
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MatchUserCardFromCorp(
+                userData: basicUserData,
+                matchScore: {},
+                userId: userId,
+                corpId: corpId,
+                allUsers: [],
+                currentIndex: 0,
+                onLike: (liked) {},
+                isLiked: false,
+                summaryText: '',
+                item: basicUserData,
+                adType: '',
+                viewerId: corpId,
+              ),
+            ),
+          );
+          return;
+        }
+      }
+
+      // 기본 API 실패 시 매칭 API 시도
+      print('🔍 [noti_page] 매칭 API 호출 시도');
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/matching_corp_user?corpId=$corpId'),
       );
 
+      print('🔍 [noti_page] 매칭 API 응답 상태: ${response.statusCode}');
+
       if (response.statusCode == 200) {
         final List<dynamic> dataList = jsonDecode(response.body);
+        print('🔍 [noti_page] 매칭 목록 수: ${dataList.length}');
 
         // userId에 해당하는 유저 찾기
         final userData = dataList.firstWhere(
@@ -853,63 +906,51 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         );
 
         if (userData != null) {
+          print('✅ [noti_page] 매칭 목록에서 유저 찾음');
+          if (!mounted) return;
+
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => MatchUserCardFromCorp(
-                userData: userData,
+                userData: Map<String, dynamic>.from(userData),
                 matchScore: userData['matchScore'] ?? {},
                 userId: userId,
                 corpId: corpId,
-                allUsers: List<Map<String, dynamic>>.from(dataList),
+                allUsers: List<Map<String, dynamic>>.from(dataList.map((e) => Map<String, dynamic>.from(e))),
                 currentIndex: dataList.indexWhere((e) => e['userId']?.toString() == userId),
                 onLike: (liked) {},
                 isLiked: userData['isLiked'] ?? false,
                 summaryText: userData['summary'] ?? '',
-                item: userData,
+                item: Map<String, dynamic>.from(userData),
                 adType: '',
                 viewerId: corpId,
               ),
             ),
           );
         } else {
-          // 매칭 목록에 없으면 기본 API로 조회
-          final basicResponse = await http.get(
-            Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId'),
-          );
-          if (basicResponse.statusCode == 200) {
-            final data = jsonDecode(basicResponse.body);
-            if (data['success'] == true) {
-              final basicUserData = data['data']['users'] ?? {};
-              basicUserData['userId'] = userId; // userId 추가
-
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MatchUserCardFromCorp(
-                    userData: basicUserData,
-                    matchScore: {},
-                    userId: userId,
-                    corpId: corpId,
-                    allUsers: [],
-                    currentIndex: 0,
-                    onLike: (liked) {},
-                    isLiked: false,
-                    summaryText: '',
-                    item: basicUserData,
-                    adType: '',
-                    viewerId: corpId,
-                  ),
-                ),
-              );
-            }
+          print('❌ [noti_page] 매칭 목록에서 유저를 찾지 못함');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('유저 정보를 찾을 수 없습니다.')),
+            );
           }
+        }
+      } else {
+        print('❌ [noti_page] 매칭 API 실패');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('유저 정보를 불러오는데 실패했습니다.')),
+          );
         }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('카드를 불러오는데 실패했습니다.')),
-      );
+      print('❌ [noti_page] _navigateToUserCard 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('카드를 불러오는데 실패했습니다: $e')),
+        );
+      }
     }
   }
 
@@ -1067,6 +1108,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             final linkUrl = alarm['linkUrl'] ?? alarm['fallback'];
             final senderId = alarm['senderId'];
             final senderType = alarm['senderType'];
+            final typeCode = alarm['type_code'] ?? '';
+
+            print('🔔 [noti_page] 알림 클릭 - id: $alarmId, typeCode: $typeCode, senderId: $senderId, senderType: $senderType');
 
             // ✅ 알림 읽음 처리
             await http.patch(
@@ -1107,9 +1151,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 return; // ✅ 아래 프로필 다이얼로그 표시 막기
               }
             }
-
-            // 알림 타입 확인
-            final typeCode = alarm['type_code'] ?? '';
 
             // ✅ 페이 지급 확인/요청 알림인 경우 직잡 히스토리 탭으로 이동
             if (typeCode == 'payment_confirmed' || typeCode == 'payment_requested') {
@@ -1249,21 +1290,24 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               _isNavigating = false; // 플래그 리셋
             } else if (senderId != null && senderType != null) {
               // ✅ 지원/찜 알림: match_card로 이동 (apply, corp_favorite 등)
-              // match_card로 이동
+              print('🔔 [noti_page] match_card로 이동 - senderType: $senderType, senderId: $senderId');
+
               if (senderType == 'user') {
                 // 기업이 유저 카드를 봐야 함 - MatchUserCardFromCorp
-
-                // 유저 데이터를 가져와서 match_card로 이동
+                print('🔔 [noti_page] _navigateToUserCard 호출');
                 await _navigateToUserCard(senderId);
                 _isNavigating = false; // 플래그 리셋
               } else if (senderType == 'corp') {
                 // 유저가 기업 카드를 봐야 함 - MatchUserCardUnified
-
-                // 기업 데이터를 가져와서 match_card로 이동
+                print('🔔 [noti_page] _navigateToCorpCard 호출');
                 await _navigateToCorpCard(senderId);
                 _isNavigating = false; // 플래그 리셋
+              } else {
+                print('❌ [noti_page] 알 수 없는 senderType: $senderType');
+                _isNavigating = false;
               }
             } else {
+              print('❌ [noti_page] senderId 또는 senderType이 null - senderId: $senderId, senderType: $senderType');
               _isNavigating = false; // 플래그 리셋
             }
           },

@@ -36,7 +36,18 @@ router.post('/chat_rooms', async (req, res) => {
     );
 
     if (existingRoom.length) {
-      return res.json({ success: true, roomId: existingRoom[0].id });
+      const roomId = existingRoom[0].id;
+
+      // ✅ 기존 채팅방의 퇴장 상태를 리셋 (재활성화)
+      const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
+      await db.query(`
+        UPDATE chat_room_status
+        SET has_exited = 0, last_read_at = ?
+        WHERE room_id = ?
+      `, [nowKST, roomId]);
+      console.log('[채팅방 재활성화] roomId:', roomId);
+
+      return res.json({ success: true, roomId: roomId, reactivated: true });
     }
 
     // 채팅방 생성 (job_post_id와 room_type 포함)

@@ -41,6 +41,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   LatLng? _userLatLng;
   List<Map<String, dynamic>> _pickedCorps = [];
   int _visibleMarkerCount = 0;
+  bool _isDialogOpen = false; // ✅ 팝업 중복 방지 플래그
   Timer? _markerTimer;
   NaverMapController? _mapController;
   bool _isMapReady = false; // 지도 로딩 완료 여부
@@ -264,12 +265,22 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   // ✅ 마커 탭 시: 기업 팝업 노출
   void _onMarkerTappedShowCorp(String markerId) {
+    // ✅ 중복 팝업 방지
+    if (_isDialogOpen) return;
+    _isDialogOpen = true;
+
     final corp = _markerPayloadById[markerId];
-    if (corp == null) return;
+    if (corp == null) {
+      _isDialogOpen = false;
+      return;
+    }
     showDialog(
       context: context,
       builder: (_) => PopupInfoMiniCorp(corp: corp),
-    );
+    ).then((_) {
+      // ✅ 팝업 닫힐 때 플래그 리셋
+      _isDialogOpen = false;
+    });
   }
 
   Future<void> _fitToAllMarkers() async {
@@ -1072,12 +1083,19 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   // ───────────────── 마커/리스트 탭: 카메라 이동 + 팝업 ─────────────────
   void _onCorpTapped(String markerId) async {
+    // ✅ 중복 팝업 방지
+    if (_isDialogOpen) return;
+    _isDialogOpen = true;
+
     // _markerPayloadById 를 쓰지 않더라도, 리스트의 corp map 을 그대로 활용 가능
     final corp = _pickedCorps.firstWhere(
       (c) => 'corp_${c['corpId']}' == markerId,
       orElse: () => {},
     );
-    if (corp.isEmpty) return;
+    if (corp.isEmpty) {
+      _isDialogOpen = false;
+      return;
+    }
 
     // latLng 또는 lat/lng 형태를 지원
     NLatLng? target;
@@ -1095,11 +1113,17 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
     }
 
     // 미니 팝업 열기 (이미 사용 중인 팝업 위젯에 맞춰 import 필요)
-    if (!mounted) return;
+    if (!mounted) {
+      _isDialogOpen = false;
+      return;
+    }
     showDialog(
       context: context,
       builder: (_) => PopupInfoMiniCorp(corp: corp),
-    );
+    ).then((_) {
+      // ✅ 팝업 닫힐 때 플래그 리셋
+      _isDialogOpen = false;
+    });
   }
 }
 
