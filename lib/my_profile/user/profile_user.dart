@@ -115,15 +115,14 @@ class _UserProfileState extends State<UserProfile>
     // 🎞 숏폼 등록 배지
     if (hasShortform) result.add('assets/badges/shortform.svg');
 
-    // ─── 추가 정보 1 / 2 배지 ───
-    final kw = (b['user_keywords'] ?? {}) as Map<String, dynamic>;
-    final bool hasAddInfo1 = ['smoke', 'drunk', 'religion', 'specialty']
-        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
-    final bool hasAddInfo2 = ['height', 'body', 'face']
-        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
-
-    if (hasAddInfo1) result.add('assets/badges/addinfo1.svg');
-    if (hasAddInfo2) result.add('assets/badges/addinfo2.svg');
+    // ─── 추가 정보 1 / 2 배지 (배지 파일 미존재로 비활성화) ───
+    // final kw = (b['user_keywords'] ?? {}) as Map<String, dynamic>;
+    // final bool hasAddInfo1 = ['smoke', 'drunk', 'religion', 'specialty']
+    //     .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+    // final bool hasAddInfo2 = ['height', 'body', 'face']
+    //     .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+    // if (hasAddInfo1) result.add('assets/badges/addinfo1.svg');
+    // if (hasAddInfo2) result.add('assets/badges/addinfo2.svg');
 
     return result.take(8).toList(); // 안전 ‑ 최대 5개
   }

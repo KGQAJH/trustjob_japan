@@ -1828,60 +1828,57 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                         ),
                       ],
                     )
-                  : ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            userName.isEmpty ? '이름' : userName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 30.sp,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              fontFamily: 'NotoSansKR',
-                              shadows: textShadows,
-                            ),
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          userName.isEmpty ? '이름' : userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 30.sp,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            fontFamily: 'NotoSansKR',
+                            shadows: textShadows,
                           ),
-                          if (infoTexts.isNotEmpty) ...[
-                            SizedBox(height: 16.h),
-                            ...infoTexts.map(
-                              (text) => Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  text,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 20.sp,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.white,
-                                    fontFamily: 'NotoSansKR',
-                                    shadows: textShadows,
-                                  ),
+                        ),
+                        if (infoTexts.isNotEmpty) ...[
+                          SizedBox(height: 16.h),
+                          ...infoTexts.map(
+                            (text) => Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                text,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                  fontFamily: 'NotoSansKR',
+                                  shadows: textShadows,
                                 ),
                               ),
                             ),
-                          ],
-                          SizedBox(height: 26.h),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _PrimaryActionChip(
-                                  icon: Icons.work_outline,
-                                  label:
-                                      userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
-                                ),
-                              ),
-                              SizedBox(width: 20.w),
-                              const _MagnifierButton(),
-                            ],
                           ),
                         ],
-                      ),
+                        SizedBox(height: 26.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _PrimaryActionChip(
+                                icon: Icons.work_outline,
+                                label:
+                                    userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
+                              ),
+                            ),
+                            SizedBox(width: 20.w),
+                            const _MagnifierButton(),
+                          ],
+                        ),
+                      ],
                     ),
             ),
           ],
@@ -1951,11 +1948,10 @@ class _UserCardBackground extends StatelessWidget {
       );
     }
 
-    // 유저가 지원하지 않은 경우 블러 처리 + 잠금 아이콘
+    // 유저가 지원하지 않은 경우 블러 처리 + 안내 문구
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 블러 처리된 이미지
         ImageFiltered(
           imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
           child: WatermarkedNetworkImage(
@@ -1968,39 +1964,32 @@ class _UserCardBackground extends StatelessWidget {
             ),
           ),
         ),
-        // 어두운 오버레이
-        Container(
-          color: Colors.black.withOpacity(0.3),
-        ),
-        // 잠금 아이콘 및 메시지 (이미지 중앙에 노출)
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.lock_outline,
-                size: 48.sp,
-                color: Colors.white.withOpacity(0.9),
+        // 안내 문구 (이미지 1/3 위치)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Align(
+            alignment: const Alignment(0, -0.33),
+            child: Container(
+              margin: EdgeInsets.symmetric(horizontal: 24.w),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(8.r),
               ),
-              SizedBox(height: 12.h),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Text(
-                  '지원한 유저만\n사진을 볼 수 있습니다',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                    fontFamily: 'NotoSansKR',
-                  ),
+              child: Text(
+                '해당 지원자는 아직 지원하지 않았습니다.\n지원 후 사진이 공개됩니다.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ],

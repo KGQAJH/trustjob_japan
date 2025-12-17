@@ -1333,11 +1333,10 @@ class _BottomCorpList extends StatelessWidget {
       );
     }
 
-    // 유저가 지원하지 않은 경우 블러 처리 + 잠금 아이콘
+    // 유저가 지원하지 않은 경우 블러 처리 + 안내 문구
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 블러 처리된 이미지
         ImageFiltered(
           imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: SafeNetworkImage(
@@ -1351,31 +1350,25 @@ class _BottomCorpList extends StatelessWidget {
             ),
           ),
         ),
-        // 어두운 오버레이
-        Container(
-          color: Colors.black.withOpacity(0.3),
-        ),
-        // 잠금 아이콘 및 메시지
+        // 안내 문구 (가운데)
         Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.lock_outline,
-                size: 24,
-                color: Colors.white.withOpacity(0.9),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text(
+              '해당 지원자는 아직 지원하지 않았습니다.\n지원 후 사진이 공개됩니다.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+                fontFamily: 'NotoSansKR',
               ),
-              const SizedBox(height: 4),
-              Text(
-                '지원자만\n열람 가능',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withOpacity(0.9),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
