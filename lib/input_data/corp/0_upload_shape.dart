@@ -601,7 +601,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   }
 
   // 이미지 제거 (프레임 인덱스별)
-  void _removeImageForFrame(int frameIndex) {
+  Future<void> _removeImageForFrame(int frameIndex) async {
     // 삭제할 이미지 URL 저장 (DB 삭제용)
     String? imageToDelete;
     if (frameIndex == 0) {

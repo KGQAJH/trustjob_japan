@@ -27,7 +27,7 @@ import '../input_data/corp/5_select_job_opening_info.dart'; // ✅ 추가: 기�
 import '../input_data/corp/6_select_target_type.dart'; // ✅ 추가: 기업 키워드 입력 페이지
 import '../input_data/corp/7_select_target_personality.dart'; // ✅ 추가: 기업 키워드 3 페이지
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
-import '../server_monitor.dart';
+import '../services/server_monitor.dart';
 // import '../components/popup/popup_login.dart'; // 사용 안 함
 import '../ads/ads_repository.dart';
 import 'proposal_notification_service.dart';

@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '5_select_job_opening_info.dart'; // ??Àü ??ÀÌÁö
+import '5_select_job_opening_info.dart'; // ì´ì „ í˜ì´ì§€
 import '6_select_target_type.dart';
-import '8_select_target_additional_data_etc.dart'; // ??À½ ??ÀÌÁö
-import '../../input_data/user/99_check_point.dart'; // Ã¼Å©??ÀÎ????¾÷
-import '../../maching_card/corp/match_card_all_list_corp.dart'; // ????¸é
+import '8_select_target_additional_data_etc.dart'; // ë‹¤ìŒ í˜ì´ì§€
+import '../../input_data/user/99_check_point.dart'; // ì²´í¬í¬ì¸íŠ¸ íŒì—…
+import '../../maching_card/corp/match_card_all_list_corp.dart'; // í™ˆ í™”ë©´
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart'; // ?? Lottie ??´Ï¸ŞÀÌ??
-import 'package:trustjob/config/app_config.dart'; // ????°æ ??Á¤ import
+import 'package:lottie/lottie.dart'; // â¬…ï¸ Lottie ì• ë‹ˆë©”ì´ì…˜
+import 'package:trustjob/config/app_config.dart'; // âœ… í™˜ê²½ ì„¤ì • import
 
 class CorpCareerInputKeyWord extends StatefulWidget {
-  final bool isEditMode; // ??Á¤ ¸ğµå ????
-  final Map<String, dynamic>? existingData; // ±âÁ¸ ??ÀÌ??
+  final bool isEditMode; // ìˆ˜ì • ëª¨ë“œ ì—¬ë¶€
+  final Map<String, dynamic>? existingData; // ê¸°ì¡´ ë°ì´í„°
 
   const CorpCareerInputKeyWord({
     Key? key,
@@ -28,24 +28,24 @@ class CorpCareerInputKeyWord extends StatefulWidget {
 
 class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     with TickerProviderStateMixin {
-  // ??ÅÜ °ü??
+  // ìŠ¤í… ê´€ë¦¬
   int stepIndex =
-      0; // 0: ±Ù¹«Áö ??Ä¡, 1: MBTI, 2: ??°İ, 3: ??¶² ??Àç??Ã¤¿ë??°í ??³ª??, 4: Áö??ÀÚ????¶² ºÎºĞ¿¡ ???? ??¼ö??ÁÖ°í ??³ª??
+      0; // 0: ê·¼ë¬´ì§€ ìœ„ì¹˜, 1: MBTI, 2: ì„±ê²©, 3: ì–´ë–¤ ì¸ì¬ë¥¼ ì±„ìš©í•˜ê³  ì‹¶ë‚˜ìš”?, 4: ì§€ì›ìì˜ ì–´ë–¤ ë¶€ë¶„ì— ë†’ì€ ì ìˆ˜ë¥¼ ì£¼ê³  ì‹¶ë‚˜ìš”?
 
-  // ±Ù¹«Áö ??Ä¡ °ü??
-  List<String> selectedLocations = []; // ??ÅÃ??±Ù¹«Áö ??Ä¡ ¸ñ·Ï
-  String? selectedMainLocation; // ??ÅÃ????ºĞ·ù
-  String? selectedLocationInitial; // ??ÅÃ??ÃÊ¼º ??ÅÍ (±Ù¹«Áö ??Ä¡ ??ºĞ·ù)
-  String? selectedSubLocationInitial; // ??ÅÃ??ÃÊ¼º ??ÅÍ (±Ù¹«Áö ??Ä¡ ??ºĞ??
+  // ê·¼ë¬´ì§€ ìœ„ì¹˜ ê´€ë ¨
+  List<String> selectedLocations = []; // ì„ íƒëœ ê·¼ë¬´ì§€ ìœ„ì¹˜ ëª©ë¡
+  String? selectedMainLocation; // ì„ íƒëœ ëŒ€ë¶„ë¥˜
+  String? selectedLocationInitial; // ì„ íƒëœ ì´ˆì„± í•„í„° (ê·¼ë¬´ì§€ ìœ„ì¹˜ ëŒ€ë¶„ë¥˜)
+  String? selectedSubLocationInitial; // ì„ íƒëœ ì´ˆì„± í•„í„° (ê·¼ë¬´ì§€ ìœ„ì¹˜ ì†Œë¶„ë¥˜)
 
-  List<String> jobExperience = []; // ??Á÷??°ü??°æÇè (??¾÷??¼­ ??Á¤)
-  List<String> appealList = []; // ??ÇÊ ??¿ö??
-  List<String> selectedMbtiList = []; // ??ÅÃ??MBTI Á¶ÇÕ ¸®½º??(ÃÖ?? 3??
-  List<String> _selectedPerson = []; // ??¶² ??Àç??Ã¤¿ë??°í ??³ª?? (ÃÖ?? 3??
-  List<String> _selectedSpecialty = []; // Áö??ÀÚ????¶² ºÎºĞ¿¡ ???? ??¼ö??ÁÖ°í ??³ª?? (ÃÖ?? 3??
+  List<String> jobExperience = []; // ì—…ì§ì¢… ê´€ë ¨ ê²½í—˜ (íŒì—…ì—ì„œ ì„¤ì •)
+  List<String> appealList = []; // ì–´í•„ í‚¤ì›Œë“œ
+  List<String> selectedMbtiList = []; // ì„ íƒëœ MBTI ì¡°í•© ë¦¬ìŠ¤íŠ¸ (ìµœëŒ€ 3ê°œ)
+  List<String> _selectedPerson = []; // ì–´ë–¤ ì¸ì¬ë¥¼ ì±„ìš©í•˜ê³  ì‹¶ë‚˜ìš”? (ìµœëŒ€ 3ê°œ)
+  List<String> _selectedSpecialty = []; // ì§€ì›ìì˜ ì–´ë–¤ ë¶€ë¶„ì— ë†’ì€ ì ìˆ˜ë¥¼ ì£¼ê³  ì‹¶ë‚˜ìš”? (ìµœëŒ€ 3ê°œ)
   bool _isSaving = false;
 
-  // Áßº¹ ????¹æ??????ÇÑ ??º» ??ÀÌ??????
+  // ì¤‘ë³µ ì €ì¥ ë°©ì§€ë¥¼ ìœ„í•œ ì›ë³¸ ë°ì´í„° ì €ì¥
   List<String> _originalLocations = [];
   List<String> _originalJobExperience = [];
   List<String> _originalMbtiList = [];
@@ -53,7 +53,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
   List<String> _originalPerson = [];
   List<String> _originalSpecialty = [];
 
-  // ??ÀÌ??º¯?????? ??ÀÎ
+  // ë°ì´í„° ë³€ê²½ ì—¬ë¶€ í™•ì¸
   bool get _hasDataChanged {
     if (!_listEquals(selectedLocations, _originalLocations)) return true;
     if (!_listEquals(jobExperience, _originalJobExperience)) return true;
@@ -74,7 +74,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     return true;
   }
 
-  // MBTI ??ÅÃ ??ÅÂ (??ÄÃ·³º°·Î 0 ??´Â 1) - ??Àç ??ÅÃ ÁßÀÎ MBTI
+  // MBTI ì„ íƒ ìƒíƒœ (ê° ì»¬ëŸ¼ë³„ë¡œ 0 ë˜ëŠ” 1) - í˜„ì¬ ì„ íƒ ì¤‘ì¸ MBTI
   int _mbtiEnergy = 0; // 0: E, 1: I
   int _mbtiPerception = 0; // 0: S, 1: N
   int _mbtiJudgment = 0; // 0: T, 1: F
@@ -83,351 +83,351 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
 
-  // Ã¼Å©¹Ú½º ??´Ï¸ŞÀÌ??ÄÁÆ®·Ñ·¯
+  // ì²´í¬ë°•ìŠ¤ ì• ë‹ˆë©”ì´ì…˜ ì»¨íŠ¸ë¡¤ëŸ¬
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
-  // ±Ù¹«Áö ??Ä¡ ??ÀÌ??(3_select_target_info.dart??¼­ °¡??¿È)
+  // ê·¼ë¬´ì§€ ìœ„ì¹˜ ë°ì´í„° (3_select_target_info.dartì—ì„œ ê°€ì ¸ì˜´)
   final Map<String, List<String>> locationData = {
-    '°­¿ø??: [
-      '°­¸ª??,
-      'ÃáÃµ??,
-      'Ã¶¿ø??,
-      '??Ãµ??,
-      '??¼º??,
-      '??Ã¢??,
-      '??ÁÖ??,
-      '??Ãµ??,
-      '??±¸??,
-      '??ÃÊ??,
-      '??Á¦??,
-      '??¾ç??,
-      '??ÇØ??,
-      '??¿ù??,
-      '??¹é??,
-      '??Ã´??,
-      '??¼±??
+    'ê°•ì›ë„': [
+      'ê°•ë¦‰ì‹œ',
+      'ì¶˜ì²œì‹œ',
+      'ì² ì›êµ°',
+      'í™ì²œêµ°',
+      'íš¡ì„±êµ°',
+      'í‰ì°½êµ°',
+      'ì›ì£¼ì‹œ',
+      'í™”ì²œêµ°',
+      'ì–‘êµ¬êµ°',
+      'ì†ì´ˆì‹œ',
+      'ì¸ì œêµ°',
+      'ì–‘ì–‘êµ°',
+      'ë™í•´ì‹œ',
+      'ì˜ì›”êµ°',
+      'íƒœë°±ì‹œ',
+      'ì‚¼ì²™ì‹œ',
+      'ì •ì„ êµ°'
     ],
-    '°æ±â??: [
-      '°í¾ç??,
-      '??¾çÁÖ½Ã',
-      'ºÎÃµ½Ã',
-      '??³²??(ºĞ´ç/??±³)',
-      '??¿ø??,
-      '??Èï??,
-      '??»ê??,
-      '??¾ç??,
-      '??ÀÎ??,
-      '??Á¤ºÎ??,
-      '??ÅÃ??,
-      '??³²??,
-      '??¼º??,
-      '±¸¸®??,
-      '±¤¸í??,
-      '±ºÆ÷??,
-      '±è??½Ã',
-      '°úÃµ??,
-      '??¼º??,
-      '??ÁÖ??,
-      '??¿Õ??,
-      '??ÁÖ??,
-      '??»ê??,
-      '??Ãµ??,
-      '??ÁÖ??,
-      '??Ãµ??,
-      '±¤ÁÖ??°æ±â)',
-      '??Æò??,
-      '°¡??±º',
-      '??µÎÃµ½Ã',
-      '??Ãµ??
+    'ê²½ê¸°ë„': [
+      'ê³ ì–‘ì‹œ',
+      'ë‚¨ì–‘ì£¼ì‹œ',
+      'ë¶€ì²œì‹œ',
+      'ì„±ë‚¨ì‹œ (ë¶„ë‹¹/íŒêµ)',
+      'ìˆ˜ì›ì‹œ',
+      'ì‹œí¥ì‹œ',
+      'ì•ˆì‚°ì‹œ',
+      'ì•ˆì–‘ì‹œ',
+      'ìš©ì¸ì‹œ',
+      'ì˜ì •ë¶€ì‹œ',
+      'í‰íƒì‹œ',
+      'í•˜ë‚¨ì‹œ',
+      'í™”ì„±ì‹œ',
+      'êµ¬ë¦¬ì‹œ',
+      'ê´‘ëª…ì‹œ',
+      'êµ°í¬ì‹œ',
+      'ê¹€í¬ì‹œ',
+      'ê³¼ì²œì‹œ',
+      'ì•ˆì„±ì‹œ',
+      'ì–‘ì£¼ì‹œ',
+      'ì˜ì™•ì‹œ',
+      'ì—¬ì£¼ì‹œ',
+      'ì˜¤ì‚°ì‹œ',
+      'ì´ì²œì‹œ',
+      'íŒŒì£¼ì‹œ',
+      'í¬ì²œì‹œ',
+      'ê´‘ì£¼ì‹œ(ê²½ê¸°)',
+      'ì–‘í‰êµ°',
+      'ê°€í‰êµ°',
+      'ë™ë‘ì²œì‹œ',
+      'ì—°ì²œêµ°'
     ],
-    '°æ»ó??µµ': [
-      '±è??½Ã',
-      'ÁøÁÖ??,
-      'Ã¢¿ø??,
-      '??¿µ??,
-      '??Ãµ??,
-      '°ÅÁ¦??,
-      '¹Ğ??½Ã',
-      '??»ê??,
-      '??·É??,
-      '??Ãµ??,
-      '??¾È??,
-      'Ã¢³ç??,
-      '°í¼º??,
-      '??ÇØ??,
-      '??µ¿??,
-      '??Ã»??,
-      '??¾ç??,
-      '°ÅÃ¢??
+    'ê²½ìƒë‚¨ë„': [
+      'ê¹€í•´ì‹œ',
+      'ì§„ì£¼ì‹œ',
+      'ì°½ì›ì‹œ',
+      'í†µì˜ì‹œ',
+      'ì‚¬ì²œì‹œ',
+      'ê±°ì œì‹œ',
+      'ë°€ì–‘ì‹œ',
+      'ì–‘ì‚°ì‹œ',
+      'ì˜ë ¹êµ°',
+      'í•©ì²œêµ°',
+      'í•¨ì•ˆêµ°',
+      'ì°½ë…•êµ°',
+      'ê³ ì„±êµ°',
+      'ë‚¨í•´êµ°',
+      'í•˜ë™êµ°',
+      'ì‚°ì²­êµ°',
+      'í•¨ì–‘êµ°',
+      'ê±°ì°½êµ°'
     ],
-    '°æ»óºÏµµ': [
-      '°æ»ê??,
-      '±¸????,
-      '??Ç×??,
-      '°æÁÖ??,
-      '±èÃµ½Ã',
-      '??µ¿??,
-      '??ÁÖ??,
-      '??Ãµ??,
-      '??ÁÖ??,
-      '¹®°æ??,
-      '??¼º??,
-      '??????,
-      '??¾ç??,
-      '??´ö??,
-      '??????,
-      '°í·É??,
-      '??ÁÖ??,
-      'Ä¥°î??,
-      '??Ãµ??,
-      'ºÀÈ­??,
-      '??Áø??,
-      '??¸ª??
+    'ê²½ìƒë¶ë„': [
+      'ê²½ì‚°ì‹œ',
+      'êµ¬ë¯¸ì‹œ',
+      'í¬í•­ì‹œ',
+      'ê²½ì£¼ì‹œ',
+      'ê¹€ì²œì‹œ',
+      'ì•ˆë™ì‹œ',
+      'ì˜ì£¼ì‹œ',
+      'ì˜ì²œì‹œ',
+      'ìƒì£¼ì‹œ',
+      'ë¬¸ê²½ì‹œ',
+      'ì˜ì„±êµ°',
+      'ì²­ì†¡êµ°',
+      'ì˜ì–‘êµ°',
+      'ì˜ë•êµ°',
+      'ì²­ë„êµ°',
+      'ê³ ë ¹êµ°',
+      'ì„±ì£¼êµ°',
+      'ì¹ ê³¡êµ°',
+      'ì˜ˆì²œêµ°',
+      'ë´‰í™”êµ°',
+      'ìš¸ì§„êµ°',
+      'ìš¸ë¦‰êµ°'
     ],
-    '±¤ÁÖ±¤¿ª??: ['??±¸', 'ºÏ±¸', '??±¸', '±¤»ê??, '??±¸'],
-    '??±¸±¤????': ['??±¸', '??¼­??, '??¼º??, 'Áß±¸', '??¼º??, 'ºÏ±¸', '??±¸', '??±¸'],
-    '????±¤????': ['??±¸', '??¼º??, 'Áß±¸', '??±¸', '????±¸'],
-    'ºÎ??±¤????': [
-      '??±¸',
-      'ºÏ±¸',
-      '±İÁ¤??,
-      '??¿î????,
-      '??±¸',
-      '??·¡??,
-      'ºÎ??Áø??,
-      '??±¸',
-      '??µµ??,
-      '??Á¦??,
-      '??»ó??,
-      '??ÇÏ??,
-      'Áß±¸',
-      '±âÀå??
+    'ê´‘ì£¼ê´‘ì—­ì‹œ': ['ë™êµ¬', 'ë¶êµ¬', 'ì„œêµ¬', 'ê´‘ì‚°êµ¬', 'ë‚¨êµ¬'],
+    'ëŒ€êµ¬ê´‘ì—­ì‹œ': ['ë‚¨êµ¬', 'ë‹¬ì„œêµ¬', 'ìˆ˜ì„±êµ¬', 'ì¤‘êµ¬', 'ë‹¬ì„±êµ°', 'ë¶êµ¬', 'ë™êµ¬', 'ì„œêµ¬'],
+    'ëŒ€ì „ê´‘ì—­ì‹œ': ['ì„œêµ¬', 'ìœ ì„±êµ¬', 'ì¤‘êµ¬', 'ë™êµ¬', 'ëŒ€ë•êµ¬'],
+    'ë¶€ì‚°ê´‘ì—­ì‹œ': [
+      'ë‚¨êµ¬',
+      'ë¶êµ¬',
+      'ê¸ˆì •êµ¬',
+      'í•´ìš´ëŒ€êµ¬',
+      'ë™êµ¬',
+      'ë™ë˜êµ¬',
+      'ë¶€ì‚°ì§„êµ¬',
+      'ì„œêµ¬',
+      'ì˜ë„êµ¬',
+      'ì—°ì œêµ¬',
+      'ì‚¬ìƒêµ¬',
+      'ì‚¬í•˜êµ¬',
+      'ì¤‘êµ¬',
+      'ê¸°ì¥êµ°'
     ],
-    '??¿ï??º°??: [
-      '°­³²??,
-      '°­µ¿??,
-      '°­ºÏ??,
-      '°­¼­??,
-      '°ü??±¸',
-      '±¤Áø??,
-      '±¸·Î??,
-      '±İÃµ??,
-      '??¿ø??,
-      '??ºÀ??,
-      '????¹®±¸',
-      '??ÀÛ??,
-      '¸¶Æ÷??,
-      '????¹®±¸',
-      '??ÃÊ??,
-      '??µ¿??,
-      '??ºÏ??,
-      '??ÆÄ??,
-      '??Ãµ??,
-      '??µî??±¸',
-      '??»ê??,
-      '????±¸',
-      'Á¾·Î??,
-      'Áß±¸',
-      'Áß¶û??
+    'ì„œìš¸íŠ¹ë³„ì‹œ': [
+      'ê°•ë‚¨êµ¬',
+      'ê°•ë™êµ¬',
+      'ê°•ë¶êµ¬',
+      'ê°•ì„œêµ¬',
+      'ê´€ì•…êµ¬',
+      'ê´‘ì§„êµ¬',
+      'êµ¬ë¡œêµ¬',
+      'ê¸ˆì²œêµ¬',
+      'ë…¸ì›êµ¬',
+      'ë„ë´‰êµ¬',
+      'ë™ëŒ€ë¬¸êµ¬',
+      'ë™ì‘êµ¬',
+      'ë§ˆí¬êµ¬',
+      'ì„œëŒ€ë¬¸êµ¬',
+      'ì„œì´ˆêµ¬',
+      'ì„±ë™êµ¬',
+      'ì„±ë¶êµ¬',
+      'ì†¡íŒŒêµ¬',
+      'ì–‘ì²œêµ¬',
+      'ì˜ë“±í¬êµ¬',
+      'ìš©ì‚°êµ¬',
+      'ì€í‰êµ¬',
+      'ì¢…ë¡œêµ¬',
+      'ì¤‘êµ¬',
+      'ì¤‘ë‘êµ¬'
     ],
-    '??Á¾??º°??Ä¡??: ['??Ã¼'],
-    '??»ê±¤¿ª??: ['??±¸', 'Áß±¸', '??±¸', 'ºÏ±¸', '??ÁÖ??],
-    '??Ãµ±¤¿ª??: ['??µ¿??, 'ºÎ??±¸', '°è¾ç??, '¹ÌÃß????, '??±¸', '??±¸', '°­È­??, '??Áø??, '??¼ö??],
-    '??¶ó??µµ': [
-      '¸ñÆ÷??,
-      '??Ãµ??,
-      '??¼ö??,
-      '??ÁÖ??,
-      '±¤¾ç??,
-      '??¾ç??,
-      '°î¼º??,
-      '±¸????,
-      '°íÈï??,
-      'º¸¼º??,
-      '??¼ø??,
-      '??Èï??,
-      '°­Áø??,
-      '??³²??,
-      '??¾Ï??,
-      '¹«¾È??,
-      '??Æò??,
-      '??±¤??,
-      '??¼º??,
-      '??µµ??,
-      'Áøµµ??,
-      '??¾È??
+    'ì„¸ì¢…íŠ¹ë³„ìì¹˜ì‹œ': ['ì „ì²´'],
+    'ìš¸ì‚°ê´‘ì—­ì‹œ': ['ë‚¨êµ¬', 'ì¤‘êµ¬', 'ë™êµ¬', 'ë¶êµ¬', 'ìš¸ì£¼êµ°'],
+    'ì¸ì²œê´‘ì—­ì‹œ': ['ë‚¨ë™êµ¬', 'ë¶€í‰êµ¬', 'ê³„ì–‘êµ¬', 'ë¯¸ì¶”í™€êµ¬', 'ë™êµ¬', 'ì„œêµ¬', 'ê°•í™”êµ°', 'ì˜¹ì§„êµ°', 'ì—°ìˆ˜êµ¬'],
+    'ì „ë¼ë‚¨ë„': [
+      'ëª©í¬ì‹œ',
+      'ìˆœì²œì‹œ',
+      'ì—¬ìˆ˜ì‹œ',
+      'ë‚˜ì£¼ì‹œ',
+      'ê´‘ì–‘ì‹œ',
+      'ë‹´ì–‘êµ°',
+      'ê³¡ì„±êµ°',
+      'êµ¬ë¡€êµ°',
+      'ê³ í¥êµ°',
+      'ë³´ì„±êµ°',
+      'í™”ìˆœêµ°',
+      'ì¥í¥êµ°',
+      'ê°•ì§„êµ°',
+      'í•´ë‚¨êµ°',
+      'ì˜ì•”êµ°',
+      'ë¬´ì•ˆêµ°',
+      'í•¨í‰êµ°',
+      'ì˜ê´‘êµ°',
+      'ì¥ì„±êµ°',
+      'ì™„ë„êµ°',
+      'ì§„ë„êµ°',
+      'ì‹ ì•ˆêµ°'
     ],
-    '??¶óºÏµµ': [
-      '??ÁÖ??,
-      '±º»ê??,
-      '??»ê??,
-      '??À¾??,
-      '??¿ø??,
-      '±è??½Ã',
-      '??ÁÖ??,
-      'Áø¾È??,
-      '¹«ÁÖ??,
-      '??¼ö??,
-      '??½Ç??,
-      '??Ã¢??,
-      '°íÃ¢??,
-      'ºÎ??±º'
+    'ì „ë¼ë¶ë„': [
+      'ì „ì£¼ì‹œ',
+      'êµ°ì‚°ì‹œ',
+      'ìµì‚°ì‹œ',
+      'ì •ìì‹œ',
+      'ë‚¨ì›ì‹œ',
+      'ê¹€ì œì‹œ',
+      'ì™„ì£¼êµ°',
+      'ì§„ì•ˆêµ°',
+      'ë¬´ì£¼êµ°',
+      'ì¥ìˆ˜êµ°',
+      'ì„ì‹¤êµ°',
+      'ìˆœì°½êµ°',
+      'ê³ ì°½êµ°',
+      'ë¶€ì•ˆêµ°'
     ],
-    '??ÁÖ??º°??Ä¡??: ['??????½Ã', '??ÁÖ??],
-    'ÃæÃ»??µµ': [
-      '°øÁÖ??,
-      'º¸·É??,
-      '??»ê??,
-      '??»ê??,
-      '??»ê??,
-      '°è·æ??,
-      '??Áø??,
-      '±İ»ê??,
-      'ºÎ??±º',
-      '??Ãµ??,
-      '??????,
-      '??¼º??,
-      '??»ê??,
-      '??¾È??
+    'ì œì£¼íŠ¹ë³„ìì¹˜ë„': ['ì„œê·€í¬ì‹œ', 'ì œì£¼ì‹œ'],
+    'ì¶©ì²­ë‚¨ë„': [
+      'ê³µì£¼ì‹œ',
+      'ë³´ë ¹ì‹œ',
+      'ì•„ì‚°ì‹œ',
+      'ì„œì‚°ì‹œ',
+      'ë…¼ì‚°ì‹œ',
+      'ê³„ë£¡ì‹œ',
+      'ë‹¹ì§„ì‹œ',
+      'ê¸ˆì‚°êµ°',
+      'ë¶€ì—¬êµ°',
+      'ì„œì²œêµ°',
+      'ì²­ì–‘êµ°',
+      'í™ì„±êµ°',
+      'ì˜ˆì‚°êµ°',
+      'íƒœì•ˆêµ°'
     ],
-    'ÃæÃ»ºÏµµ': [
-      '??????,
-      'ÃæÁÖ??,
-      '??Ãµ??,
-      'º¸????,
-      '??Ãµ??,
-      '??µ¿??,
-      'ÁõÆò??,
-      'ÁøÃµ??,
-      '±«»ê??,
-      '??¼º??,
-      '??¾ç??
+    'ì¶©ì²­ë¶ë„': [
+      'ì²­ì£¼ì‹œ',
+      'ì¶©ì£¼ì‹œ',
+      'ì œì²œì‹œ',
+      'ë³´ì€êµ°',
+      'ì˜¥ì²œêµ°',
+      'ì˜ë™êµ°',
+      'ì¦í‰êµ°',
+      'ì§„ì²œêµ°',
+      'ê´´ì‚°êµ°',
+      'ìŒì„±êµ°',
+      'ë‹¨ì–‘êµ°'
     ],
   };
 
-  // ??°İ ??¿ö????¼Ç
+  // ì„±ê²© í‚¤ì›Œë“œ ì˜µì…˜
   final List<String> _appealOptions = [
-    'Â÷ºĞ??,
-    'ÄğÇÑ',
-    '??½Ç??ÀÎ',
-    '??Áß??,
-    '??³É??,
-    '??»ó??,
-    '²Ä²Ä??,
-    '??½º??´Â',
-    'Ã¢ÀÇ??ÀÎ',
-    '??µµ??,
-    '??Á¤??ÀÎ',
-    '??Ãµ??ÀÎ',
-    '¸®´õ??,
-    '??¸Ó??´Â',
-    '±Í??¿î',
-    'Á¶¿ë??,
-    '??·Ú??ÀÎ',
-    '??±³??ÀÎ',
-    '??½Ç??,
-    '??±ß??,
-    '??¸®??ÀÎ',
-    '??Ä¡??,
-    '??°í??ÀÎ'
+    'ì°¨ë¶„í•œ',
+    'ì¿¨í•œ',
+    'í˜„ì‹¤ì ì¸',
+    'ì‹ ì¤‘í•œ',
+    'ìƒëƒ¥í•œ',
+    'ììƒí•œ',
+    'ê¼¼ê¼¼í•œ',
+    'ì„¼ìŠ¤ìˆëŠ”',
+    'ì°½ì˜ì ì¸',
+    'ë„ë„í•œ',
+    'ì—´ì •ì ì¸',
+    'ë‚™ì²œì ì¸',
+    'ë¦¬ë”í˜•',
+    'ìœ ë¨¸ìˆëŠ”',
+    'ê·€ì—¬ìš´',
+    'ì¡°ìš©í•œ',
+    'ì‹ ë¢°ì ì¸',
+    'ì‚¬êµì ì¸',
+    'ì„±ì‹¤í•œ',
+    'ëŠê¸‹í•œ',
+    'ë…¼ë¦¬ì ì¸',
+    'ì„¼ì¹˜í•œ',
+    'ì‚¬ê³ ì ì¸'
   ];
 
-  // ??¶² ??Àç??Ã¤¿ë??°í ??³ª?? ??¼Ç
+  // ì–´ë–¤ ì¸ì¬ë¥¼ ì±„ìš©í•˜ê³  ì‹¶ë‚˜ìš”? ì˜µì…˜
   final List<String> _personOptions = [
-    '??½Ç??°í Ã¥ÀÓ????´Â ??¶÷',
-    '??½º????¹«??Ã£¾Æ????´Â ??±Ø??ÀÎ ??¶÷',
-    'º¯??¿¡ ºü¸£????ÀÀ??´Â ??¿¬????¶÷',
-    '??Åë????È°??°í ??¾÷??ÁÁ¾Æ??´Â ??¶÷',
-    '²Ä²Ä??°í ??Å×??¿¡ °­ÇÑ ??¶÷',
-    '°í°´ Áß½É ??°í??°¡????¶÷',
-    '±àÁ¤??ÀÌ??¹®Á¦ ??°á??Áñ±â????¶÷',
-    '¸ñÇ¥????ÇØ Áı¿ä??°Ô ÃßÁø??´Â ??¶÷',
-    '±ÔÄ¢????·Î??½º????Áö??´Â ??¶÷',
-    'Ã¢ÀÇ??ÀÎ ??ÀÌ??¾î????¾È??´Â ??¶÷',
-    '??Àå ????°¡ °­ÇÑ ??¶÷',
-    '????ºĞÀ§±â?? ÁÁ°Ô ¸¸µå????¶÷',
+    'ì„±ì‹¤í•˜ê³  ì±…ì„ê° ìˆëŠ” ì‚¬ëŒ',
+    'ìŠ¤ìŠ¤ë¡œ ì—…ë¬´ë¥¼ ì°¾ì•„ì„œ í•˜ëŠ” ì ê·¹ì ì¸ ì‚¬ëŒ',
+    'ë³€í™”ì— ë¹ ë¥´ê²Œ ì ì‘í•˜ëŠ” ìœ ì—°í•œ ì‚¬ëŒ',
+    'ì†Œí†µì´ ì›í™œí•˜ê³  í˜‘ì—…ì„ ì¢‹ì•„í•˜ëŠ” ì‚¬ëŒ',
+    'ê¼¼ê¼¼í•˜ê³  ë””í…Œì¼ì— ê°•í•œ ì‚¬ëŒ',
+    'ê³ ê° ì¤‘ì‹¬ ì‚¬ê³ ë¥¼ ê°€ì§„ ì‚¬ëŒ',
+    'ê¸ì •ì ì´ê³  ë¬¸ì œ í•´ê²°ì„ ì¦ê¸°ëŠ” ì‚¬ëŒ',
+    'ëª©í‘œë¥¼ í–¥í•´ ì§‘ìš”í•˜ê²Œ ì¶”ì§„í•˜ëŠ” ì‚¬ëŒ',
+    'ê·œì¹™ê³¼ í”„ë¡œì„¸ìŠ¤ë¥¼ ì˜ ì§€í‚¤ëŠ” ì‚¬ëŒ',
+    'ì°½ì˜ì ì¸ ì•„ì´ë””ì–´ë¥¼ ì œì•ˆí•˜ëŠ” ì‚¬ëŒ',
+    'ì„±ì¥ ì˜ì§€ê°€ ê°•í•œ ì‚¬ëŒ',
+    'íŒ€ì˜ ë¶„ìœ„ê¸°ë¥¼ ì¢‹ê²Œ ë§Œë“œëŠ” ì‚¬ëŒ',
   ];
 
-  // Áö??ÀÚ????¶² ºÎºĞ¿¡ ???? ??¼ö??ÁÖ°í ??³ª?? ??¼Ç
+  // ì§€ì›ìì˜ ì–´ë–¤ ë¶€ë¶„ì— ë†’ì€ ì ìˆ˜ë¥¼ ì£¼ê³  ì‹¶ë‚˜ìš”? ì˜µì…˜
   final List<String> _specialtyOptions = [
-    "Ä¿????????¼Ç",
-    "¹®Á¦ ??°á ??·Â",
-    "????Å©/??¾÷",
-    "ºü¸¥ ??½À ??·Â",
-    "¸®´õ??,
-    "??°£ °ü??,
-    "¸Ö??ÅÂ??Å·",
-    "¹®¼­ ??¼º",
-    "??·¹??Å×??¼Ç/¹ßÇ¥",
-    "??ºñ??¸¶ÀÎ??,
-    "??±¹????·Â",
-    "??ÀÌ??ºĞ¼®",
-    "??ÀÚ??????¿ë",
-    "SNS¡¤ÄÜÅÙ????ÀÛ",
-    "¸¶????°¨°¢",
-    "??»ó¡¤??ÀÏ????Å³",
-    "Ã¢ÀÇ??ÀÎ ??ÀÌ??¾î",
-    "ºĞ¼®????°í",
-    "??°è ??¼®",
-    "??Æ®??½º °ü??,
-    "±àÁ¤ ¸¶ÀÎ??,
-    "±Û·Î¹ú ??ÇØ",
+    "ì»¤ë®¤ë‹ˆì¼€ì´ì…˜",
+    "ë¬¸ì œ í•´ê²° ëŠ¥ë ¥",
+    "íŒ€ì›Œí¬/í˜‘ì—…",
+    "ë¹ ë¥¸ í•™ìŠµ ëŠ¥ë ¥",
+    "ë¦¬ë”ì‹­",
+    "ì‹œê°„ ê´€ë¦¬",
+    "ë©€í‹°íƒœìŠ¤í‚¹",
+    "ë¬¸ì„œ ì‘ì„±",
+    "í”„ë ˆì  í…Œì´ì…˜/ë°œí‘œ",
+    "ì„œë¹„ìŠ¤ ë§ˆì¸ë“œ",
+    "ì™¸êµ­ì–´ ëŠ¥ë ¥",
+    "ë°ì´í„° ë¶„ì„",
+    "ë””ìì¸ íˆ´ í™œìš©",
+    "SNSÂ·ì½˜í…ì¸  ì œì‘",
+    "ë§ˆì¼€íŒ… ê°ê°",
+    "í˜‘ìƒÂ·ì„¸ì¼ì¦ˆ ìŠ¤í‚¬",
+    "ì°½ì˜ì ì¸ ì•„ì´ë””ì–´",
+    "ë¶„ì„ì  ì‚¬ê³ ",
+    "í†µê³„ í•´ì„",
+    "ìŠ¤íŠ¸ë ˆìŠ¤ ê´€ë¦¬",
+    "ê¸ì • ë§ˆì¸ë“œ",
+    "ê¸€ë¡œë²Œ ì´í•´",
   ];
 
-  // MBTI ??¸í ??(°³º° ??´Ï??
+  // MBTI ì„¤ëª… ë§µ (ê°œë³„ ì´ë‹ˆì…œ)
   final Map<String, String> _mbtiDescriptions = {
-    'E': '??Çâ??,
-    'I': '??Çâ??,
-    'S': '°¨°¢??,
-    'N': 'Á÷????,
-    'T': '??°í??,
-    'F': '°¨Á¤??,
-    'J': '??´Ü??Ã¼°è??',
-    'P': '??½Ä????Åë??',
+    'E': 'ì™¸í–¥í˜•',
+    'I': 'ë‚´í–¥í˜•',
+    'S': 'ê°ê°í˜•',
+    'N': 'ì§ê´€í˜•',
+    'T': 'ì‚¬ê³ í˜•',
+    'F': 'ê°ì •í˜•',
+    'J': 'íŒë‹¨í˜•(ì²´ê³„ì )',
+    'P': 'ì¸ì‹í˜•(ìœµí†µì„±)',
   };
 
-  // MBTI Á¶ÇÕ ??¸í ??(??Àç ¹Ì»ç?? ??ÈÄ ??Àå °¡??
+  // MBTI ì¡°í•© ì„¤ëª… ë§µ (í˜„ì¬ ë¯¸ì‚¬ìš©, í–¥í›„ í™•ì¥ ê°€ëŠ¥)
   // ignore: unused_field
   final Map<String, String> _mbtiCombinationDescriptions = {
-    'INTJ': '¸ñÇ¥????ÇØ Á¶¿ë????·«????°è??´Â ??º®ÁÖÀÇ ??·«°¡',
-    'INTP': '??±â??À¸????»ó????????´Â ??¸®????±¸??,
-    'ENTJ': '??À²????°ú????ÇØ ??Á÷ÀÌ????°í³­ ¸®´õ??Áö????',
-    'ENTP': '??·Ğ????ÀÌ??¾î????»ó????Èç??´Â ¹ß¸í°¡????½Å°¡',
-    'INFJ': '±í?? ??Âû????¶÷????ÇØ??´Â Á¶¿ë????´ã°¡',
-    'INFP': '¸¶À½??°¡Ä¡¿¡ Ãæ½Ç??¸ç ??¶æ??À» ??ÇÏ????»óÁÖÀÇ??,
-    'ENFJ': '????À» ??²ô????¶æ??°í karisma ??´Â Á¶È­ÁßÀç??,
-    'ENFP': '??Á¤??Ã¢ÀÇ??À¸??ÁÖ????¹àÈ÷????³ÊÁö ????????Çè°¡',
-    'ISTJ': 'Ã¥ÀÓ??°­ÇÏ??Ã¼°è??À¸????Á÷ÀÌ????½ÇÁÖÀÇ °ü¸®ÀÚ',
-    'ISFJ': '??½É??°í ??½Å??À¸??ÁÖ????Ã¬±â????È£??,
-    'ESTJ': '±ÔÀ²??Á¶Á÷??Áß¿ä??ÇÏ????½Ç??¸®´õ??°ü¸®ÀÚ',
-    'ESFJ': '¹è·Á?? ??ÇÕ??Áß½Ã??´Â ??¶æ??Á¶È­ÁÖÀÇ??,
-    'ISTP': '¹®Á¦ ??°á Áß½É??·Î Á¶¿ë????Á÷ÀÌ????Àü????ÀÎ',
-    'ISFP': '??À¯???? ??È­??¸ç °¨¼º??ÀÎ ??Æ¼??Æ®',
-    'ESTP': '??°£ ??´Ü????µ¿??ÀÌ ??¾î??¸ğÇè°¡????¾÷°¡',
-    'ESFP': '??¶÷????¿¡????³ÊÁö??¹ß»ê??´Â Ãµ»ı ??ÅÍ??ÀÌ??,
+    'INTJ': 'ëª©í‘œë¥¼ í–¥í•´ ì¡°ìš©íˆ ì „ëµì„ ì„¤ê³„í•˜ëŠ” ì™„ë²½ì£¼ì˜ ì „ëµê°€',
+    'INTP': 'í˜¸ê¸°ì‹¬ìœ¼ë¡œ ì„¸ìƒì„ í•´ë¶€í•˜ëŠ” ë…¼ë¦¬ì  íƒêµ¬ì',
+    'ENTJ': 'íš¨ìœ¨ê³¼ ì„±ê³¼ë¥¼ ìœ„í•´ ì›€ì§ì´ëŠ” íƒ€ê³ ë‚œ ë¦¬ë”í˜• ì§€íœ˜ê´€',
+    'ENTP': 'í† ë¡ ê³¼ ì•„ì´ë””ì–´ë¡œ ì„¸ìƒì„ ë’¤í”ë“œëŠ” ë°œëª…ê°€í˜• í˜ì‹ ê°€',
+    'INFJ': 'ê¹Šì€ í†µì°°ë¡œ ì‚¬ëŒì„ ì´í•´í•˜ëŠ” ì¡°ìš©í•œ ìƒë‹´ê°€',
+    'INFP': 'ë§ˆìŒì† ê°€ì¹˜ì— ì¶©ì‹¤í•˜ë©° ë”°ëœ»í•¨ì„ ì „í•˜ëŠ” ì´ìƒì£¼ì˜ì',
+    'ENFJ': 'íƒ€ì¸ì„ ì´ë„ëŠ” ë”°ëœ»í•˜ê³  karisma ìˆëŠ” ì¡°í™”ì¤‘ì¬ì',
+    'ENFP': 'ì—´ì •ê³¼ ì°½ì˜ë ¥ìœ¼ë¡œ ì£¼ë³€ì„ ë°íˆëŠ” ì—ë„ˆì§€ í­ë°œí˜• íƒí—˜ê°€',
+    'ISTJ': 'ì±…ì„ê° ê°•í•˜ê³  ì²´ê³„ì ìœ¼ë¡œ ì›€ì§ì´ëŠ” í˜„ì‹¤ì£¼ì˜ ê´€ë¦¬ì',
+    'ISFJ': 'ì„¸ì‹¬í•˜ê³  í—Œì‹ ì ìœ¼ë¡œ ì£¼ë³€ì„ ì±™ê¸°ëŠ” ìˆ˜í˜¸ì',
+    'ESTJ': 'ê·œìœ¨ê³¼ ì¡°ì§ì„ ì¤‘ìš”ì‹œí•˜ëŠ” í˜„ì‹¤ì  ë¦¬ë”í˜• ê´€ë¦¬ì',
+    'ESFJ': 'ë°°ë ¤ì™€ í™”í•©ì„ ì¤‘ì‹œí•˜ëŠ” ë”°ëœ»í•œ ì¡°í™”ì£¼ì˜ì',
+    'ISTP': 'ë¬¸ì œ í•´ê²° ì¤‘ì‹¬ìœ¼ë¡œ ì¡°ìš©íˆ ì›€ì§ì´ëŠ” ì‹¤ì „í˜• ì¥ì¸',
+    'ISFP': 'ììœ ë¡­ê³  ì˜¨í™”í•˜ë©° ê°ì„±ì ì¸ ì•„í‹°ìŠ¤íŠ¸',
+    'ESTP': 'ìˆœê°„ íŒë‹¨ê³¼ í–‰ë™ë ¥ì´ ë›°ì–´ë‚œ ëª¨í—˜ê°€í˜• ì‚¬ì—…ê°€',
+    'ESFP': 'ì‚¬ëŒë“¤ ì†ì—ì„œ ì—ë„ˆì§€ë¥¼ ë°œì‚°í•˜ëŠ” ì²œìƒ ì—”í„°í…Œì´ë„ˆ',
   };
 
-  // MBTI ???? ??¸§ ??
+  // MBTI í•œê¸€ ì´ë¦„ ë§µ
   final Map<String, String> _mbtiKoreanNames = {
-    'INTJ': '??Æ¼??,
-    'INTP': '??ÆÁ',
-    'ENTJ': '??Æ¼??,
-    'ENTP': '??ÆÁ',
-    'INFJ': '??ÇÁ??,
-    'INFP': '??ÇÁ??,
-    'ENFJ': '??ÇÁ??,
-    'ENFP': '??ÇÁ??,
-    'ISTJ': '??Æ¼??,
-    'ISFJ': '??ÇÁ??,
-    'ESTJ': '??Æ¼??,
-    'ESFJ': '??ÇÁ??,
-    'ISTP': '??Æ¼??,
-    'ISFP': '??ÇÁ??,
-    'ESTP': '??Æ¼??,
-    'ESFP': '??ÇÁ??,
+    'INTJ': 'ì¸í‹°ì œ',
+    'INTP': 'ì¸íŒ',
+    'ENTJ': 'ì—”í‹°ì œ',
+    'ENTP': 'ì—”íŒ',
+    'INFJ': 'ì¸í”„ì œ',
+    'INFP': 'ì¸í”„í”¼',
+    'ENFJ': 'ì—”í”„ì œ',
+    'ENFP': 'ì—”í”„í”¼',
+    'ISTJ': 'ì‡í‹°ì œ',
+    'ISFJ': 'ì‡í”„ì œ',
+    'ESTJ': 'ì—£í‹°ì œ',
+    'ESFJ': 'ì—£í”„ì œ',
+    'ISTP': 'ì‡í‹°í”¼',
+    'ISFP': 'ì‡í”„í”¼',
+    'ESTP': 'ì—£í‹°í”¼',
+    'ESFP': 'ì—£í”„í”¼',
   };
 
-  // ??Àç ??ÅÃ ÁßÀÎ MBTI Á¶ÇÕ ??¼º (¹®ÀÚ??·Î)
+  // í˜„ì¬ ì„ íƒ ì¤‘ì¸ MBTI ì¡°í•© ìƒì„± (ë¬¸ìì—´ë¡œ)
   String get currentMbtiString {
     final energy = _mbtiEnergy == 0 ? 'E' : 'I';
     final perception = _mbtiPerception == 0 ? 'S' : 'N';
@@ -436,16 +436,16 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     return energy + perception + judgment + planning;
   }
 
-  // ??¹ö ??¼Û??MBTI ¸®½º??(¹é¿£???? ¹è¿­????Ç¥??±¸ºĞ??¹®ÀÚ??·Î º¯??
+  // ì„œë²„ ì „ì†¡ìš© MBTI ë¦¬ìŠ¤íŠ¸ (ë°±ì—”ë“œê°€ ë°°ì—´ì„ ì‰¼í‘œë¡œ êµ¬ë¶„ëœ ë¬¸ìì—´ë¡œ ë³€í™˜)
   List<String> get mbtiList {
-    return selectedMbtiList; // ["INTJ", "ENFP"] -> ¹é¿£??¿¡??"INTJ,ENFP"??º¯??
+    return selectedMbtiList; // ["INTJ", "ENFP"] -> ë°±ì—”ë“œì—ì„œ "INTJ,ENFP"ë¡œ ë³€í™˜
   }
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
       selectedLocations = parseList(keywordData['locations'] ?? []);
 
-      // job_experience Ã³¸®: String ??´Â List ¸ğµÎ Ã³¸®
+      // job_experience ì²˜ë¦¬: String ë˜ëŠ” List ëª¨ë‘ ì²˜ë¦¬
       final jobExp = keywordData['job_experience'];
       if (jobExp == null) {
         jobExperience = [];
@@ -460,7 +460,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       final savedMbti = keywordData['mbti'];
       if (savedMbti != null) {
         if (savedMbti is List) {
-          // ¸®½º????ÅÂ??????µÈ °æ¿ì (??MBTI°¡ 4??¹®ÀÚ ¹è¿­)
+          // ë¦¬ìŠ¤íŠ¸ í˜•íƒœë¡œ ì €ì¥ëœ ê²½ìš° (ê° MBTIê°€ 4ê°œ ë¬¸ì ë°°ì—´)
           selectedMbtiList = savedMbti
               .map((mbti) {
                 if (mbti is List && mbti.length >= 4) {
@@ -474,14 +474,14 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               .toList()
               .cast<String>();
         } else if (savedMbti is String) {
-          // ¹®ÀÚ????ÅÂ??????µÈ °æ¿ì
+          // ë¬¸ìì—´ í˜•íƒœë¡œ ì €ì¥ëœ ê²½ìš°
           if (savedMbti.length == 4) {
             selectedMbtiList = [savedMbti];
           }
         }
       }
 
-      // appeal_status Ã³¸®: String ??´Â List ¸ğµÎ Ã³¸®
+      // appeal_status ì²˜ë¦¬: String ë˜ëŠ” List ëª¨ë‘ ì²˜ë¦¬
       final appealStatus = keywordData['appeal_status'];
       if (appealStatus == null) {
         appealList = [];
@@ -538,7 +538,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
 
-    // ??Á¤ ¸ğµå??±âÁ¸ ??ÀÌ??·Îµå, ??´Ï??DB??¼­ º¹¿ø
+    // ìˆ˜ì • ëª¨ë“œë©´ ê¸°ì¡´ ë°ì´í„° ë¡œë“œ, ì•„ë‹ˆë©´ DBì—ì„œ ë³µì›
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
@@ -576,7 +576,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     }
   }
 
-  /// DB??¼­ ??ÀÌ??º¹¿ø
+  /// DBì—ì„œ ë°ì´í„° ë³µì›
   Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
@@ -596,7 +596,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               selectedLocations = parseList(data['locations']);
               jobExperience = parseList(data['job_experience']);
 
-              // mbti Ã³¸®
+              // mbti ì²˜ë¦¬
               final savedMbti = data['mbti'];
               if (savedMbti != null) {
                 if (savedMbti is List) {
@@ -628,7 +628,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               _selectedPerson = parseList(data['self_intro3']);
               _selectedSpecialty = parseList(data['specialty']);
 
-              // ??º» ??ÀÌ??????(Áßº¹ ????¹æ????
+              // ì›ë³¸ ë°ì´í„° ì €ì¥ (ì¤‘ë³µ ì €ì¥ ë°©ì§€ìš©)
               _originalLocations = List<String>.from(selectedLocations);
               _originalJobExperience = List<String>.from(jobExperience);
               _originalMbtiList = List<String>.from(selectedMbtiList);
@@ -643,9 +643,9 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     }
   }
 
-  /// ??¹ö????ÀÌ????¼Û
+  /// ì„œë²„ë¡œ ë°ì´í„° ì „ì†¡
   Future<void> saveCorpKeywordData() async {
-    // ??ÀÌ???? º¯°æµÇÁö ??¾Ò??¸é ??????Åµ
+    // ë°ì´í„°ê°€ ë³€ê²½ë˜ì§€ ì•Šì•˜ìœ¼ë©´ ì €ì¥ ìŠ¤í‚µ
     if (!_hasDataChanged) {
       return;
     }
@@ -655,7 +655,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
 
     if (corpId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("·Î±×??ÀÌ ??¿ä??´Ï??")),
+        const SnackBar(content: Text("ë¡œê·¸ì¸ì´ í•„ìš”í•©ë‹ˆë‹¤.")),
       );
       return;
     }
@@ -667,14 +667,16 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     if (jobExperience.isNotEmpty) payload['job_experience'] = jobExperience;
     if (mbtiList.isNotEmpty) payload['mbti'] = mbtiList;
     if (appealList.isNotEmpty) payload['appeal_status'] = appealList;
-    // self_intro3??¹é¿£??¿¡??csvOrNull??°ÅÄ¡Áö ??À¸¹Ç??JSON ¹è¿­ ¹®ÀÚ??·Î ????µÊ
-    // ????????¸¥ ??µå??°ú ??????À» ??ÇØ ??Ç¥??±¸ºĞ??¹®ÀÚ??·Î ??¼Û
+    // self_intro3ëŠ” ë°±ì—”ë“œì—ì„œ csvOrNullì„ ê±°ì¹˜ì§€ ì•Šìœ¼ë¯€ë¡œ JSON ë°°ì—´ ë¬¸ìì—´ë¡œ ì €ì¥ë¨
+    // í•˜ì§€ë§Œ ë‹¤ë¥¸ í•„ë“œë“¤ê³¼ ì¼ê´€ì„±ì„ ìœ„í•´ ì‰¼í‘œë¡œ êµ¬ë¶„ëœ ë¬¸ìì—´ë¡œ ì „ì†¡
     if (_selectedPerson.isNotEmpty)
       payload['self_intro3'] = _selectedPerson.join(',');
     if (_selectedSpecialty.isNotEmpty)
       payload['specialty'] = _selectedSpecialty;
+
+
     try {
-      // ±Ù¹«Áö ??Ä¡??º°µµ API??????
+      // ê·¼ë¬´ì§€ ìœ„ì¹˜ëŠ” ë³„ë„ APIë¡œ ì €ì¥
       if (selectedLocations.isNotEmpty) {
         final locationPayload = {
           'corpId': corpId,
@@ -698,11 +700,12 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       );
 
       if (response.statusCode == 200) {
+        print("í‚¤ì›Œë“œ ì •ë³´ ì €ì¥ ì„±ê³µ!");
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("??¿ö????º¸°¡ ????µÇ??½À??´Ù.")),
+          const SnackBar(content: Text("í‚¤ì›Œë“œ ì •ë³´ê°€ ì €ì¥ë˜ì—ˆìŠµë‹ˆë‹¤.")),
         );
 
-        // ??????°ø ????º» ??ÀÌ????µ¥??Æ®
+        // ì €ì¥ ì„±ê³µ í›„ ì›ë³¸ ë°ì´í„° ì—…ë°ì´íŠ¸
         _originalLocations = List<String>.from(selectedLocations);
         _originalJobExperience = List<String>.from(jobExperience);
         _originalMbtiList = List<String>.from(selectedMbtiList);
@@ -710,13 +713,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         _originalPerson = List<String>.from(_selectedPerson);
         _originalSpecialty = List<String>.from(_selectedSpecialty);
       } else {
+        print("ì €ì¥ ì‹¤íŒ¨: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("????¿¡ ??ÆĞ??½À??´Ù.")),
+          const SnackBar(content: Text("ì €ì¥ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.")),
         );
       }
     } catch (e) {
+      print("ì„œë²„ ì˜¤ë¥˜ ë°œìƒ: $e");
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("??¹ö??????°á????ÆĞ??½À??´Ù.")),
+        const SnackBar(content: Text("ì„œë²„ì™€ì˜ ì—°ê²°ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.")),
       );
     }
   }
@@ -736,7 +741,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     await saveCorpKeywordData();
   }
 
-  // Ã¼Å©¹Ú½º ??Á¬ (??´Ï¸ŞÀÌ????ÇÔ)
+  // ì²´í¬ë°•ìŠ¤ ìœ„ì ¯ (ì• ë‹ˆë©”ì´ì…˜ í¬í•¨)
   Widget _buildCheckboxItem({
     required String label,
     required bool isSelected,
@@ -802,7 +807,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??ÅÜ??ÄÁÅÙ??ºôµå
+  // ìŠ¤í…ë³„ ì»¨í…ì¸  ë¹Œë“œ
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
@@ -820,48 +825,48 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     }
   }
 
-  // ???? ÃÊ¼º ÃßÃâ ??¼ö
+  // í•œê¸€ ì´ˆì„± ì¶”ì¶œ í•¨ìˆ˜
   String getInitialConsonant(String text) {
     if (text.isEmpty) return '';
     final firstChar = text[0];
     final code = firstChar.codeUnitAt(0);
 
-    // ???? ??´ÏÄÚµå ¹üÀ§: AC00(°¡) ~ D7A3(??
+    // í•œê¸€ ìœ ë‹ˆì½”ë“œ ë²”ìœ„: AC00(ê°€) ~ D7A3(í£)
     if (code >= 0xAC00 && code <= 0xD7A3) {
       final initialIndex = (code - 0xAC00) ~/ (21 * 28);
       const initials = [
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??
+        'ã„±',
+        'ã„²',
+        'ã„´',
+        'ã„·',
+        'ã„¸',
+        'ã„¹',
+        'ã…',
+        'ã…‚',
+        'ã…ƒ',
+        'ã……',
+        'ã…†',
+        'ã…‡',
+        'ã…ˆ',
+        'ã…‰',
+        'ã…Š',
+        'ã…‹',
+        'ã…Œ',
+        'ã…',
+        'ã…'
       ];
       return initials[initialIndex];
     }
     return '';
   }
 
-  // ÃÊ¼º ??ÅÍ ¹öÆ° ??Á¬
+  // ì´ˆì„± í•„í„° ë²„íŠ¼ ìœ„ì ¯
   Widget _buildInitialFilter({
     required List<String> items,
     required String? selectedInitial,
     required Function(String?) onInitialSelected,
   }) {
-    // ??Á¦??Á¸Àç??´Â ÃÊ¼º??ÃßÃâ
+    // ì‹¤ì œë¡œ ì¡´ì¬í•˜ëŠ” ì´ˆì„±ë§Œ ì¶”ì¶œ
     final Set<String> availableInitials = {};
     for (final item in items) {
       final initial = getInitialConsonant(item);
@@ -870,27 +875,27 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       }
     }
 
-    // ÃÊ¼º????·Ä (?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ????¼­)
+    // ì´ˆì„±ì„ ì •ë ¬ (ã„±, ã„´, ã„·, ã„¹, ã…, ã…‚, ã……, ã…‡, ã…ˆ, ã…Š, ã…‹, ã…Œ, ã…, ã… ìˆœì„œ)
     const initialOrder = [
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??
+      'ã„±',
+      'ã„²',
+      'ã„´',
+      'ã„·',
+      'ã„¸',
+      'ã„¹',
+      'ã…',
+      'ã…‚',
+      'ã…ƒ',
+      'ã……',
+      'ã…†',
+      'ã…‡',
+      'ã…ˆ',
+      'ã…‰',
+      'ã…Š',
+      'ã…‹',
+      'ã…Œ',
+      'ã…',
+      'ã…'
     ];
     final sortedInitials = availableInitials.toList()
       ..sort((a, b) {
@@ -906,7 +911,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       spacing: 8.w,
       runSpacing: 8.h,
       children: [
-        // ??Ã¼ ¹öÆ°
+        // ì „ì²´ ë²„íŠ¼
         GestureDetector(
           onTap: () => onInitialSelected(null),
           child: Container(
@@ -916,7 +921,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               borderRadius: BorderRadius.circular(20.r),
             ),
             child: Text(
-              '??Ã¼',
+              'ì „ì²´',
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
@@ -928,7 +933,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             ),
           ),
         ),
-        // ÃÊ¼º ¹öÆ°??(??Á¦??Á¸Àç??´Â ÃÊ¼º????½Ã)
+        // ì´ˆì„± ë²„íŠ¼ë“¤ (ì‹¤ì œë¡œ ì¡´ì¬í•˜ëŠ” ì´ˆì„±ë§Œ í‘œì‹œ)
         ...sortedInitials.map((initial) {
           final isSelected = selectedInitial == initial;
           return GestureDetector(
@@ -955,12 +960,12 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??ÅÜ 0: ±Ù¹«Áö ??Ä¡ ??ÅÃ
+  // ìŠ¤í… 0: ê·¼ë¬´ì§€ ìœ„ì¹˜ ì„ íƒ
   Widget _buildLocationStep() {
-    // ??ºĞ·ù ¸ñ·Ï (?? ?? ????¼­)
+    // ëŒ€ë¶„ë¥˜ ëª©ë¡ (ã„±, ã„´, ã„· ìˆœì„œ)
     final sortedMainLocations = locationData.keys.toList()..sort();
 
-    // ÃÊ¼º ??ÅÍ ??¿ë
+    // ì´ˆì„± í•„í„° ì ìš©
     final filteredMainLocations = selectedLocationInitial == null
         ? sortedMainLocations
         : sortedMainLocations.where((location) {
@@ -971,7 +976,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '±Ù¹«Áö ??Ä¡????ÅÃ??ÁÖ??¿ä!',
+          'ê·¼ë¬´ì§€ ìœ„ì¹˜ë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -980,7 +985,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         ),
         SizedBox(height: 20.h),
 
-        // ??ÅÃ????Ä¡ ¸ñ·Ï ??½Ã
+        // ì„ íƒëœ ìœ„ì¹˜ ëª©ë¡ í‘œì‹œ
         if (selectedLocations.isNotEmpty) ...[
           Wrap(
             spacing: 8.w,
@@ -1013,11 +1018,11 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           SizedBox(height: 20.h),
         ],
 
-        // ??ºĞ·ù ??ÅÃ
+        // ëŒ€ë¶„ë¥˜ ì„ íƒ
         Text(
           selectedMainLocation != null
-              ? '$selectedMainLocation > ??ºĞ????ÅÃ'
-              : '??ºĞ·ù',
+              ? '$selectedMainLocation > ì†Œë¶„ë¥˜ ì„ íƒ'
+              : 'ëŒ€ë¶„ë¥˜',
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
@@ -1027,7 +1032,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         ),
         SizedBox(height: 8.h),
 
-        // ÃÊ¼º ??ÅÍ (??ºĞ·ù ??ÅÃ ÁßÀÌ ??´Ò ??¸¸ ??½Ã)
+        // ì´ˆì„± í•„í„° (ëŒ€ë¶„ë¥˜ ì„ íƒ ì¤‘ì´ ì•„ë‹ ë•Œë§Œ í‘œì‹œ)
         if (selectedMainLocation == null) ...[
           _buildInitialFilter(
             items: sortedMainLocations,
@@ -1055,10 +1060,10 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           }),
         ],
 
-        // ??ºĞ????ÅÃ
+        // ì†Œë¶„ë¥˜ ì„ íƒ
         if (selectedMainLocation != null) ...[
           SizedBox(height: 8.h),
-          // ??ºĞ??ÃÊ¼º ??ÅÍ
+          // ì†Œë¶„ë¥˜ ì´ˆì„± í•„í„°
           _buildInitialFilter(
             items: locationData[selectedMainLocation!] ?? [],
             selectedInitial: selectedSubLocationInitial,
@@ -1069,7 +1074,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             },
           ),
           SizedBox(height: 16.h),
-          // ÃÊ¼º ??ÅÍ ??¿ë????ºĞ??¸ñ·Ï
+          // ì´ˆì„± í•„í„° ì ìš©ëœ ì†Œë¶„ë¥˜ ëª©ë¡
           ...(locationData[selectedMainLocation!] ?? []).where((subLocation) {
             if (selectedSubLocationInitial == null) return true;
             return getInitialConsonant(subLocation) ==
@@ -1084,10 +1089,10 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               onTap: () {
                 setState(() {
                   if (isSelected) {
-                    // ??ÅÃ ??Á¦
+                    // ì„ íƒ í•´ì œ
                     selectedLocations.clear();
                   } else {
-                    // ±âÁ¸ ??ÅÃ ??°Å ????·Î ??ÅÃ (??ÀÏ ??ÅÃ)
+                    // ê¸°ì¡´ ì„ íƒ ì œê±° í›„ ìƒˆë¡œ ì„ íƒ (ë‹¨ì¼ ì„ íƒ)
                     selectedLocations.clear();
                     selectedLocations.add(locationStr);
                   }
@@ -1100,7 +1105,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // MBTI ÄÃ·³ ??Á¬ ºôµå
+  // MBTI ì»¬ëŸ¼ ìœ„ì ¯ ë¹Œë“œ
   Widget _buildMbtiColumn({
     required String title,
     required List<String> options,
@@ -1199,7 +1204,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // MBTI Á¶ÇÕ ??·¹????Á¬ (???? ??±â)
+  // MBTI ì¡°í•© í”„ë ˆì„ ìœ„ì ¯ (ì‘ì€ í¬ê¸°)
   Widget _buildMbtiCombinationCard(String mbti) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
@@ -1249,7 +1254,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??ÅÜ 1: MBTI ??ÅÃ
+  // ìŠ¤í… 1: MBTI ì„ íƒ
   Widget _buildMbtiStep() {
     final currentMbti = currentMbtiString;
     final canAdd =
@@ -1259,7 +1264,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'MBTI????ÅÃ??ÁÖ??¿ä! (ÃÖ?? 3??',
+          'MBTIë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”! (ìµœëŒ€ 3ê°œ)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1268,7 +1273,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         ),
         SizedBox(height: 20.h),
 
-        // ??ÅÃ??MBTI Á¶ÇÕ ??·¹??µé (???? ??±â)
+        // ì„ íƒëœ MBTI ì¡°í•© í”„ë ˆì„ë“¤ (ì‘ì€ í¬ê¸°)
         if (selectedMbtiList.isNotEmpty) ...[
           Wrap(
             spacing: 8.w,
@@ -1280,11 +1285,11 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           SizedBox(height: 20.h),
         ],
 
-        // MBTI ÄÁÆ®????·¹??
+        // MBTI ì»¨íŠ¸ë¡¤ í”„ë ˆì„
         Row(
           children: [
             _buildMbtiColumn(
-              title: '??³ÊÁö ¹æÇâ',
+              title: 'ì—ë„ˆì§€ ë°©í–¥',
               options: ['E', 'I'],
               selectedIndex: _mbtiEnergy,
               onChanged: (index) {
@@ -1295,7 +1300,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             ),
             SizedBox(width: 8.w),
             _buildMbtiColumn(
-              title: '??½Ä',
+              title: 'ì¸ì‹',
               options: ['S', 'N'],
               selectedIndex: _mbtiPerception,
               onChanged: (index) {
@@ -1306,7 +1311,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             ),
             SizedBox(width: 8.w),
             _buildMbtiColumn(
-              title: '??´Ü',
+              title: 'íŒë‹¨',
               options: ['T', 'F'],
               selectedIndex: _mbtiJudgment,
               onChanged: (index) {
@@ -1317,7 +1322,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             ),
             SizedBox(width: 8.w),
             _buildMbtiColumn(
-              title: '°èÈ¹??,
+              title: 'ê³„íšì„±',
               options: ['J', 'P'],
               selectedIndex: _mbtiPlanning,
               onChanged: (index) {
@@ -1329,7 +1334,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           ],
         ),
 
-        // Ãß?? ¹öÆ° (MBTI ÄÁÆ®????·¹??¹Ø¿¡ ¹èÄ¡)
+        // ì¶”ê°€ ë²„íŠ¼ (MBTI ì»¨íŠ¸ë¡¤ í”„ë ˆì„ ë°‘ì— ë°°ì¹˜)
         SizedBox(height: 20.h),
         SizedBox(
           width: double.infinity,
@@ -1343,11 +1348,11 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                         selectedMbtiList.add(currentMbti);
                       } else if (selectedMbtiList.length >= 3) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('ÃÖ?? 3°³±îÁö Ãß?? °¡??ÇÕ??´Ù.')),
+                          const SnackBar(content: Text('ìµœëŒ€ 3ê°œê¹Œì§€ ì¶”ê°€ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
                         );
                       } else if (selectedMbtiList.contains(currentMbti)) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('???? Ãß????MBTI??´Ï??')),
+                          const SnackBar(content: Text('ì´ë¯¸ ì¶”ê°€ëœ MBTIì…ë‹ˆë‹¤.')),
                         );
                       }
                     });
@@ -1362,7 +1367,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               ),
             ),
             child: Text(
-              'Ãß??',
+              'ì¶”ê°€',
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700,
@@ -1376,13 +1381,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??ÅÜ 2: ??°İ ??ÅÃ
+  // ìŠ¤í… 2: ì„±ê²© ì„ íƒ
   Widget _buildAppealStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '??°İ ??¿ö???? ??ÅÃ??ÁÖ??¿ä! (ÃÖ?? 3??',
+          'ì„±ê²© í‚¤ì›Œë“œë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”! (ìµœëŒ€ 3ê°œ)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1404,7 +1409,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                     appealList.add(appeal);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ÃÖ?? 3°³±îÁö ??ÅÃ °¡??ÇÕ??´Ù.')),
+                      const SnackBar(content: Text('ìµœëŒ€ 3ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
                     );
                   }
                 }
@@ -1416,13 +1421,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??ÅÜ 3: ??¶² ??Àç??Ã¤¿ë??°í ??³ª??
+  // ìŠ¤í… 3: ì–´ë–¤ ì¸ì¬ë¥¼ ì±„ìš©í•˜ê³  ì‹¶ë‚˜ìš”?
   Widget _buildPersonStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '??¶² ??Àç??Ã¤¿ë??°í ??³ª?? (ÃÖ?? 3??',
+          'ì–´ë–¤ ì¸ì¬ë¥¼ ì±„ìš©í•˜ê³  ì‹¶ë‚˜ìš”? (ìµœëŒ€ 3ê°œ)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1444,7 +1449,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                     _selectedPerson.add(person);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ÃÖ?? 3°³±îÁö ??ÅÃ °¡??ÇÕ??´Ù.')),
+                      const SnackBar(content: Text('ìµœëŒ€ 3ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
                     );
                   }
                 }
@@ -1456,13 +1461,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??ÅÜ 4: Áö??ÀÚ????¶² ºÎºĞ¿¡ ???? ??¼ö??ÁÖ°í ??³ª??
+  // ìŠ¤í… 4: ì§€ì›ìì˜ ì–´ë–¤ ë¶€ë¶„ì— ë†’ì€ ì ìˆ˜ë¥¼ ì£¼ê³  ì‹¶ë‚˜ìš”?
   Widget _buildSpecialtyStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Áö??ÀÚ????¶² ºÎºĞ¿¡ ???? ??¼ö??ÁÖ°í ??³ª?? (ÃÖ?? 3??',
+          'ì§€ì›ìì˜ ì–´ë–¤ ë¶€ë¶„ì— ë†’ì€ ì ìˆ˜ë¥¼ ì£¼ê³  ì‹¶ë‚˜ìš”? (ìµœëŒ€ 3ê°œ)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1484,7 +1489,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                     _selectedSpecialty.add(specialty);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ÃÖ?? 3°³±îÁö ??ÅÃ °¡??ÇÕ??´Ù.')),
+                      const SnackBar(content: Text('ìµœëŒ€ 3ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
                     );
                   }
                 }
@@ -1496,14 +1501,14 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     );
   }
 
-  // ??À½ ¹öÆ° ??¼º??????
+  // ë‹¤ìŒ ë²„íŠ¼ í™œì„±í™” ì—¬ë¶€
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
-        // ±Ù¹«Áö ??Ä¡: 1°³¸¸ ??ÅÃ??¾î ??À¸????¼º??
+        // ê·¼ë¬´ì§€ ìœ„ì¹˜: 1ê°œë§Œ ì„ íƒë˜ì–´ ìˆìœ¼ë©´ í™œì„±í™”
         return selectedLocations.length == 1;
       case 1:
-        return selectedMbtiList.isNotEmpty; // ÃÖ¼Ò 1????»ó ??ÅÃ??¾î????
+        return selectedMbtiList.isNotEmpty; // ìµœì†Œ 1ê°œ ì´ìƒ ì„ íƒë˜ì–´ì•¼ í•¨
       case 2:
         return appealList.isNotEmpty;
       case 3:
@@ -1515,18 +1520,18 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     }
   }
 
-  // ??À½ ??ÅÜ??·Î ??µ¿
+  // ë‹¤ìŒ ìŠ¤í…ìœ¼ë¡œ ì´ë™
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
 
-    // ??????°è??¼­ DB??????
+    // âœ… ê° ë‹¨ê³„ì—ì„œ DBì— ì €ì¥
     await _saveCurrentStepData();
 
-    // ??ºĞ????ÅÃ ÁßÀÌ????ºĞ·ù ÃÊ±â??ÇÏ????À½ ??ÅÜ??·Î
+    // ì†Œë¶„ë¥˜ ì„ íƒ ì¤‘ì´ë©´ ëŒ€ë¶„ë¥˜ ì´ˆê¸°í™”í•˜ê³  ë‹¤ìŒ ìŠ¤í…ìœ¼ë¡œ
     if (stepIndex == 0 && selectedMainLocation != null) {
       setState(() {
         selectedMainLocation = null;
-        selectedSubLocationInitial = null; // ??ºĞ??ÃÊ¼º ??ÅÍ ÃÊ±â??
+        selectedSubLocationInitial = null; // ì†Œë¶„ë¥˜ ì´ˆì„± í•„í„° ì´ˆê¸°í™”
       });
     }
 
@@ -1545,9 +1550,9 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     }
   }
 
-  /// ????°è??¼­ ??Àç ??ÀÌ???? DB??ºÎ??????
+  /// ê° ë‹¨ê³„ì—ì„œ í˜„ì¬ ë°ì´í„°ë¥¼ DBì— ë¶€ë¶„ ì €ì¥
   Future<void> _saveCurrentStepData() async {
-    // ??ÀÌ???? º¯°æµÇÁö ??¾Ò??¸é ??????Åµ
+    // ë°ì´í„°ê°€ ë³€ê²½ë˜ì§€ ì•Šì•˜ìœ¼ë©´ ì €ì¥ ìŠ¤í‚µ
     if (!_hasDataChanged) {
       return;
     }
@@ -1562,7 +1567,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     try {
       final Map<String, dynamic> payload = {'corpId': corpId};
 
-      // locations (±Ù¹«Áö ??Ä¡)
+      // locations (ê·¼ë¬´ì§€ ìœ„ì¹˜)
       if (selectedLocations.isNotEmpty) {
         payload['locations'] = selectedLocations;
       }
@@ -1570,15 +1575,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       if (selectedMbtiList.isNotEmpty) {
         payload['mbti'] = selectedMbtiList;
       }
-      // appeal_status (??°İ ??¿ö??
+      // appeal_status (ì„±ê²© í‚¤ì›Œë“œ)
       if (appealList.isNotEmpty) {
         payload['appeal_status'] = appealList;
       }
-      // self_intro3 (??Àç??
+      // self_intro3 (ì¸ì¬ìƒ)
       if (_selectedPerson.isNotEmpty) {
         payload['self_intro3'] = _selectedPerson;
       }
-      // specialty (???? °¡??
+      // specialty (í‰ê°€ ê°€ì¹˜)
       if (_selectedSpecialty.isNotEmpty) {
         payload['specialty'] = _selectedSpecialty;
       }
@@ -1590,7 +1595,8 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
-        // ??????°ø ????º» ??ÀÌ????µ¥??Æ®
+
+        // ì €ì¥ ì„±ê³µ í›„ ì›ë³¸ ë°ì´í„° ì—…ë°ì´íŠ¸
         if (res.statusCode == 200) {
           _originalLocations = List<String>.from(selectedLocations);
           _originalJobExperience = List<String>.from(jobExperience);
@@ -1600,17 +1606,18 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           _originalSpecialty = List<String>.from(_selectedSpecialty);
         }
       }
+
     } catch (e) {
     }
   }
 
-  // ??Àü ??ÅÜ??·Î ??µ¿
+  // ì´ì „ ìŠ¤í…ìœ¼ë¡œ ì´ë™
   void _previousStep() async {
-    // ??ºĞ????ÅÃ ÁßÀÌ????ºĞ·ù????µ¿ (Ã¼Å© ??Á¦)
+    // ì†Œë¶„ë¥˜ ì„ íƒ ì¤‘ì´ë©´ ëŒ€ë¶„ë¥˜ë¡œ ì´ë™ (ì²´í¬ í•´ì œ)
     if (stepIndex == 0 && selectedMainLocation != null) {
       setState(() {
         selectedMainLocation = null;
-        selectedSubLocationInitial = null; // ??ºĞ??ÃÊ¼º ??ÅÍ ÃÊ±â??
+        selectedSubLocationInitial = null; // ì†Œë¶„ë¥˜ ì´ˆì„± í•„í„° ì´ˆê¸°í™”
       });
       return;
     }
@@ -1629,7 +1636,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       }
     } else {
       if (widget.isEditMode) {
-        // ??Á¤ ¸ğµå????·Î??·Î ??µ¿
+        // ìˆ˜ì • ëª¨ë“œë©´ í”„ë¡œí•„ë¡œ ì´ë™
         if (mounted) {
           Navigator.of(context).pop(true);
         }
@@ -1652,7 +1659,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     }
   }
 
-  // ??´Ü ¹öÆ°
+  // í•˜ë‹¨ ë²„íŠ¼
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
 
@@ -1687,8 +1694,8 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                   child: Text(
                     (stepIndex > 0 ||
                             (stepIndex == 0 && selectedMainLocation != null))
-                        ? "??Àü"
-                        : "??·Î",
+                        ? "ì´ì „"
+                        : "ë’¤ë¡œ",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -1715,7 +1722,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
 
                               await saveCorpKeywordData();
 
-                              // ??°æ·Â ??·Â ÁøÇà ??ÅÂ ????(??Á¤ ¸ğµå°¡ ??´Ò ??¸¸)
+                              // âœ… ê²½ë ¥ ì…ë ¥ ì§„í–‰ ìƒíƒœ ì €ì¥ (ìˆ˜ì • ëª¨ë“œê°€ ì•„ë‹ ë•Œë§Œ)
                               if (!widget.isEditMode) {
                                 final prefs =
                                     await SharedPreferences.getInstance();
@@ -1733,10 +1740,10 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
 
                               if (mounted) {
                                 if (widget.isEditMode) {
-                                  // ??Á¤ ¸ğµå????·Î??·Î ??µ¿
+                                  // ìˆ˜ì • ëª¨ë“œë©´ í”„ë¡œí•„ë¡œ ì´ë™
                                   Navigator.of(context).pop(true);
                                 } else {
-                                  // Ã¼Å©??ÀÎ????¾÷ ??½Ã
+                                  // ì²´í¬í¬ì¸íŠ¸ íŒì—… í‘œì‹œ
                                   final prefs =
                                       await SharedPreferences.getInstance();
                                   final corpId = prefs.getString('corpId');
@@ -1744,10 +1751,10 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                                   showCheckPointPopupWithButtons(
                                     context,
                                     userId: corpId ?? '',
-                                    title: '¸ÅÄª???? ????????´Â Ãß?? ??º¸????·Â??½Ã°Ú¾î??',
-                                    yesButtonText: '??',
+                                    title: 'ë§¤ì¹­ì— í°! ë„ì›€ì´ ë˜ëŠ” ì¶”ê°€ ì •ë³´ë¥¼ ì…ë ¥í•˜ì‹œê² ì–´ìš”?',
+                                    yesButtonText: 'ë„¤!',
                                     onNoTap: () async {
-                                      // ??´Ï??¹öÆ°: ÁøÇà ??ÅÂ ???? ????À¸????µ¿
+                                      // ì•„ë‹ˆìš” ë²„íŠ¼: ì§„í–‰ ìƒíƒœ ì‚­ì œ í›„ í™ˆìœ¼ë¡œ ì´ë™
                                       final prefs =
                                           await SharedPreferences.getInstance();
                                       final corpId = prefs.getString('corpId');
@@ -1759,14 +1766,14 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                                       Navigator.of(context).pushReplacement(
                                         MaterialPageRoute(
                                           builder: (_) => MatchCardAllListCorp(
-                                            title: "??ÀÏ??,
+                                            title: "ë°ì¼ë¦¬",
                                             corpId: corpId ?? '',
                                           ),
                                         ),
                                       );
                                     },
                                     onYesTap: () {
-                                      // ?? ¹öÆ°: ??À½ ??ÀÌÁö????µ¿
+                                      // ë„¤! ë²„íŠ¼: ë‹¤ìŒ í˜ì´ì§€ë¡œ ì´ë™
                                       Navigator.of(context)
                                           .push(_createCardRoute());
                                     },
@@ -1800,7 +1807,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                           ),
                         )
                       : Text(
-                          isLastStep ? "???? : "??À½",
+                          isLastStep ? "ì €ì¥" : "ë‹¤ìŒ",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -1827,15 +1834,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
     final double navHeight =
         dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
-    // ??´Ü ¹öÆ° ??ÀÌ °è»ê (SafeArea ??ÇÔ)
+    // í•˜ë‹¨ ë²„íŠ¼ ë†’ì´ ê³„ì‚° (SafeArea í¬í•¨)
     final double bottomButtonHeight =
-        52.h + 32.r + media.viewPadding.bottom; // ¹öÆ° ??ÀÌ + padding + SafeArea
+        52.h + 32.r + media.viewPadding.bottom; // ë²„íŠ¼ ë†’ì´ + padding + SafeArea
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // ??´Ü ÄÜÅÙ????¿ª (??´Ü ¹öÆ° ??ÀÌ¸¸Å­ bottom padding Ãß??)
+          // ìƒë‹¨ ì½˜í…ì¸  ì˜ì—­ (í•˜ë‹¨ ë²„íŠ¼ ë†’ì´ë§Œí¼ bottom padding ì¶”ê°€)
           Positioned.fill(
             child: Padding(
               padding: EdgeInsets.only(bottom: bottomButtonHeight),
@@ -1855,7 +1862,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "±Ù¹«Áö ??Ä¡¡¤Áö??ÀÚ °æÇè¡¤MBTI¡¤??°İ ??º¸",
+                            "ê·¼ë¬´ì§€ ìœ„ì¹˜Â·ì§€ì›ì ê²½í—˜Â·MBTIÂ·ì„±ê²© ì •ë³´",
                             style: TextStyle(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.bold,
@@ -1874,7 +1881,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             ),
           ),
 
-          // ±×¶ó??ÀÌ????¹ö??ÀÌ (??Å©????¿¡????½Ã)
+          // ê·¸ë¼ë°ì´ì…˜ ì˜¤ë²„ë ˆì´ (ìŠ¤í¬ë¡¤ ì‹œì—ë§Œ í‘œì‹œ)
           if (_isScrolled)
             Positioned(
               top: navHeight,
@@ -1897,21 +1904,21 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               ),
             ),
 
-          // ??ºñ°ÔÀÌ????(ÃÖ»ó??¿¡ ??????¿ì??
+          // ë„¤ë¹„ê²Œì´ì…˜ ë°” (ìµœìƒë‹¨ì— ë®ì–´ì”Œìš°ê¸°)
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: '±â¾÷ ??º¸ ??·Ï',
-              isScrolled: false, // ???? ±×¶ó??ÀÌ??ºñÈ°??È­ (º°µµ ±×¶ó??ÀÌ????¹ö??ÀÌ ??¿ë)
-              onBack: null, // ??´õ????·Î ¹öÆ° ??°Å
+              title: 'ê¸°ì—… ì •ë³´ ë“±ë¡',
+              isScrolled: false, // ë‚´ë¶€ ê·¸ë¼ë°ì´ì…˜ ë¹„í™œì„±í™” (ë³„ë„ ê·¸ë¼ë°ì´ì…˜ ì˜¤ë²„ë ˆì´ ì‚¬ìš©)
+              onBack: null, // í—¤ë”ì˜ ë’¤ë¡œ ë²„íŠ¼ ì œê±°
               currentStep: 8,
               totalSteps: 9,
             ),
           ),
 
-          // ??´Ü ¹öÆ° (°íÁ¤)
+          // í•˜ë‹¨ ë²„íŠ¼ (ê³ ì •)
           Positioned(
             left: 0,
             right: 0,
@@ -1929,7 +1936,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       pageBuilder: (context, animation, secondaryAnimation) =>
           const corpCareerbasicState(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        // ??ÂÊ??¼­ ??¸¥ÂÊÀ¸????¶ó??µå
+        // ì™¼ìª½ì—ì„œ ì˜¤ë¥¸ìª½ìœ¼ë¡œ ìŠ¬ë¼ì´ë“œ
         final offsetAnimation = Tween<Offset>(
           begin: const Offset(1.0, 0.0),
           end: Offset.zero,
@@ -1947,7 +1954,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
   }
 }
 
-// Ã¼Å©¸¶Å© ±×¸®??Painter
+// ì²´í¬ë§ˆí¬ ê·¸ë¦¬ê¸° Painter
 class CheckmarkPainter extends CustomPainter {
   final double progress;
   final Color color;

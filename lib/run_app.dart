@@ -28,7 +28,7 @@ import 'input_data/corp/3_input_self_comment.dart';
 import 'input_data/corp/4_select_target_info.dart';
 import 'input_data/corp/5_select_job_opening_info.dart';
 // ✅ 7, 8번 페이지는 선택 사항이므로 import 제거
-import 'server_monitor.dart';
+import 'services/server_monitor.dart';
 // import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';

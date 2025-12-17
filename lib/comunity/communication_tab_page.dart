@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'noti_page.dart';
 import 'chat_main_page.dart';
@@ -81,8 +81,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
 
     _checkUnreadChats();
     _checkUnreadNotis();
-
-        '📌 전달된 값: userId=${widget.userId}, corpId=${widget.corpId}, type=${widget.currentUserType}');
 
     if (widget.fromChatExit) {
       _checkUnreadChats();
@@ -249,7 +247,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
           onNotificationRead: widget.onNotificationRead, // ✅ 알림 읽음 콜백 전달
         );
       case 1:
-            'Building ChatMainPage with userId: ${widget.userId}, corpId: ${widget.corpId}, currentUserType: ${widget.currentUserType}');
         return ChatMainPage(
           userId: widget.userId,
           corpId: widget.corpId,

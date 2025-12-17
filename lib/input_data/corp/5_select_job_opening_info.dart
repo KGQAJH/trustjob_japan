@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '4_select_target_info.dart'; // ??Àü ??ÀÌÁö
-import '6_select_target_type.dart'; // ??À½ ??ÀÌÁö
+import '4_select_target_info.dart'; // ì´ì „ í˜ì´ì§€
+import '6_select_target_type.dart'; // ë‹¤ìŒ í˜ì´ì§€
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart'; // ?? Lottie ??´Ï¸ŞÀÌ??
-import 'package:trustjob/config/app_config.dart'; // ????°æ ??Á¤ import
+import 'package:lottie/lottie.dart'; // â¬…ï¸ Lottie ì• ë‹ˆë©”ì´ì…˜
+import 'package:trustjob/config/app_config.dart'; // âœ… í™˜ê²½ ì„¤ì • import
 
 class CorpCareerInputTarget2 extends StatefulWidget {
-  final bool isEditMode; // ??Á¤ ¸ğµå ????
-  final Map<String, dynamic>? existingData; // ±âÁ¸ ??ÀÌ??
+  final bool isEditMode; // ìˆ˜ì • ëª¨ë“œ ì—¬ë¶€
+  final Map<String, dynamic>? existingData; // ê¸°ì¡´ ë°ì´í„°
 
   const CorpCareerInputTarget2({
     Key? key,
@@ -26,231 +26,231 @@ class CorpCareerInputTarget2 extends StatefulWidget {
 
 class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     with TickerProviderStateMixin {
-  // ??ÅÜ °ü??
-  int stepIndex = 0; // 0: ±¸ÀÎ Á÷Á¾, 1: Á÷Ã¥, 2: °æ·Â ??¹«, 3: ??¸Á ??Á÷ ±â°£, 4: ±Ş¿©
+  // ìŠ¤í… ê´€ë¦¬
+  int stepIndex = 0; // 0: êµ¬ì¸ ì§ì¢…, 1: ì§ì±…, 2: ê²½ë ¥ ìœ ë¬´, 3: í¬ë§ ì¬ì§ ê¸°ê°„, 4: ê¸‰ì—¬
 
-  /// ??ÅÃ??°ªµé
-  List<String> selectedJobs = []; // ??ÅÃ????Á÷??¸ñ·Ï (ÃÖ?? 3??
-  List<String> selectedWorkPositions = []; // ??ÅÃ??Á÷Ã¥ ¸ñ·Ï (ÃÖ?? 3??
-  String _selectedCareer = ""; // °æ·Â ??¹«
-  String _selectedWorkPeriod = ""; // ??¸Á ??Á÷ ±â°£
-  DateTime? _selectedWorkDate; // Ãâ±Ù °¡????Â¥
-  String _selectedWorkPay = ""; // ±Ş¿©
+  /// ì„ íƒëœ ê°’ë“¤
+  List<String> selectedJobs = []; // ì„ íƒëœ ì—…ì§ì¢… ëª©ë¡ (ìµœëŒ€ 3ê°œ)
+  List<String> selectedWorkPositions = []; // ì„ íƒëœ ì§ì±… ëª©ë¡ (ìµœëŒ€ 3ê°œ)
+  String _selectedCareer = ""; // ê²½ë ¥ ìœ ë¬´
+  String _selectedWorkPeriod = ""; // í¬ë§ ì¬ì§ ê¸°ê°„
+  DateTime? _selectedWorkDate; // ì¶œê·¼ ê°€ëŠ¥ ë‚ ì§œ
+  String _selectedWorkPay = ""; // ê¸‰ì—¬
 
-  // ±¸ÀÎ Á÷Á¾ ??ÅÃ ??ÅÂ
-  String? selectedMainCategory; // ??ÅÃ????ºĞ·ù
-  String? selectedCategoryInitial; // ??ÅÃ??ÃÊ¼º ??ÅÍ
+  // êµ¬ì¸ ì§ì¢… ì„ íƒ ìƒíƒœ
+  String? selectedMainCategory; // ì„ íƒëœ ëŒ€ë¶„ë¥˜
+  String? selectedCategoryInitial; // ì„ íƒëœ ì´ˆì„± í•„í„°
 
-  // ±¸Á÷Á÷Á¾ ??ÀÌ??(3_select_job_category.dart?? ??ÀÏ)
+  // êµ¬ì§ì§ì¢… ë°ì´í„° (3_select_job_category.dartì™€ ë™ì¼)
   final Map<String, List<String>> jobData = {
-    // 1. ??ºñ??Á÷
-    '??ºñ??Á÷': [
-      '¸ÅÀå°ü????¸Å',
-      '??Åë/¹°·ù',
-      '°í°´??ºñ????´ã',
-      '¹Ì¿ë/ºäÆ¼',
-      '??½Ä/Á¶¸®',
-      '¹Ù¸®????',
-      '??¹Ú/??Çà/°ü??,
-      '????/??Æ÷??,
-      '??º¥????·Î¸ğ¼Ç',
-      'ÁÖÂ÷/¹ß·¿',
-      '??³»/¸®¼Á??¸ÅÇ¥',
-      '¹İ·Á??¹°/??????,
-      '??º½/??¾ç/°£º´',
-      '¹è´Ş/??ÀÌ??,
+    // 1. ì„œë¹„ìŠ¤ì§
+    'ì„œë¹„ìŠ¤ì§': [
+      'ë§¤ì¥ê´€ë¦¬/íŒë§¤',
+      'ìœ í†µ/ë¬¼ë¥˜',
+      'ê³ ê°ì„œë¹„ìŠ¤/ìƒë‹´',
+      'ë¯¸ìš©/ë·°í‹°',
+      'ìŒì‹/ì¡°ë¦¬',
+      'ë°”ë¦¬ìŠ¤íƒ€',
+      'ìˆ™ë°•/ì—¬í–‰/ê´€ê´‘',
+      'ë ˆì €/ìŠ¤í¬ì¸ ',
+      'ì´ë²¤íŠ¸/í”„ë¡œëª¨ì…˜',
+      'ì£¼ì°¨/ë°œë ›',
+      'ì•ˆë‚´/ë¦¬ì…‰ì…˜/ë§¤í‘œ',
+      'ë°˜ë ¤ë™ë¬¼/í«ì¼€ì–´',
+      'ëŒë´„/ìš”ì–‘/ê°„ë³‘',
+      'ë°°ë‹¬/ë¼ì´ë”',
     ],
 
-    // 2. ??¹«??
-    '??¹«??: [
-      '°æ¿µ/±âÈ¹/??·«',
-      '??»ç/ÃÑ¹«/±³À°',
-      '??°è/??¹«/??¹«',
-      '¸¶????±¤°í/??º¸',
-      '¹ı¹«/??Çã/±ÔÁ¦',
-      '??¹«º¸Á¶/¹®¼­°ü??,
-      'ºñ¼­/??¿øÁö??,
-      '±¸¸Å/??Àç°ü??,
-      '°ø°ø??Á¤/°ø°ø±â??',
-      'CS/??¾÷°ü??,
+    // 2. ì‚¬ë¬´ì§
+    'ì‚¬ë¬´ì§': [
+      'ê²½ì˜/ê¸°íš/ì „ëµ',
+      'ì¸ì‚¬/ì´ë¬´/êµìœ¡',
+      'íšŒê³„/ì¬ë¬´/ì„¸ë¬´',
+      'ë§ˆì¼€íŒ…/ê´‘ê³ /í™ë³´',
+      'ë²•ë¬´/íŠ¹í—ˆ/ê·œì œ',
+      'ì‚¬ë¬´ë³´ì¡°/ë¬¸ì„œê´€ë¦¬',
+      'ë¹„ì„œ/ì„ì›ì§€ì›',
+      'êµ¬ë§¤/ìì¬ê´€ë¦¬',
+      'ê³µê³µí–‰ì •/ê³µê³µê¸°ê´€',
+      'CS/ì˜ì—…ê´€ë¦¬',
       'ESG/CSR',
     ],
 
-    // 3. ??»ê/±â¼ú??
-    '??»ê/±â¼ú??: [
-      '??Á¶/??»ê/Á¶¸³',
-      '??Àå/°Ë??Ãâ°í',
-      '??Áú°ü??°Ë??QC)',
-      '??»ê°ü??°øÁ¤°ü??,
-      '??ºñ/º¸Àü/??ºñ',
-      '??±â/??ÀÚ±â¼ú',
-      '±â°è/±İ¼Ó(CNC/¹Ğ????¹İ)',
-      '??µ¿Â÷Á¤??Â÷·®??ºñ',
-      '??Àü°ü??,
-      '??°æ/??±â¹°????,
+    // 3. ìƒì‚°/ê¸°ìˆ ì§
+    'ìƒì‚°/ê¸°ìˆ ì§': [
+      'ì œì¡°/ìƒì‚°/ì¡°ë¦½',
+      'í¬ì¥/ê²€ìˆ˜/ì¶œê³ ',
+      'í’ˆì§ˆê´€ë¦¬/ê²€ì‚¬(QC)',
+      'ìƒì‚°ê´€ë¦¬/ê³µì •ê´€ë¦¬',
+      'ì„¤ë¹„/ë³´ì „/ì •ë¹„',
+      'ì „ê¸°/ì „ìê¸°ìˆ ',
+      'ê¸°ê³„/ê¸ˆì†(CNC/ë°€ë§/ì„ ë°˜)',
+      'ìë™ì°¨ì •ë¹„/ì°¨ëŸ‰ì •ë¹„',
+      'ì•ˆì „ê´€ë¦¬',
+      'í™˜ê²½/íê¸°ë¬¼ê´€ë¦¬',
     ],
 
-    // 4. IT/°³¹ß
-    'IT/°³¹ß': [
-      '??°³??,
-      '??°³??,
-      '°ÔÀÓ°³¹ß',
-      '??·Ğ??¿£??¹é¿£??,
-      '??ÀÌ??AI/ML',
-      'DB/??Æ®??Å©/º¸¾È',
-      '??¶ó??µå/DevOps',
-      'HW/??º£??µå',
-      'QA/??½º??,
-      'IT±âÈ¹/PM',
-      'IT??¿µ/??Å©??ÄÃÁö??,
+    // 4. IT/ê°œë°œ
+    'IT/ê°œë°œ': [
+      'ì›¹ê°œë°œ',
+      'ì•±ê°œë°œ',
+      'ê²Œì„ê°œë°œ',
+      'í”„ë¡ íŠ¸ì—”ë“œ/ë°±ì—”ë“œ',
+      'ë°ì´í„°/AI/ML',
+      'DB/ë„¤íŠ¸ì›Œí¬/ë³´ì•ˆ',
+      'í´ë¼ìš°ë“œ/DevOps',
+      'HW/ì„ë² ë””ë“œ',
+      'QA/í…ŒìŠ¤í„°',
+      'ITê¸°íš/PM',
+      'ITìš´ì˜/í…Œí¬ë‹ˆì»¬ì§€ì›',
     ],
 
-    // 5. ??ÀÚ??
-    '??ÀÚ??: [
-      '±×·¡??µğ??ÀÎ',
-      '??¸ğ¹Ù??µğ??ÀÎ',
-      'UI/UX??ÀÚ??,
-      '??Ç°/??¾÷??ÀÚ??,
-      '¸ğ¼Ç±×·¡????»ó',
-      '3D??ÀÚ??,
-      '??¼Ç??ÀÚ??,
-      '??Å×¸®¾î??ÀÚ??,
+    // 5. ë””ìì¸
+    'ë””ìì¸': [
+      'ê·¸ë˜í”½ë””ìì¸',
+      'ì›¹/ëª¨ë°”ì¼ë””ìì¸',
+      'UI/UXë””ìì¸',
+      'ì œí’ˆ/ì‚°ì—…ë””ìì¸',
+      'ëª¨ì…˜ê·¸ë˜í”½/ì˜ìƒ',
+      '3Dë””ìì¸',
+      'íŒ¨ì…˜ë””ìì¸',
+      'ì¸í…Œë¦¬ì–´ë””ìì¸',
     ],
 
-    // 6. ??¾÷/??¸Å
-    '??¾÷/??¸Å': [
-      '??¾÷°ü??Áö??,
-      '??¾÷±âÈ¹/??·«',
-      'B2B/¹ıÀÎ??¾÷',
-      'B2C/??¸Å??¾÷',
-      '±â¼ú??¾÷',
-      '??¿Ü??¾÷',
-      'MD(??Ç°±âÈ¹)',
-      '??·¹¸¶??????¿ô¹Ù¿î??,
+    // 6. ì˜ì—…/íŒë§¤
+    'ì˜ì—…/íŒë§¤': [
+      'ì˜ì—…ê´€ë¦¬/ì§€ì›',
+      'ì˜ì—…ê¸°íš/ì „ëµ',
+      'B2B/ë²•ì¸ì˜ì—…',
+      'B2C/ì†Œë§¤ì˜ì—…',
+      'ê¸°ìˆ ì˜ì—…',
+      'í•´ì™¸ì˜ì—…',
+      'MD(ìƒí’ˆê¸°íš)',
+      'í…”ë ˆë§ˆì¼€íŒ…/ì•„ì›ƒë°”ìš´ë“œ',
     ],
 
-    // 7. °Ç¼³/°ÇÃà
-    '°Ç¼³/°ÇÃà': [
-      '°ÇÃà??°è/°¨¸®',
-      '??¸ñ??°è/°¨¸®',
-      '??Àå°ü????°ø',
-      '??±â/??½Å/??¹æ??ºñ',
-      '°Ç¼³±â¼ú/??Àü°ü??,
-      '??Å×¸®¾î??°ø/??³»°ÇÃà',
-      '°Ç¼³??ºñ??Àü',
+    // 7. ê±´ì„¤/ê±´ì¶•
+    'ê±´ì„¤/ê±´ì¶•': [
+      'ê±´ì¶•ì„¤ê³„/ê°ë¦¬',
+      'í† ëª©ì„¤ê³„/ê°ë¦¬',
+      'í˜„ì¥ê´€ë¦¬/ì‹œê³µ',
+      'ì „ê¸°/í†µì‹ /ì†Œë°©ì„¤ë¹„',
+      'ê±´ì„¤ê¸°ìˆ /ì•ˆì „ê´€ë¦¬',
+      'ì¸í…Œë¦¬ì–´ì‹œê³µ/ì‹¤ë‚´ê±´ì¶•',
+      'ê±´ì„¤ì¥ë¹„ìš´ì „',
     ],
 
-    // 8. ??·á/º¸°Ç
-    '??·á/º¸°Ç': [
-      '??»ç',
-      '??»ç',
-      '°£È£/°£È£Á¶¹«??,
-      '¹°¸®Ä¡·á/??¾÷Ä¡·á',
-      '¹æ»ç??»ç/??»óº´¸®',
-      'Ä¡°ú??»ı/Ä¡±â??,
-      'º¸°Ç/??»ı/°Ë??,
-      '??·á±â±â/??¾à',
-      '??»ó??Çè/CRA',
+    // 8. ì˜ë£Œ/ë³´ê±´
+    'ì˜ë£Œ/ë³´ê±´': [
+      'ì˜ì‚¬',
+      'ì•½ì‚¬',
+      'ê°„í˜¸/ê°„í˜¸ì¡°ë¬´ì‚¬',
+      'ë¬¼ë¦¬ì¹˜ë£Œ/ì‘ì—…ì¹˜ë£Œ',
+      'ë°©ì‚¬ì„ ì‚¬/ì„ìƒë³‘ë¦¬',
+      'ì¹˜ê³¼ìœ„ìƒ/ì¹˜ê¸°ê³µ',
+      'ë³´ê±´/ìœ„ìƒ/ê²€ì‚¬',
+      'ì˜ë£Œê¸°ê¸°/ì œì•½',
+      'ì„ìƒì‹œí—˜/CRA',
     ],
 
-    // 9. ±³À°
-    '±³À°': [
-      '??Ä¡??ÃÊµî±³À°',
-      'Áßµî±³À°',
-      '°íµî±³À°',
-      '??¿ø°­»ç',
-      '±â¾÷±³À°/°­»ç',
-      'Á÷¾÷??·Ã/??°İ±³À°',
-      '??±¹??±³??TESOL/??±¹??????',
-      '??¶ó??±³????¸®??ÀÌ??°­??,
+    // 9. êµìœ¡
+    'êµìœ¡': [
+      'ìœ ì¹˜ì›/ì´ˆë“±êµìœ¡',
+      'ì¤‘ë“±êµìœ¡',
+      'ê³ ë“±êµìœ¡',
+      'í•™ì›ê°•ì‚¬',
+      'ê¸°ì—…êµìœ¡/ê°•ì‚¬',
+      'ì§ì—…í›ˆë ¨/ìê²©êµìœ¡',
+      'í•œêµ­ì–´êµìœ¡(TESOL/ì™¸êµ­ì¸ì§€ë„)',
+      'ì˜¨ë¼ì¸êµìœ¡/í¬ë¦¬ì—ì´í„°ê°•ì˜',
     ],
 
-    // 10. ¹Ìµğ??
-    '¹Ìµğ??: [
-      '¹æ¼Û/ÃÔ¿µ/Á¶¸í',
-      '??¿¹/¸Å´ÏÁö¸ÕÆ®',
-      'ÃâÆÇ/??Áı/±³Á¤',
-      '±¤°í/Ä«ÇÇ??ÀÌ??,
-      '??·Ğ/??¹®/±âÀÚ',
-      '??Åä±×·¡????»óÃÔ¿µ',
-      '??¸®??ÀÌ????Æ©??,
+    // 10. ë¯¸ë””ì–´
+    'ë¯¸ë””ì–´': [
+      'ë°©ì†¡/ì´¬ì˜/ì¡°ëª…',
+      'ì—°ì˜ˆ/ë§¤ë‹ˆì§€ë¨¼íŠ¸',
+      'ì¶œíŒ/í¸ì§‘/êµì •',
+      'ê´‘ê³ /ì¹´í”¼ë¼ì´íŒ…',
+      'ì–¸ë¡ /ì‹ ë¬¸/ê¸°ì',
+      'í¬í† ê·¸ë˜í¼/ì˜ìƒì´¬ì˜',
+      'í¬ë¦¬ì—ì´í„°/ìœ íŠœë²„',
     ],
 
-    // 11. ??¹®??
-    '??¹®??: [
-      '±İÀ¶/º¸Çè',
-      '¹ı·ü/º¯????¹«',
-      '??°è/??¹«/°¨»ç',
-      'º¯¸®»ç/??Çã',
-      '¹ø¿ª/??¿ª',
-      'ÄÁ¼³??°æ¿µ/??·«)',
-      '??´ã/??¸®/ÄÚÄª',
+    // 11. ì „ë¬¸ì§
+    'ì „ë¬¸ì§': [
+      'ê¸ˆìœµ/ë³´í—˜',
+      'ë²•ë¥ /ë³€í˜¸/ë…¸ë¬´',
+      'íšŒê³„/ì„¸ë¬´/ê°ì‚¬',
+      'ë³€ë¦¬ì‚¬/íŠ¹í—ˆ',
+      'ë²ˆì—­/í†µì—­',
+      'ì»¨ì„¤íŒ…(ê²½ì˜/ì „ëµ)',
+      'ìƒë‹´/ì‹¬ë¦¬/ì½”ì¹­',
     ],
 
-    // 12. ±â??
-    '±â??': [
-      '??Àü/¹è¼Û',
-      '°æºñ/º¸¾È',
-      '????/¹ÌÈ­',
-      '??¼³°ü??ÁÖÅÃ°ü??,
-      '??¼ø??¹«',
-      '??¸²??¾÷',
-      '??¼­ºñ½º/Áö??,
-      '±â??',
+    // 12. ê¸°íƒ€
+    'ê¸°íƒ€': [
+      'ìš´ì „/ë°°ì†¡',
+      'ê²½ë¹„/ë³´ì•ˆ',
+      'ì²­ì†Œ/ë¯¸í™”',
+      'ì‹œì„¤ê´€ë¦¬/ì£¼íƒê´€ë¦¬',
+      'ë‹¨ìˆœë…¸ë¬´',
+      'ë†ë¦¼ì–´ì—…',
+      'í€µì„œë¹„ìŠ¤/ì§€ì…',
+      'ê¸°íƒ€',
     ],
   };
 
-  // Á÷Ã¥ ??¼Ç (6_select_target_type.dart??¼­ °¡??¿È)
+  // ì§ì±… ì˜µì…˜ (6_select_target_type.dartì—ì„œ ê°€ì ¸ì˜´)
   final List<String> _positionOptions = [
-    "????ÀÌ??,
-    "??¿ø",
-    "??»ç",
-    "ºÎ??,
-    "Â÷Àå",
-    "°úÀå",
-    "????,
-    "??Æ®??,
-    "¸Å´Ï??",
-    "¸®´õ",
-    "????,
-    "ÁÖÀÓ",
-    "??¿ø",
-    "??ÀÔ",
+    "ëŒ€í‘œì´ì‚¬",
+    "ì„ì›",
+    "ì´ì‚¬",
+    "ë¶€ì¥",
+    "ì°¨ì¥",
+    "ê³¼ì¥",
+    "íŒ€ì¥",
+    "íŒŒíŠ¸ì¥",
+    "ë§¤ë‹ˆì €",
+    "ë¦¬ë”",
+    "ëŒ€ë¦¬",
+    "ì£¼ì„",
+    "ì‚¬ì›",
+    "ì‹ ì…",
   ];
 
-  // °æ·Â ??¹« ??¼Ç
+  // ê²½ë ¥ ìœ ë¬´ ì˜µì…˜
   final List<String> _careerOptions = [
-    '1??Â÷',
-    '2??Â÷',
-    '3??Â÷ ??»ó',
-    '5??Â÷ ??»ó',
-    '10??Â÷ ??»ó',
-    '???? ??À½',
+    '1ë…„ì°¨',
+    '2ë…„ì°¨',
+    '3ë…„ì°¨ ì´ìƒ',
+    '5ë…„ì°¨ ì´ìƒ',
+    '10ë…„ì°¨ ì´ìƒ',
+    'ìƒê´€ ì—†ìŒ',
   ];
 
-  // ??¸Á ??Á÷ ±â°£ ??¼Ç (User?? ??ÀÏ)
+  // í¬ë§ ì¬ì§ ê¸°ê°„ ì˜µì…˜ (Userì™€ í†µì¼)
   final List<String> _workPeriodOptions = [
-    '1°³¿ù',
-    '3°³¿ù',
-    '6°³¿ù',
-    '1????»ó',
-    '??????À½',
+    '1ê°œì›”',
+    '3ê°œì›”',
+    '6ê°œì›”',
+    '1ë…„ ì´ìƒ',
+    'ìƒê´€ì—†ìŒ',
   ];
 
-  // ±Ş¿© ??¼Ç
+  // ê¸‰ì—¬ ì˜µì…˜
   final List<String> _payOptions = [
-    '??ÀÇ',
-    'ÃÖ????±Ş ??»ó',
-    '??????À½',
+    'í˜‘ì˜',
+    'ìµœì €ì‹œê¸‰ ì´ìƒ',
+    'ìƒê´€ì—†ìŒ',
   ];
 
-  // Ã¼Å©¹Ú½º ??´Ï¸ŞÀÌ??ÄÁÆ®·Ñ·¯
+  // ì²´í¬ë°•ìŠ¤ ì• ë‹ˆë©”ì´ì…˜ ì»¨íŠ¸ë¡¤ëŸ¬
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
-  /// ??ÀÌ??????ÁßÀÎÁö ????
+  /// ë°ì´í„° ì €ì¥ ì¤‘ì¸ì§€ ì—¬ë¶€
   bool _isSaving = false;
 
-  // Áßº¹ ????¹æ??????ÇÑ ??º» ??ÀÌ??????
+  // ì¤‘ë³µ ì €ì¥ ë°©ì§€ë¥¼ ìœ„í•œ ì›ë³¸ ë°ì´í„° ì €ì¥
   List<String> _originalJobs = [];
   List<String> _originalWorkPositions = [];
   String _originalCareer = "";
@@ -258,7 +258,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
   DateTime? _originalWorkDate;
   String _originalWorkPay = "";
 
-  // ??ÀÌ??º¯?????? ??ÀÎ
+  // ë°ì´í„° ë³€ê²½ ì—¬ë¶€ í™•ì¸
   bool get _hasDataChanged {
     if (!_listEquals(selectedJobs, _originalJobs)) return true;
     if (!_listEquals(selectedWorkPositions, _originalWorkPositions))
@@ -289,11 +289,11 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
 
-    // ??Á¤ ¸ğµå??±âÁ¸ ??ÀÌ??·Îµå, ??´Ï??DB??¼­ º¹¿ø
+    // ìˆ˜ì • ëª¨ë“œë©´ ê¸°ì¡´ ë°ì´í„° ë¡œë“œ, ì•„ë‹ˆë©´ DBì—ì„œ ë³µì›
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadDataFromDB(); // ??DB??¼­ ??ÀÌ??º¹¿ø
+      _loadDataFromDB(); // âœ… DBì—ì„œ ë°ì´í„° ë³µì›
     }
   }
 
@@ -325,7 +325,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     }
   }
 
-  /// DB??¼­ ??ÀÌ??º¹¿ø
+  /// DBì—ì„œ ë°ì´í„° ë³µì›
   Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
@@ -342,18 +342,18 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           final data = json['data'];
           if (mounted) {
             setState(() {
-              // DB??¼­ ·Îµå????À§ ??????"??À§???? > ??À§????" ??½Ä??·Î º¯??
+              // DBì—ì„œ ë¡œë“œí•œ í•˜ìœ„ í•­ëª©ì„ "ìƒìœ„í•­ëª© > í•˜ìœ„í•­ëª©" í˜•ì‹ìœ¼ë¡œ ë³€í™˜
               final loadedJobs = List<String>.from(data['jobs'] ?? []);
               selectedJobs = loadedJobs.map((job) {
-                // ???? ">"°¡ ??ÇÔ??¾î ??À¸??±×??????¿ë
+                // ì´ë¯¸ ">"ê°€ í¬í•¨ë˜ì–´ ìˆìœ¼ë©´ ê·¸ëŒ€ë¡œ ì‚¬ìš©
                 if (job.contains('>')) return job;
-                // ??À§ ????????´Â °æ¿ì, ??À§ ???? Ã£±â
+                // í•˜ìœ„ í•­ëª©ë§Œ ìˆëŠ” ê²½ìš°, ìƒìœ„ í•­ëª© ì°¾ê¸°
                 for (final category in jobData.keys) {
                   if (jobData[category]!.contains(job)) {
                     return '$category > $job';
                   }
                 }
-                return job; // ¸ÅÄª??´Â ??À§ ????????À¸??±×????
+                return job; // ë§¤ì¹­ë˜ëŠ” ìƒìœ„ í•­ëª©ì´ ì—†ìœ¼ë©´ ê·¸ëŒ€ë¡œ
               }).toList();
               selectedWorkPositions =
                   List<String>.from(data['work_positions'] ?? []);
@@ -374,7 +374,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
               }
               _selectedWorkPay = data['pay']?.toString() ?? "";
 
-              // ??º» ??ÀÌ??????(Áßº¹ ????¹æ????
+              // ì›ë³¸ ë°ì´í„° ì €ì¥ (ì¤‘ë³µ ì €ì¥ ë°©ì§€ìš©)
               _originalJobs = List<String>.from(selectedJobs);
               _originalWorkPositions = List<String>.from(selectedWorkPositions);
               _originalCareer = _selectedCareer;
@@ -391,18 +391,18 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
-      // ±âÁ¸ ??ÀÌ???? "??À§???? > ??À§????" ??½Ä??·Î º¯??
+      // ê¸°ì¡´ ë°ì´í„°ë¥¼ "ìƒìœ„í•­ëª© > í•˜ìœ„í•­ëª©" í˜•ì‹ìœ¼ë¡œ ë³€í™˜
       final parsedJobs = parseList(jobPref['jobs']);
       selectedJobs = parsedJobs.map((job) {
-        // ???? ">"°¡ ??ÇÔ??¾î ??À¸??±×??????¿ë
+        // ì´ë¯¸ ">"ê°€ í¬í•¨ë˜ì–´ ìˆìœ¼ë©´ ê·¸ëŒ€ë¡œ ì‚¬ìš©
         if (job.contains('>')) return job;
-        // ??À§ ????????´Â °æ¿ì, ??À§ ???? Ã£±â
+        // í•˜ìœ„ í•­ëª©ë§Œ ìˆëŠ” ê²½ìš°, ìƒìœ„ í•­ëª© ì°¾ê¸°
         for (final category in jobData.keys) {
           if (jobData[category]!.contains(job)) {
             return '$category > $job';
           }
         }
-        return job; // ¸ÅÄª??´Â ??À§ ????????À¸??±×????
+        return job; // ë§¤ì¹­ë˜ëŠ” ìƒìœ„ í•­ëª©ì´ ì—†ìœ¼ë©´ ê·¸ëŒ€ë¡œ
       }).toList();
       selectedWorkPositions = parseList(jobPref['work_positions']);
       _selectedCareer = jobPref['career']?.toString() ?? "";
@@ -451,12 +451,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             .toList();
       }
     } catch (e) {
+      print("parseList ì˜¤ë¥˜: $e");
     }
     return [];
   }
 
   Future<void> _saveJobData() async {
-    // ??ÀÌ???? º¯°æµÇÁö ??¾Ò??¸é ??????Åµ
+    // ë°ì´í„°ê°€ ë³€ê²½ë˜ì§€ ì•Šì•˜ìœ¼ë©´ ì €ì¥ ìŠ¤í‚µ
     if (!_hasDataChanged) {
       return;
     }
@@ -466,23 +467,24 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
     if (corpId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("·Î±×??ÀÌ ??¿ä??´Ï??")),
+        SnackBar(content: Text("ë¡œê·¸ì¸ì´ í•„ìš”í•©ë‹ˆë‹¤.")),
       );
+      print("ìœ ì € ID ì—†ìŒ - ë°ì´í„° ì €ì¥ ì¤‘ë‹¨");
       return;
     }
 
-    // ?????? ">" ±âÁ¡??·Î ??¸¥??????À§ ????)??????
+    // ì €ì¥ ì‹œ: ">" ê¸°ì ìœ¼ë¡œ ì˜¤ë¥¸ìª½ ê°’(í•˜ìœ„ í•­ëª©)ë§Œ ì €ì¥
     final jobsForStorage = selectedJobs.map((job) {
       if (job.contains('>')) {
-        // ">" ±âÁ¡??·Î ??¸¥??°ª¸¸ ÃßÃâ
+        // ">" ê¸°ì ìœ¼ë¡œ ì˜¤ë¥¸ìª½ ê°’ë§Œ ì¶”ì¶œ
         return job.split('>').last.trim();
       }
-      return job; // ">"°¡ ??À¸??±×????????
+      return job; // ">"ê°€ ì—†ìœ¼ë©´ ê·¸ëŒ€ë¡œ ì €ì¥
     }).toList();
 
     final Map<String, dynamic> jobData = {
       'corpId': corpId,
-      'jobs': jobsForStorage, // ??À§ ??????????
+      'jobs': jobsForStorage, // í•˜ìœ„ í•­ëª©ë§Œ ì €ì¥
       'work_positions': selectedWorkPositions,
       'career': _selectedCareer,
       'period': _selectedWorkPeriod,
@@ -503,11 +505,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       );
 
       if (response.statusCode == 200) {
+        print("ê·¼ë¬´ ì •ë³´ ì €ì¥ ì„±ê³µ!");
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("±Ù¹« ??º¸°¡ ????µÇ??½À??´Ù.")),
+          SnackBar(content: Text("ê·¼ë¬´ ì •ë³´ê°€ ì €ì¥ë˜ì—ˆìŠµë‹ˆë‹¤.")),
         );
 
-        // ??????°ø ????º» ??ÀÌ????µ¥??Æ®
+        // ì €ì¥ ì„±ê³µ í›„ ì›ë³¸ ë°ì´í„° ì—…ë°ì´íŠ¸
         _originalJobs = List<String>.from(selectedJobs);
         _originalWorkPositions = List<String>.from(selectedWorkPositions);
         _originalCareer = _selectedCareer;
@@ -515,18 +518,20 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
         _originalWorkDate = _selectedWorkDate;
         _originalWorkPay = _selectedWorkPay;
       } else {
+        print("ì €ì¥ ì‹¤íŒ¨: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("????¿¡ ??ÆĞ??½À??´Ù.")),
+          SnackBar(content: Text("ì €ì¥ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.")),
         );
       }
     } catch (e) {
+      print("ì„œë²„ ì˜¤ë¥˜ ë°œìƒ: $e");
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("??¹ö??????°á????ÆĞ??½À??´Ù.")),
+        SnackBar(content: Text("ì„œë²„ì™€ì˜ ì—°ê²°ì— ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤.")),
       );
     }
   }
 
-  // ???? ÃÊ¼º ÃßÃâ ??¼ö
+  // í•œê¸€ ì´ˆì„± ì¶”ì¶œ í•¨ìˆ˜
   String getInitialConsonant(String text) {
     if (text.isEmpty) return '';
     final firstChar = text[0];
@@ -535,32 +540,32 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     if (code >= 0xAC00 && code <= 0xD7A3) {
       final initialIndex = (code - 0xAC00) ~/ (21 * 28);
       const initials = [
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??,
-        '??
+        'ã„±',
+        'ã„²',
+        'ã„´',
+        'ã„·',
+        'ã„¸',
+        'ã„¹',
+        'ã…',
+        'ã…‚',
+        'ã…ƒ',
+        'ã……',
+        'ã…†',
+        'ã…‡',
+        'ã…ˆ',
+        'ã…‰',
+        'ã…Š',
+        'ã…‹',
+        'ã…Œ',
+        'ã…',
+        'ã…'
       ];
       return initials[initialIndex];
     }
     return '';
   }
 
-  // ÃÊ¼º ??ÅÍ ¹öÆ° ??Á¬
+  // ì´ˆì„± í•„í„° ë²„íŠ¼ ìœ„ì ¯
   Widget _buildInitialFilter({
     required List<String> items,
     required String? selectedInitial,
@@ -575,25 +580,25 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     }
 
     const initialOrder = [
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??,
-      '??
+      'ã„±',
+      'ã„²',
+      'ã„´',
+      'ã„·',
+      'ã„¸',
+      'ã„¹',
+      'ã…',
+      'ã…‚',
+      'ã…ƒ',
+      'ã……',
+      'ã…†',
+      'ã…‡',
+      'ã…ˆ',
+      'ã…‰',
+      'ã…Š',
+      'ã…‹',
+      'ã…Œ',
+      'ã…',
+      'ã…'
     ];
     final sortedInitials = availableInitials.toList()
       ..sort((a, b) {
@@ -618,7 +623,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
               borderRadius: BorderRadius.circular(20.r),
             ),
             child: Text(
-              '??Ã¼',
+              'ì „ì²´',
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
@@ -656,7 +661,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // Ã¼Å©¹Ú½º ??Á¬ (??´Ï¸ŞÀÌ????ÇÔ)
+  // ì²´í¬ë°•ìŠ¤ ìœ„ì ¯ (ì• ë‹ˆë©”ì´ì…˜ í¬í•¨)
   Widget _buildCheckboxItem({
     required String label,
     required bool isSelected,
@@ -722,7 +727,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // ??ÅÜ??ÄÁÅÙ??ºôµå
+  // ìŠ¤í…ë³„ ì»¨í…ì¸  ë¹Œë“œ
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
@@ -740,13 +745,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     }
   }
 
-  // ??ÅÜ 0: ±¸ÀÎ Á÷Á¾ ??ÅÃ (¸ŞÀÎ/??ºê)
+  // ìŠ¤í… 0: êµ¬ì¸ ì§ì¢… ì„ íƒ (ë©”ì¸/ì„œë¸Œ)
   Widget _buildJobCategoryStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '±¸ÀÎ Á÷Á¾????ÅÃ??ÁÖ??¿ä! (ÃÖ?? 3??',
+          'êµ¬ì¸ ì§ì¢…ì„ ì„ íƒí•´ì£¼ì„¸ìš”! (ìµœëŒ€ 3ê°œ)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -755,13 +760,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
         ),
         SizedBox(height: 20.h),
 
-        // ??ÅÃ??Á÷Á¾ ¸ñ·Ï ??½Ã
+        // ì„ íƒëœ ì§ì¢… ëª©ë¡ í‘œì‹œ
         if (selectedJobs.isNotEmpty) ...[
           Wrap(
             spacing: 8.w,
             runSpacing: 8.h,
             children: selectedJobs.map((job) {
-              // UI ??½Ã: "??À§???? > ??À§????" ??½Ä (">" ??ÇÔ)
+              // UI í‘œì‹œ: "ìƒìœ„í•­ëª© > í•˜ìœ„í•­ëª©" í˜•ì‹ (">" í¬í•¨)
               final displayText = job.contains('>') ? job : job;
               return Chip(
                 label: Text(
@@ -841,9 +846,9 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             if (selectedCategoryInitial == null) return true;
             return getInitialConsonant(job) == selectedCategoryInitial;
           }).map((job) {
-            // ??Ä«Å×°í¸® ??ÇÔ????Ã¼ ¹®ÀÚ??·Î ºñ±³ (UI ??½Ã?? "??À§???? > ??À§????")
+            // âœ… ì¹´í…Œê³ ë¦¬ í¬í•¨í•œ ì „ì²´ ë¬¸ìì—´ë¡œ ë¹„êµ (UI í‘œì‹œìš©: "ìƒìœ„í•­ëª© > í•˜ìœ„í•­ëª©")
             final fullJobName = '$selectedMainCategory > $job';
-            // UI ??½Ã??À¸??ºñ±³ (">" ??ÇÔ)
+            // UI í‘œì‹œìš©ìœ¼ë¡œ ë¹„êµ (">" í¬í•¨)
             final isSelected = selectedJobs.any((j) => j == fullJobName || (j.contains('>') && j.split('>').last.trim() == job));
             return _buildCheckboxItem(
               label: job,
@@ -851,16 +856,16 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
               onTap: () {
                 setState(() {
                   if (isSelected) {
-                    // ">" ??ÇÔ????Ã¼ ¹®ÀÚ????°Å
+                    // ">" í¬í•¨ëœ ì „ì²´ ë¬¸ìì—´ ì œê±°
                     selectedJobs.removeWhere((j) => j == fullJobName || (j.contains('>') && j.split('>').last.trim() == job));
                   } else {
-                    // ÃÖ?? 3°³±îÁö ??ÅÃ °¡??
+                    // ìµœëŒ€ 3ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥
                     if (selectedJobs.length < 3) {
-                      // ??UI ??½Ã?? "??À§???? > ??À§????" ??½Ä??·Î ????
+                      // âœ… UI í‘œì‹œìš©: "ìƒìœ„í•­ëª© > í•˜ìœ„í•­ëª©" í˜•ì‹ìœ¼ë¡œ ì €ì¥
                       selectedJobs.add(fullJobName);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('ÃÖ?? 3°³±îÁö ??ÅÃ °¡??ÇÕ??´Ù.')),
+                        const SnackBar(content: Text('ìµœëŒ€ 3ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
                       );
                     }
                   }
@@ -873,13 +878,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // ??ÅÜ 1: Á÷Ã¥ ??ÅÃ
+  // ìŠ¤í… 1: ì§ì±… ì„ íƒ
   Widget _buildWorkPositionStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Á÷Ã¥????ÅÃ??ÁÖ??¿ä! (ÃÖ?? 3??',
+          'ì§ì±…ì„ ì„ íƒí•´ì£¼ì„¸ìš”! (ìµœëŒ€ 3ê°œ)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -901,7 +906,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                     selectedWorkPositions.add(position);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('ÃÖ?? 3°³±îÁö ??ÅÃ °¡??ÇÕ??´Ù.')),
+                      const SnackBar(content: Text('ìµœëŒ€ 3ê°œê¹Œì§€ ì„ íƒ ê°€ëŠ¥í•©ë‹ˆë‹¤.')),
                     );
                   }
                 }
@@ -913,13 +918,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // ??ÅÜ 2: °æ·Â ??¹« ??ÅÃ
+  // ìŠ¤í… 2: ê²½ë ¥ ìœ ë¬´ ì„ íƒ
   Widget _buildCareerStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '°æ·Â ??¹«????ÅÃ??ÁÖ??¿ä!',
+          'ê²½ë ¥ ìœ ë¬´ë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -947,13 +952,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // ??ÅÜ 3: ??¸Á ??Á÷ ±â°£ ??ÅÃ
+  // ìŠ¤í… 3: í¬ë§ ì¬ì§ ê¸°ê°„ ì„ íƒ
   Widget _buildWorkPeriodStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '??¸Á ??Á÷ ±â°£????ÅÃ??ÁÖ??¿ä!',
+          'í¬ë§ ì¬ì§ ê¸°ê°„ì„ ì„ íƒí•´ì£¼ì„¸ìš”!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -981,13 +986,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // ??ÅÜ 4: ±Ş¿© ??ÅÃ
+  // ìŠ¤í… 4: ê¸‰ì—¬ ì„ íƒ
   Widget _buildPayStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '±Ş¿©????ÅÃ??ÁÖ??¿ä!',
+          'ê¸‰ì—¬ë¥¼ ì„ íƒí•´ì£¼ì„¸ìš”!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1015,7 +1020,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // ??À½ ¹öÆ° ??¼º??????
+  // ë‹¤ìŒ ë²„íŠ¼ í™œì„±í™” ì—¬ë¶€
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
@@ -1033,11 +1038,11 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     }
   }
 
-  // ??À½ ??ÅÜ??·Î ??µ¿
+  // ë‹¤ìŒ ìŠ¤í…ìœ¼ë¡œ ì´ë™
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
 
-    // ??????°è??¼­ DB??????
+    // âœ… ê° ë‹¨ê³„ì—ì„œ DBì— ì €ì¥
     await _saveCurrentStepData();
 
     if (stepIndex == 0 && selectedMainCategory != null) {
@@ -1072,9 +1077,9 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     }
   }
 
-  /// ????°è??¼­ ??Àç ??ÀÌ???? DB??ºÎ??????
+  /// ê° ë‹¨ê³„ì—ì„œ í˜„ì¬ ë°ì´í„°ë¥¼ DBì— ë¶€ë¶„ ì €ì¥
   Future<void> _saveCurrentStepData() async {
-    // ??ÀÌ???? º¯°æµÇÁö ??¾Ò??¸é ??????Åµ
+    // ë°ì´í„°ê°€ ë³€ê²½ë˜ì§€ ì•Šì•˜ìœ¼ë©´ ì €ì¥ ìŠ¤í‚µ
     if (!_hasDataChanged) {
       return;
     }
@@ -1089,30 +1094,30 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     try {
       final Map<String, dynamic> payload = {'corpId': corpId};
 
-      // jobs (Á÷Á¾) - ?????? ">" ±âÁ¡??·Î ??¸¥??????À§ ????)??????
+      // jobs (ì§ì¢…) - ì €ì¥ ì‹œ: ">" ê¸°ì ìœ¼ë¡œ ì˜¤ë¥¸ìª½ ê°’(í•˜ìœ„ í•­ëª©)ë§Œ ì €ì¥
       if (selectedJobs.isNotEmpty) {
         final jobsForStorage = selectedJobs.map((job) {
           if (job.contains('>')) {
-            // ">" ±âÁ¡??·Î ??¸¥??°ª¸¸ ÃßÃâ
+            // ">" ê¸°ì ìœ¼ë¡œ ì˜¤ë¥¸ìª½ ê°’ë§Œ ì¶”ì¶œ
             return job.split('>').last.trim();
           }
-          return job; // ">"°¡ ??À¸??±×????????
+          return job; // ">"ê°€ ì—†ìœ¼ë©´ ê·¸ëŒ€ë¡œ ì €ì¥
         }).toList();
         payload['jobs'] = jobsForStorage;
       }
-      // work_positions (Á÷Ã¥)
+      // work_positions (ì§ì±…)
       if (selectedWorkPositions.isNotEmpty) {
         payload['work_positions'] = selectedWorkPositions;
       }
-      // career (°æ·Â)
+      // career (ê²½ë ¥)
       if (_selectedCareer.isNotEmpty) {
         payload['career'] = _selectedCareer;
       }
-      // period (??Á÷±â°£)
+      // period (ì¬ì§ê¸°ê°„)
       if (_selectedWorkPeriod.isNotEmpty) {
         payload['period'] = _selectedWorkPeriod;
       }
-      // pay (±Ş¿©)
+      // pay (ê¸‰ì—¬)
       if (_selectedWorkPay.isNotEmpty) {
         payload['pay'] = _selectedWorkPay;
       }
@@ -1124,7 +1129,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
-        // ??????°ø ????º» ??ÀÌ????µ¥??Æ®
+
+        // ì €ì¥ ì„±ê³µ í›„ ì›ë³¸ ë°ì´í„° ì—…ë°ì´íŠ¸
         if (res.statusCode == 200) {
           _originalJobs = List<String>.from(selectedJobs);
           _originalWorkPositions = List<String>.from(selectedWorkPositions);
@@ -1134,11 +1140,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           _originalWorkPay = _selectedWorkPay;
         }
       }
+
     } catch (e) {
     }
   }
 
-  // ??Àü ??ÅÜ??·Î ??µ¿
+  // ì´ì „ ìŠ¤í…ìœ¼ë¡œ ì´ë™
   void _previousStep() async {
     if (stepIndex == 0 && selectedMainCategory != null) {
       setState(() {
@@ -1162,7 +1169,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       }
     } else {
       if (widget.isEditMode) {
-        // ??Á¤ ¸ğµå????·Î??·Î ??µ¿
+        // ìˆ˜ì • ëª¨ë“œë©´ í”„ë¡œí•„ë¡œ ì´ë™
         if (mounted) {
           Navigator.of(context).pop(true);
         }
@@ -1216,7 +1223,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                     ),
                   ),
                   child: Text(
-                    stepIndex > 0 ? "??Àü" : "??·Î",
+                    stepIndex > 0 ? "ì´ì „" : "ë’¤ë¡œ",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -1243,7 +1250,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
                               await _saveJobData();
 
-                              // ??°æ·Â ??·Â ÁøÇà ??ÅÂ ????(??Á¤ ¸ğµå°¡ ??´Ò ??¸¸)
+                              // âœ… ê²½ë ¥ ì…ë ¥ ì§„í–‰ ìƒíƒœ ì €ì¥ (ìˆ˜ì • ëª¨ë“œê°€ ì•„ë‹ ë•Œë§Œ)
                               if (!widget.isEditMode) {
                                 final prefs =
                                     await SharedPreferences.getInstance();
@@ -1261,10 +1268,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
                               if (mounted) {
                                 if (widget.isEditMode) {
-                                  // ??Á¤ ¸ğµå????·Î??·Î ??µ¿
+                                  // ìˆ˜ì • ëª¨ë“œë©´ í”„ë¡œí•„ë¡œ ì´ë™
                                   Navigator.of(context).pop(true);
                                 } else {
-                                  // ??À½ ??ÀÌÁö????µ¿
+                                  // ë‹¤ìŒ í˜ì´ì§€ë¡œ ì´ë™
                                   Navigator.of(context)
                                       .push(_createCardRoute());
                                 }
@@ -1296,7 +1303,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                           ),
                         )
                       : Text(
-                          isLastStep ? "???? : "??À½",
+                          isLastStep ? "ì €ì¥" : "ë‹¤ìŒ",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -1323,15 +1330,15 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     final double navHeight =
         dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
-    // ??´Ü ¹öÆ° ??ÀÌ °è»ê (SafeArea ??ÇÔ)
+    // í•˜ë‹¨ ë²„íŠ¼ ë†’ì´ ê³„ì‚° (SafeArea í¬í•¨)
     final double bottomButtonHeight =
-        52.h + 32.r + media.viewPadding.bottom; // ¹öÆ° ??ÀÌ + padding + SafeArea
+        52.h + 32.r + media.viewPadding.bottom; // ë²„íŠ¼ ë†’ì´ + padding + SafeArea
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // ??´Ü ÄÜÅÙ????¿ª (??´Ü ¹öÆ° ??ÀÌ¸¸Å­ bottom padding Ãß??)
+          // ìƒë‹¨ ì½˜í…ì¸  ì˜ì—­ (í•˜ë‹¨ ë²„íŠ¼ ë†’ì´ë§Œí¼ bottom padding ì¶”ê°€)
           Positioned.fill(
             child: Padding(
               padding: EdgeInsets.only(bottom: bottomButtonHeight),
@@ -1351,7 +1358,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "±¸ÀÎ Á¶°Ç????·Â??ÁÖ??¿ä!",
+                            "êµ¬ì¸ ì¡°ê±´ì„ ì…ë ¥í•´ì£¼ì„¸ìš”!",
                             style: TextStyle(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.bold,
@@ -1370,7 +1377,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             ),
           ),
 
-          // ±×¶ó??ÀÌ????¹ö??ÀÌ (??Å©????¿¡????½Ã)
+          // ê·¸ë¼ë°ì´ì…˜ ì˜¤ë²„ë ˆì´ (ìŠ¤í¬ë¡¤ ì‹œì—ë§Œ í‘œì‹œ)
           if (_isScrolled)
             Positioned(
               top: navHeight,
@@ -1393,21 +1400,21 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
               ),
             ),
 
-          // ??ºñ°ÔÀÌ????(ÃÖ»ó??¿¡ ??????¿ì??
+          // ë„¤ë¹„ê²Œì´ì…˜ ë°” (ìµœìƒë‹¨ì— ë®ì–´ì”Œìš°ê¸°)
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: '±â¾÷ ??º¸ ??·Ï',
-              isScrolled: false, // ???? ±×¶ó??ÀÌ??ºñÈ°??È­ (º°µµ ±×¶ó??ÀÌ????¹ö??ÀÌ ??¿ë)
-              onBack: null, // ??´õ????·Î ¹öÆ° ??°Å
+              title: 'ê¸°ì—… ì •ë³´ ë“±ë¡',
+              isScrolled: false, // ë‚´ë¶€ ê·¸ë¼ë°ì´ì…˜ ë¹„í™œì„±í™” (ë³„ë„ ê·¸ë¼ë°ì´ì…˜ ì˜¤ë²„ë ˆì´ ì‚¬ìš©)
+              onBack: null, // í—¤ë”ì˜ ë’¤ë¡œ ë²„íŠ¼ ì œê±°
               currentStep: 6,
               totalSteps: 9,
             ),
           ),
 
-          // ??´Ü ¹öÆ° (°íÁ¤)
+          // í•˜ë‹¨ ë²„íŠ¼ (ê³ ì •)
           Positioned(
             left: 0,
             right: 0,
@@ -1419,15 +1426,15 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  /// ÁÂ¿ì ??¶ó??µå ??´Ï¸ŞÀÌ??ÀÌ ??ÇÔ????¿ì??
+  /// ì¢Œìš° ìŠ¬ë¼ì´ë“œ ì• ë‹ˆë©”ì´ì…˜ì´ í¬í•¨ëœ ë¼ìš°íŠ¸
   Route _createCardRoute({Widget Function(BuildContext)? builder}) {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) => builder != null
           ? builder(context)
-          : const CorpCareerInputKeyWord3(), // ??µ¿????À½ ??ÀÌÁö
+          : const CorpCareerInputKeyWord3(), // ì´ë™í•  ë‹¤ìŒ í˜ì´ì§€
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        // ??ÂÊ??¼­ ??¸¥ÂÊÀ¸????¶ó??µå
+        // ì™¼ìª½ì—ì„œ ì˜¤ë¥¸ìª½ìœ¼ë¡œ ìŠ¬ë¼ì´ë“œ
         final offsetAnimation = Tween<Offset>(
           begin: const Offset(1.0, 0.0),
           end: Offset.zero,
@@ -1445,7 +1452,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
   }
 }
 
-// Ã¼Å©¸¶Å© ±×¸®??Painter
+// ì²´í¬ë§ˆí¬ ê·¸ë¦¬ê¸° Painter
 class CheckmarkPainter extends CustomPainter {
   final double progress;
   final Color color;
@@ -1491,7 +1498,7 @@ class CheckmarkPainter extends CustomPainter {
   }
 }
 
-// ??µµ/????ÅÃ ??¾÷ ??Á¬
+// ë…„ë„/ì›” ì„ íƒ íŒì—… ìœ„ì ¯
 class _YearMonthPicker extends StatefulWidget {
   final String title;
   final List<String> items;
@@ -1666,7 +1673,7 @@ class _YearMonthPickerState extends State<_YearMonthPicker>
                       ),
                     ),
                     child: Text(
-                      '??ÀÎ',
+                      'í™•ì¸',
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w700,

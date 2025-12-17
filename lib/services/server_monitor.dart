@@ -1,11 +1,10 @@
-﻿// lib/server_monitor.dart
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // SystemNavigator 추가
 import 'package:shared_preferences/shared_preferences.dart'; // 이벤트/광고 플래그 확인
-import 'services/network_service.dart';
-import 'services/app_navigator.dart'; // 전역 루트 navigatorKey (AppNavigator.key)
+import 'network_service.dart';
+import 'app_navigator.dart'; // 전역 루트 navigatorKey (AppNavigator.key)
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ServerMonitor {

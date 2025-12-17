@@ -13,7 +13,7 @@ import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/server_monitor.dart';
+import 'package:trustjob/services/server_monitor.dart';
 import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
 import 'input_data/corp/6_select_target_type.dart';
 import 'account/sns/signup.dart'; // SignUpScreen
