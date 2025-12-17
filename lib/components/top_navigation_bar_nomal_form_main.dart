@@ -142,6 +142,7 @@ class _TopNavigationBarNomalFormState
               color: Colors.white,
               margin: EdgeInsets.zero,
               padding: EdgeInsets.zero,
+              alignment: Alignment.center,
               child: TabBar(
                 controller: widget.tabController,
                 labelColor: Color.fromARGB(255, 234, 179, 73),

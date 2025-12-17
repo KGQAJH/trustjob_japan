@@ -296,7 +296,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       );
 
       if (response1.statusCode == 200) {
-        // 기업 정보 저장 성공
+        // 업체 정보 저장 성공
       }
 
       // 2. work_benefits와 work_holidays를 corp_target에 저장
@@ -334,7 +334,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
 
       if (response1.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("기업 정보가 저장되었습니다.")),
+          SnackBar(content: Text("업체 정보가 저장되었습니다.")),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -522,7 +522,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '기업의 업종을 선택해주세요! (최대 3개)',
+          '업체의 업종을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -991,7 +991,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "기업 정보를 입력해주세요!",
+                            "업체 정보를 입력해주세요!",
                             style: TextStyle(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.bold,
@@ -1039,7 +1039,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: '기업 정보 등록',
+              title: '업체 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               onBack: null, // 헤더의 뒤로 버튼 제거
               currentStep: 2,

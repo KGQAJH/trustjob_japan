@@ -1170,7 +1170,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: '기업 정보 등록',
+              title: '업체 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               onBack: null, // 헤더의 뒤로 버튼 제거
               currentStep: 7,

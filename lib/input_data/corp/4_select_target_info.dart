@@ -784,7 +784,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
 
   // 헤더 제목 가져오기
   String get _headerTitle {
-    return '기업 기본 정보';
+    return '업체 기본 정보';
   }
 
   // 다음 버튼 활성화 여부

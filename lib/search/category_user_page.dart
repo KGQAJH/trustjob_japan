@@ -1971,7 +1971,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       
       
       if (rawCareer == null) {
-        return '-';
+        return '신입';
       }
       
       List<Map<String, dynamic>> careerList = [];
@@ -2017,7 +2017,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         for (int i = 0; i < careerList.length; i++) {
         }
       } else {
-        return '-';
+        return '신입';
       }
       
       // 각 경력 항목을 "task(company) duration" 형식으로 변환
@@ -2115,7 +2115,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       
       
       if (formattedCareers.isEmpty) {
-        return '-';
+        return '신입';
       }
       
       final result = formattedCareers.join(', ');

@@ -116,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             SizedBox(height: 5.h),
                             MemberTypeSelector(
                               personalText: '개인회원',
-                              businessText: '기업회원',
+                              businessText: '업체회원',
                               onSelectionChanged: (isPersonal) {
                                 setState(() {
                                   _selectedMemberType = isPersonal
@@ -388,7 +388,7 @@ class _LoginFormState extends State<LoginForm> {
           return;
         }
 
-        _showErrorDialog("기업 정보 조회 실패");
+        _showErrorDialog("업체 정보 조회 실패");
         return;
       }
 

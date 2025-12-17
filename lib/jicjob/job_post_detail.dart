@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -286,8 +286,8 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
             ),
           ),
 
-          // 스크롤 그라데이션 (스크롤 위치에 따라 동적 조절)
-          if (_scrollOffset > 0)
+          // 스크롤 그라데이션
+          if (_isScrolled)
             Positioned(
               top: navHeight,
               left: 0,
@@ -299,10 +299,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: [0.0, 0.3, 1.0], // search_main_page와 동일한 부드러운 전환
                       colors: [
-                        Colors.black
-                            .withOpacity((_scrollOffset / 100).clamp(0.0, 0.2)),
-                        Colors.white.withOpacity(0.0),
+                        const Color(0xFFEAB349).withOpacity(0.3), // search_main_page와 동일한 스타일
+                        const Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.transparent,
                       ],
                     ),
                   ),
@@ -318,7 +319,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
             child: TopNavigationBarNomalForm(
               title: '게시글 상세',
               onBack: () => Navigator.pop(context),
-              isScrolled: _isScrolled,
+              isScrolled: false, // 페이지 레벨 그라데이션 사용하므로 컴포넌트 내부 그라데이션 비활성화
             ),
           ),
 
@@ -1185,7 +1186,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
               ),
               SizedBox(width: 8.w),
               Text(
-                widget.currentUserType == 'corp' ? '기업 등록자' : '개인 등록자',
+                widget.currentUserType == 'corp' ? '업체 등록자' : '개인 등록자',
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
@@ -1925,7 +1926,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         } else {
         }
       } else if (postData != null && postData['author_corp_id'] != null) {
-        // 게시물 작성자가 기업인 경우
+        // 게시물 작성자가 업체인 경우
         final postOwnerId = postData['author_corp_id'].toString();
         final postTitle = postData['title'] ?? '게시물';
         final notificationBody = {
@@ -2680,7 +2681,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
     // stats가 null이면 빈 객체로 처리
     final reviewStats = stats ?? {};
 
-    // 기업 작성자(구매자) - 판매자가 남긴 리뷰
+    // 업체 작성자(구매자) - 판매자가 남긴 리뷰
     final isCorpAuthor = authorType == 'corp';
 
     final labels = isCorpAuthor

@@ -65,7 +65,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   String snsId = '';
   Map<String, dynamic> snsUserInfo = {};
 
-  final ValueNotifier<String> focusLabel = ValueNotifier('기업 정보를 입력해주세요.');
+  final ValueNotifier<String> focusLabel = ValueNotifier('업체 정보를 입력해주세요.');
 
   @override
   void initState() {
@@ -388,7 +388,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TopNavigationAccount(
-            title: "${_getSnsDisplayName()} 기업회원가입",
+            title: "${_getSnsDisplayName()} 업체 회원가입",
             highlightedStep: stepIndex + 1,
             totalSteps: 5,
             showBackButton: false,

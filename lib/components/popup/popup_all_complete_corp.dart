@@ -20,8 +20,8 @@ class AllCompletePopupCorp extends StatelessWidget {
   // 메인 메시지 결정
   String _getMainMessage() {
     return type == 'corp'
-        ? '추가 정보까지 기입을 완료하셨어요!\n이제 새로운 인력을 찾아볼까요?'
-        : '추가 정보까지 기입을 완료하셨어요!\n이제 새로운 기업을 찾아볼까요?';
+        ? '추가 정보까지 기입을 완료하셨어요!\n이제 새로운 인재를 찾아볼까요?'
+        : '추가 정보까지 기입을 완료하셨어요!\n이제 새로운 업체를 찾아볼까요?';
   }
 
   // 타이틀 결정

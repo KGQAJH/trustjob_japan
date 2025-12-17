@@ -76,7 +76,7 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
                       final matchScore = result['matchScore'] ?? 0;
                       return ListTile(
                         leading: const Icon(Icons.business),
-                        title: Text('기업ID: $corpId, 기업명: $corpName'),
+                        title: Text('업체ID: $corpId, 업체명: $corpName'),
                         subtitle: Text('매칭점수: $matchScore'),
                       );
                     },

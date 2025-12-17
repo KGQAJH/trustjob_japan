@@ -281,8 +281,10 @@ class _SearchMainPageState extends State<SearchMainPage>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: [0.0, 0.3, 1.0], // 부드러운 전환을 위한 stops 추가
                       colors: [
                         const Color(0xFFEAB349).withOpacity(0.3), // 노란색 그라데이션
+                        const Color(0xFFEAB349).withOpacity(0.15),
                         Colors.transparent,
                       ],
                     ),

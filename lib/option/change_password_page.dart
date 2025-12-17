@@ -61,7 +61,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('기업 회원의 경우 itlab@itlab.io.kr로 문의 주세요'),
+            content: Text('업체 회원의 경우 itlab@itlab.io.kr로 문의 주세요'),
             duration: Duration(seconds: 3),
           ),
         );

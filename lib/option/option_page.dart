@@ -235,16 +235,16 @@ class _OptionPageState extends State<OptionPage> {
                         _buildMenuItem(
                           context,
                           (widget.currentUserType == 'corp')
-                              ? '기업 카드 숨기기'
+                              ? '업체 카드 숨기기'
                               : '카드 숨기기',
                           _loadingHidden
                               ? '상태 확인 중...'
                               : ((_profileHidden ?? 0) == 1
                                   ? (widget.currentUserType == 'corp'
-                                      ? '현재 기업 카드가 숨김 상태입니다.'
+                                      ? '현재 업체 카드가 숨김 상태입니다.'
                                       : '현재 숨김 상태입니다.')
                                   : (widget.currentUserType == 'corp'
-                                      ? '기업 카드를 숨길 수 있어요!'
+                                      ? '업체 카드를 숨길 수 있어요!'
                                       : '나의 카드를 숨길 수가 있어요!')),
                           titleColor: Colors.black,
                           onTap: _loadingHidden
@@ -353,7 +353,7 @@ class _OptionPageState extends State<OptionPage> {
                                 // onLogout: isCorp ? null : _handleLogout,
                                 corpGuideMode: isCorp, // ✅ 기업 안내 모드 ON
                                 guideTitle: '안내', // (GUI 동일, 텍스트만)
-                                guideMessage: '기업의 경우 문의사항을 이용해 주세요',
+                                guideMessage: '업체 회원님의 경우 문의사항을 이용해 주세요',
                               ),
                             );
                           },

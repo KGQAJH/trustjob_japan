@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
@@ -525,9 +525,11 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: [0.0, 0.3, 1.0], // search_main_page와 동일한 부드러운 전환
                       colors: [
-                        Color(0xFFEAB349).withOpacity(0.15),
-                        Colors.white.withOpacity(0.0),
+                        const Color(0xFFEAB349).withOpacity(0.3), // search_main_page와 동일한 스타일
+                        const Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.transparent,
                       ],
                     ),
                   ),
@@ -550,7 +552,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                     : (widget.postMode == '도와드림' ? '도와드림' : '함께 해요');
                 return TopNavigationBarNomalForm(
                   title: title,
-                  isScrolled: _isScrolled,
+                  isScrolled: false, // 페이지 레벨 그라데이션 사용하므로 컴포넌트 내부 그라데이션 비활성화
                   onBack: () => Navigator.of(context).pop(),
                 );
               },
@@ -2342,7 +2344,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 본 약관은 잇랩(이하 "회사")이 운영하는 앱 "사잇" 내 "직잡" 기능 이용에 있어, 이용자(이하 "회원")와 회사 간 권리·의무 및 책임사항을 규정합니다.
 
 제2조(운영 원칙)
-1. "직잡"은 개인 또는 기업이 일자리를 등록하거나 신청하여 상호 매칭하는 정보중개 서비스입니다.
+1. "직잡"은 개인 또는 업체가 일자리를 등록하거나 신청하여 상호 매칭하는 정보중개 서비스입니다.
 2. 회사는 정보 중개자로서 플랫폼을 제공하며, 실제 근로계약 체결·임금 지급·근로환경 등에 대한 법적 책임은 당사자 간에 있습니다.
 3. 회사는 건전한 거래 환경을 위해 위법/부당 소지가 있는 게시글 또는 행위에 대해 게시중단·이용제한 등 조치를 할 수 있습니다.
 
