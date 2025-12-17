@@ -61,9 +61,6 @@ class PopupInfoMiniUser extends StatelessWidget {
               _infoRow('💼 구직직종', _stringOrJoined(user['userJobs'])),
               _infoRow('📋 구직타입', _stringOrJoined(user['userWorkTypes'])),
               _infoRow('⏳ 근무기간', user['userPeriod']),
-              _infoRow('📆 근무 가능 날짜', user['userDate']),
-              _infoRow('💰 희망연봉', user['userPay']),
-              _infoRow('💼 직무경험', _stringOrJoined(user['job_experience'])),
               const SizedBox(height: 16),
 
               // 기타 필요한 추가 정보···
@@ -169,7 +166,7 @@ class PopupInfoMiniUser extends StatelessWidget {
         child: WatermarkedNetworkImage(
           imageUrl: url,
           width: double.infinity,
-          height: 220,
+          height: 300,
           fit: BoxFit.cover,
         ),
       );
@@ -180,7 +177,7 @@ class PopupInfoMiniUser extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         width: double.infinity,
-        height: 220,
+        height: 300,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -190,7 +187,7 @@ class PopupInfoMiniUser extends StatelessWidget {
               child: WatermarkedNetworkImage(
                 imageUrl: url,
                 width: double.infinity,
-                height: 220,
+                height: 300,
                 fit: BoxFit.cover,
               ),
             ),

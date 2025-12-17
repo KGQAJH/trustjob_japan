@@ -49,6 +49,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   LatLng? _corpLatLng;
   List<Map<String, dynamic>> _pickedUsers = [];
   int _visibleMarkerCount = 0;
+  bool _isDialogOpen = false; // ✅ 팝업 중복 방지 플래그
 
   Timer? _markerTimer;
   NaverMapController? _mapController;
@@ -278,12 +279,22 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
   // ✅ 마커 탭 시: 기업 팝업 노출
   void _onMarkerTappedShowCorp(String markerId) {
+    // ✅ 중복 팝업 방지
+    if (_isDialogOpen) return;
+    _isDialogOpen = true;
+
     final corp = _markerPayloadById[markerId];
-    if (corp == null) return;
+    if (corp == null) {
+      _isDialogOpen = false;
+      return;
+    }
     showDialog(
       context: context,
       builder: (_) => PopupInfoMiniUser(user: corp),
-    );
+    ).then((_) {
+      // ✅ 팝업 닫힐 때 플래그 리셋
+      _isDialogOpen = false;
+    });
   }
 
   Future<void> _fitToAllMarkers() async {
@@ -528,6 +539,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
       return [];
     }
 
+    // ✅ corpId 가져오기 (hasApplied 조회용)
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId') ?? '';
+
     // 검색 반경을 점진적으로 확장 (5km → 10km → 15km → 20km)
     final radiusList = [5, 10, 15, 20];
     final targetCount = 5; // 목표 유저 수
@@ -542,6 +557,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
             'lng': _corpLatLng!.longitude.toString(),
             'radius': radius.toString(),
             'limit': targetCount.toString(),
+            'corpId': corpId,  // ✅ corpId 추가 (hasApplied 조회용)
           },
         );
 
@@ -1125,12 +1141,19 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
   // ───────────────── 마커/리스트 탭: 카메라 이동 + 팝업 ─────────────────
   void _onCorpTapped(String markerId) async {
+    // ✅ 중복 팝업 방지
+    if (_isDialogOpen) return;
+    _isDialogOpen = true;
+
     // _markerPayloadById 를 쓰지 않더라도, 리스트의 corp map 을 그대로 활용 가능
     final user = _pickedUsers.firstWhere(
       (c) => 'user_${c['userId']}' == markerId,
       orElse: () => {},
     );
-    if (user.isEmpty) return;
+    if (user.isEmpty) {
+      _isDialogOpen = false;
+      return;
+    }
 
     // latLng 또는 lat/lng 형태를 지원
     NLatLng? target;
@@ -1148,11 +1171,17 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     }
 
     // 미니 팝업 열기 (이미 사용 중인 팝업 위젯에 맞춰 import 필요)
-    if (!mounted) return;
+    if (!mounted) {
+      _isDialogOpen = false;
+      return;
+    }
     showDialog(
       context: context,
       builder: (_) => PopupInfoMiniUser(user: user),
-    );
+    ).then((_) {
+      // ✅ 팝업 닫힐 때 플래그 리셋
+      _isDialogOpen = false;
+    });
   }
 }
 
@@ -1333,11 +1362,10 @@ class _BottomCorpList extends StatelessWidget {
       );
     }
 
-    // 유저가 지원하지 않은 경우 블러 처리 + 잠금 아이콘
+    // 유저가 지원하지 않은 경우 블러 처리 + 안내 문구
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 블러 처리된 이미지
         ImageFiltered(
           imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: SafeNetworkImage(
@@ -1351,31 +1379,25 @@ class _BottomCorpList extends StatelessWidget {
             ),
           ),
         ),
-        // 어두운 오버레이
-        Container(
-          color: Colors.black.withOpacity(0.3),
-        ),
-        // 잠금 아이콘 및 메시지
+        // 안내 문구 (가운데)
         Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.lock_outline,
-                size: 24,
-                color: Colors.white.withOpacity(0.9),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text(
+              '해당 지원자는 아직 지원하지 않았습니다.\n지원 후 사진이 공개됩니다.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+                fontFamily: 'NotoSansKR',
               ),
-              const SizedBox(height: 4),
-              Text(
-                '지원자만\n열람 가능',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withOpacity(0.9),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],

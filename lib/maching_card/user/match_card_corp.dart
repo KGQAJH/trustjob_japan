@@ -621,17 +621,16 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     // 🎞 숏폼 등록 배지
     if (hasShortform) result.add('assets/badges/shortform.svg');
 
-    // ─── 추가 정보 1 / 2 배지 ───
-    final kwRaw = b['user_keywords'] ?? {};
-    final Map<String, dynamic> kw =
-        kwRaw is Map ? Map<String, dynamic>.from(kwRaw) : <String, dynamic>{};
-    final bool hasAddInfo1 = ['smoke', 'drunk', 'religion', 'specialty']
-        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
-    final bool hasAddInfo2 = ['height', 'body', 'face']
-        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
-
-    if (hasAddInfo1) result.add('assets/badges/addinfo1.svg');
-    if (hasAddInfo2) result.add('assets/badges/addinfo2.svg');
+    // ─── 추가 정보 1 / 2 배지 (배지 파일 미존재로 비활성화) ───
+    // final kwRaw = b['user_keywords'] ?? {};
+    // final Map<String, dynamic> kw =
+    //     kwRaw is Map ? Map<String, dynamic>.from(kwRaw) : <String, dynamic>{};
+    // final bool hasAddInfo1 = ['smoke', 'drunk', 'religion', 'specialty']
+    //     .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+    // final bool hasAddInfo2 = ['height', 'body', 'face']
+    //     .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+    // if (hasAddInfo1) result.add('assets/badges/addinfo1.svg');
+    // if (hasAddInfo2) result.add('assets/badges/addinfo2.svg');
 
     return result.take(8).toList();
   }
@@ -2803,14 +2802,13 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       return _buildImage(imageUrl);
     }
 
-    // 미지원 시 블러 처리된 이미지 표시
+    // 미지원 시 블러 처리된 이미지 표시 + 안내 문구
     return SizedBox(
       width: double.infinity,
       height: 550,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 블러 처리된 이미지
           ImageFiltered(
             imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
             child: WatermarkedNetworkImage(
@@ -2828,28 +2826,25 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
               ),
             ),
           ),
-          // 안내 메시지 오버레이
-          Container(
-            color: Colors.black.withOpacity(0.3),
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.lock_outline,
-                  size: 48,
-                  color: Colors.white.withOpacity(0.9),
+          // 안내 문구 (가운데)
+          Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text(
+                '해당 지원자는 아직 지원하지 않았습니다.\n지원 후 사진이 공개됩니다.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                  fontFamily: 'NotoSansKR',
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  '지원한 유저만 사진을 볼 수 있습니다',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],

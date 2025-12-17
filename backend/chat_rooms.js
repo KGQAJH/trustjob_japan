@@ -59,19 +59,20 @@ router.get('/status', async (req, res) => {
   }
 });
 
-// ✅ 기업 ID로 채팅방 조회
+// ✅ 기업 ID로 채팅방 조회 (userId가 있으면 특정 유저와의 채팅방만 조회)
 router.get('/', async (req, res) => {
-  const { corpId } = req.query;
+  const { corpId, userId } = req.query;
 
   if (!corpId) {
     return res.status(400).json({ success: false, message: 'corpId는 필수입니다.' });
   }
 
   try {
-    const [rows] = await db.query(`
-      SELECT 
-        cr.*, 
-        u.name AS user_name, 
+    // ✅ userId가 제공된 경우 특정 유저와의 채팅방만 조회
+    let query = `
+      SELECT
+        cr.*,
+        u.name AS user_name,
         c.business_name AS corp_name,
         (
           SELECT MAX(cm.created_at)
@@ -86,7 +87,7 @@ router.get('/', async (req, res) => {
           LIMIT 1
         ) AS last_message,
         (
-          SELECT COUNT(*) 
+          SELECT COUNT(*)
           FROM chat_messages cm
           WHERE cm.room_id = cr.id AND cm.sender_type = 'user' AND cm.is_read = 0
         ) AS unread_count
@@ -94,12 +95,25 @@ router.get('/', async (req, res) => {
       LEFT JOIN users u ON u.id = cr.user_id
       LEFT JOIN company c ON c.id = cr.corp_id
       WHERE cr.corp_id = ?
-        AND NOT EXISTS (
+    `;
+
+    const params = [corpId];
+
+    // ✅ userId가 제공된 경우 해당 유저와의 채팅방만 필터링
+    if (userId) {
+      query += ` AND cr.user_id = ?`;
+      params.push(userId);
+    } else {
+      // userId가 없으면 퇴장하지 않은 채팅방만 조회
+      query += ` AND NOT EXISTS (
           SELECT 1 FROM chat_room_status s
           WHERE s.room_id = cr.id AND s.user_type = 'corp' AND s.has_exited = 1
-        )
-      ORDER BY updated_at DESC, cr.created_at DESC
-    `, [corpId]);
+        )`;
+    }
+
+    query += ` ORDER BY updated_at DESC, cr.created_at DESC`;
+
+    const [rows] = await db.query(query, params);
 
     let chatAlarmEnabled = true;
     try {

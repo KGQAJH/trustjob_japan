@@ -55,6 +55,14 @@ async function ensureChatIfBothFavorited(user_id, corp_id) {
     );
     roomId = roomResult.insertId;
 
+    // chat_room_status 초기화
+    await pool.query(`
+      INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
+      VALUES
+      (?, 'user', ?, 0, 0, NOW()),
+      (?, 'corp', ?, 0, 0, NOW())
+    `, [roomId, user_id, roomId, corp_id]);
+
     // all_time 공지 등록
     await pool.query(
       `INSERT INTO chat_notice (chat_room_id, type_code, target_type) VALUES (?, 'all_time', 'all')`,
@@ -63,7 +71,13 @@ async function ensureChatIfBothFavorited(user_id, corp_id) {
 
     console.log(`[채팅방 생성 및 공지 추가 완료] corp:${corp_id} ↔ user:${user_id}`);
   } else {
-    console.log(`[채팅방 이미 존재] corp:${corp_id} ↔ user:${user_id}`);
+    // ✅ 기존 채팅방의 퇴장 상태를 리셋 (재활성화)
+    await pool.query(`
+      UPDATE chat_room_status
+      SET has_exited = 0, last_read_at = NOW()
+      WHERE room_id = ?
+    `, [roomId]);
+    console.log(`[채팅방 재활성화] corp:${corp_id} ↔ user:${user_id}, roomId:${roomId}`);
   }
 
   // 쌍방 알림
@@ -127,7 +141,7 @@ router.post('/apply', async (req, res) => {
       linkUrl: `/corp_profile?id=${corp_id}`,
     });
 
-    // 양방향 매칭 시 채팅방/공지/알림
+    // 양방향 매칭 시 채팅방/공지/알림 (+ 기존 채팅방 재활성화)
     await ensureChatIfBothFavorited(user_id, corp_id);
 
     return res.json({

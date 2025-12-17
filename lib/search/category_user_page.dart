@@ -242,10 +242,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   @override
   void initState() {
     super.initState();
-    _loadCorpId(); // ✅ userId 로드
-    
-    // 초기 진입 시 전체 유저 목록 로드
-    _fetchCompanies();
+    // ✅ corpId 로드 후 유저 목록 로드
+    _loadCorpIdAndFetch();
     
     // 스크롤 리스너 추가
     _scrollController.addListener(_onScroll);
@@ -322,16 +320,32 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     });
   }
 
+  // ✅ corpId 로드 후 유저 목록 로드
+  Future<void> _loadCorpIdAndFetch() async {
+    final prefs = await SharedPreferences.getInstance();
+    _corpId = prefs.getString('corpId') ?? '';
+    print('🔍 [category_user_page] Loaded corpId: $_corpId');
+    await _fetchCompanies();
+  }
+
   Future<void> _fetchCompanies() async {
     try {
-      final response =
-          await http.get(Uri.parse('${AppConfig.apiBaseUrl}/alluser'));
+      // ✅ corpId를 쿼리 파라미터로 전달 (hasApplied 조회용)
+      print('🔍 [category_user_page] Fetching with corpId: $_corpId');
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/alluser?corpId=$_corpId'),
+      );
+      print('🔍 [category_user_page] Response status: ${response.statusCode}');
 
       if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
 
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         final List<dynamic> data = jsonResponse['data'];
+        // 🔍 디버깅: hasApplied 값 확인
+        for (var user in data.take(5)) {
+          print('🔍 User ${user['id']} (${user['name']}): hasApplied = ${user['hasApplied']}');
+        }
         setState(() {
           _userList = data.cast<Map<String, dynamic>>();
           // 최초 진입 시에도 목록이 있으면 검색 상태로 전환
@@ -2146,6 +2160,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         : {};
     final summaryText = item['self_intro'] ?? '';
     final corpShortformUrl = item['corpShortformUrl'] ?? '';
+    // 유저가 기업에 지원했는지 여부
+    final bool hasUserApplied = item['hasApplied'] == true;
     item['userImage1'] = (item['images'] != null &&
             item['images'] is List &&
             item['images'].isNotEmpty)
@@ -2190,7 +2206,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 Positioned.fill(
                   child: images.length >= 2
                       ? ImageFiltered(
-                          imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                          imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                           child: Transform.scale(
                             scale: 1.2,
                             child: Image.network(
@@ -2231,7 +2247,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                         )
                       : images.isNotEmpty
                           ? ImageFiltered(
-                              imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                              imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                               child: Transform.scale(
                                 scale: 1.2,
                                 child: Image.network(
@@ -2271,7 +2287,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                               ),
                             )
                           : ImageFiltered(
-                              imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                              imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                               child: Transform.scale(
                                 scale: 1.2,
                                 child: Container(
@@ -2322,34 +2338,94 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8.r),
                       child: images.isNotEmpty
-                          ? WatermarkedNetworkImage(
-                              imageUrl: images[0],
-                              fit: BoxFit.cover,
-                              placeholder: ShimmerSkeleton(
-                                width: double.infinity,
-                                height: double.infinity,
-                                borderRadius: BorderRadius.circular(8.r),
-                              ),
-                              errorWidget: Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Colors.blue.shade200,
-                                      Colors.white,
-                                    ],
+                          ? hasUserApplied
+                              // 지원한 유저: 이미지 그대로 표시
+                              ? WatermarkedNetworkImage(
+                                  imageUrl: images[0],
+                                  fit: BoxFit.cover,
+                                  placeholder: ShimmerSkeleton(
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    borderRadius: BorderRadius.circular(8.r),
                                   ),
-                                ),
-                                child: Center(
-                                  child: Image.asset(
-                                    'assets/icon_img/match/no_img_user.png',
-                                    width: 80.w,
-                                    height: 80.h,
+                                  errorWidget: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.blue.shade200,
+                                          Colors.white,
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Image.asset(
+                                        'assets/icon_img/match/no_img_user.png',
+                                        width: 80.w,
+                                        height: 80.h,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            )
+                                )
+                              // 지원하지 않은 유저: 블러 처리 + 안내 문구
+                              : Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ImageFiltered(
+                                      imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                                      child: WatermarkedNetworkImage(
+                                        imageUrl: images[0],
+                                        fit: BoxFit.cover,
+                                        placeholder: ShimmerSkeleton(
+                                          width: double.infinity,
+                                          height: double.infinity,
+                                          borderRadius: BorderRadius.circular(8.r),
+                                        ),
+                                        errorWidget: Container(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                Colors.blue.shade200,
+                                                Colors.white,
+                                              ],
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Image.asset(
+                                              'assets/icon_img/match/no_img_user.png',
+                                              width: 80.w,
+                                              height: 80.h,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    // 안내 문구 (가운데)
+                                    Center(
+                                      child: Container(
+                                        margin: EdgeInsets.symmetric(horizontal: 8.w),
+                                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withOpacity(0.5),
+                                          borderRadius: BorderRadius.circular(6.r),
+                                        ),
+                                        child: Text(
+                                          '해당 지원자는 아직\n지원하지 않았습니다.\n지원 후 사진이\n공개됩니다.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 10.sp,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.white,
+                                            fontFamily: 'NotoSansKR',
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
                           : Container(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
