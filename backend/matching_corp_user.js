@@ -301,6 +301,8 @@ router.get("/company", async (req, res) => {
     // ✅ 수정: 찜한 유저도 목록에 포함 (찜 목록에서 볼 수 있도록)
     // ✅ 프로필 미입력 유저 필터링: job_preferences.jobs + user_keywords.self_intro 필수
     //    (7_select_additional_data_etc 직전 단계인 6_input_self_introduce까지 완료해야 노출)
+    // ✅ applied: 유저가 기업에 지원했는지 여부 (favorites 테이블 - user → corp)
+    // ✅ favorites_corp는 기업이 유저를 찜한 것 (corp → user) - isLiked에서 사용
     const userQuery = shouldReset
       ? `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
                0 AS applied
@@ -313,11 +315,11 @@ router.get("/company", async (req, res) => {
            AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'
            AND uk.self_intro IS NOT NULL AND uk.self_intro != ''`
       : `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
-               CASE WHEN fc.id IS NOT NULL THEN 1 ELSE 0 END AS applied
+               CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS applied
           FROM users u
           INNER JOIN job_preferences jp ON jp.user_id = u.id
           INNER JOIN user_keywords uk ON uk.user_id = u.id
-          LEFT JOIN favorites_corp fc ON fc.user_id = u.id AND fc.corp_id = ?
+          LEFT JOIN favorites f ON f.user_id = u.id AND f.corp_id = ?
           LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
          WHERE COALESCE(u.profile_hidden, 0) = 0
            AND COALESCE(rc.is_hidden, 0) = 0
@@ -331,14 +333,15 @@ router.get("/company", async (req, res) => {
         const corpShortformUrl = await getFirstUserShortform(user.id);
 
         // (A) 유저가 corpId에 지원했는지 조회
+        // user_id, corp_id가 문자열로 저장되어 있어 CAST 처리
         const [favoriteRows] = await db.query(
-          "SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ? LIMIT 1",
+          "SELECT 1 FROM favorites WHERE CAST(user_id AS UNSIGNED) = ? AND CAST(corp_id AS UNSIGNED) = ? LIMIT 1",
           [user.id, corpData.corp_id]
         );
         const hasApplied = favoriteRows.length > 0; // 있으면 true
 
         const [likedRows] = await db.query(
-          "SELECT 1 FROM favorites_corp WHERE user_id = ? AND corp_id = ? LIMIT 1"
+          "SELECT 1 FROM favorites_corp WHERE CAST(user_id AS UNSIGNED) = ? AND CAST(corp_id AS UNSIGNED) = ? LIMIT 1"
         , [user.id, corpData.corp_id]);
         const isLiked = likedRows.length > 0;
 

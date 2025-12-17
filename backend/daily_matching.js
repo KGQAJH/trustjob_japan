@@ -408,7 +408,15 @@ router.post("/corp", async (req, res) => {
       console.error("경력 정보 조회 실패:", err);
     }
 
-    // 8. 매칭 결과 반환
+    // 8. 유저가 해당 기업에 지원했는지 확인 (favorites 테이블)
+    // user_id, corp_id가 문자열로 저장되어 있어 CAST 처리
+    const [appliedRows] = await db.query(
+      'SELECT 1 FROM favorites WHERE CAST(user_id AS UNSIGNED) = ? AND CAST(corp_id AS UNSIGNED) = ? LIMIT 1',
+      [selectedUser.user_id, corpId]
+    );
+    const hasApplied = appliedRows.length > 0;
+
+    // 9. 매칭 결과 반환
     res.status(200).json({
       matchId: matchId,
       userId: selectedUser.user_id,
@@ -421,6 +429,7 @@ router.post("/corp", async (req, res) => {
       hopefulJob: selectedUser.userWorkType,
       address: selectedUser.userAddress,
       summary: selectedUser.userSummary,
+      hasApplied,  // ✅ 유저가 기업에 지원했는지 여부
     });
   } catch (err) {
     console.error("[ERROR] 기업 매칭 시작 실패:", err);
@@ -732,6 +741,14 @@ router.get("/check_status", async (req, res) => {
           [matchInfo.target_id]
         );
 
+        // ✅ 유저가 해당 기업에 지원했는지 확인 (favorites 테이블)
+        // user_id, corp_id가 문자열로 저장되어 있어 CAST 처리
+        const [appliedRows] = await db.query(
+          'SELECT 1 FROM favorites WHERE CAST(user_id AS UNSIGNED) = ? AND CAST(corp_id AS UNSIGNED) = ? LIMIT 1',
+          [matchInfo.target_id, id]  // id는 기업 ID
+        );
+        const hasApplied = appliedRows.length > 0;
+
         // 경력 문자열 생성
         let careerDuration = "신입";
         const career = userCondition[0]?.career || 0;
@@ -757,6 +774,7 @@ router.get("/check_status", async (req, res) => {
         matchData.careerTitle = userCondition[0]?.work_type || '';
         matchData.careerDuration = careerDuration;
         matchData.summary = userCondition[0]?.summary;
+        matchData.hasApplied = hasApplied;  // ✅ 유저가 기업에 지원했는지 여부
       }
     }
 

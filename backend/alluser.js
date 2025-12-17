@@ -25,11 +25,14 @@ function parseField(raw) {
 }
 
 router.get("/", async (req, res) => {
+  // ✅ corpId 파라미터 받기 (유저가 해당 기업에 지원했는지 확인용)
+  const { corpId } = req.query;
+
   try {
     /* ──────────────────────────── 메인 SELECT */
     const [users] = await pool.query(`
-      SELECT 
-        u.id, u.password, u.username, u.name, u.birthdate, u.address, 
+      SELECT
+        u.id, u.password, u.username, u.name, u.birthdate, u.address,
         u.gender, u.nationality,
         COALESCE(u.profile_hidden, 0) AS profile_hidden,
         k.job_experience, k.mbti, k.appeal_status,
@@ -120,6 +123,18 @@ router.get("/", async (req, res) => {
       const m = addr.match(
         /(서울|경기|인천|부산|대구|대전|광주|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주)/);
       user.region = m ? m[0] : "기타";
+
+      /* 7️⃣ 유저가 해당 기업에 지원했는지 확인 (hasApplied) */
+      if (corpId) {
+        // user_id, corp_id가 문자열로 저장되어 있어 CAST 처리
+        const [appliedRows] = await pool.query(
+          'SELECT 1 FROM favorites WHERE CAST(user_id AS UNSIGNED) = ? AND CAST(corp_id AS UNSIGNED) = ? LIMIT 1',
+          [userId, corpId]
+        );
+        user.hasApplied = appliedRows.length > 0;
+      } else {
+        user.hasApplied = false;  // corpId가 없으면 기본값 false
+      }
     }
 
     res.json({ success: true, data: users });

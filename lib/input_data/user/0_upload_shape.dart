@@ -235,8 +235,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     if (idPhotoPath?.isNotEmpty ?? false) {
       items.add(
         _PreviewItem(
-          isRequired: false,
-          label: '선택',
+          isRequired: true, // ✅ 정면 사진은 빨간색 라벨
+          label: '정면',
           defaultAsset: 'assets/icon_img/input/id_pic_user.png',
           imagePath: idPhotoPath,
           onRemove: () => _removeImageForFrame(0),
@@ -749,15 +749,15 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 padding: EdgeInsets.symmetric(vertical: 4.h),
                 decoration: BoxDecoration(
                   color: isRequired
-                      ? Colors.red.withOpacity(0.9)
-                      : Colors.blue.withOpacity(0.9),
+                      ? Colors.red.withValues(alpha: 0.9)
+                      : Colors.blue.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.only(
                     bottomLeft: Radius.circular(8.r),
                     bottomRight: Radius.circular(8.r),
                   ),
                 ),
                 child: Text(
-                  isRequired ? '필수' : '선택',
+                  isRequired ? '정면' : '선택', // ✅ '필수' → '정면'으로 변경
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
@@ -1037,7 +1037,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         // imageType 결정: frameIndex 0은 'main', 나머지는 'sub'
         final imageType = frameIndex == 0 ? 'main' : 'sub';
 
-        debugPrint('[INFO] DB 이미지 삭제 시작 - type: $imageType, frameIndex: $frameIndex');
+        debugPrint(
+            '[INFO] DB 이미지 삭제 시작 - type: $imageType, frameIndex: $frameIndex');
 
         final deleteResponse = await http
             .delete(
@@ -1177,8 +1178,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     }
 
     // 진행 상태는 유지 (리로드 시 마지막 페이지로 이동)
-    // ✅ requireImageForApply 모드에서는 진행 상태 복원 건너뛰기
-    if (widget.initialStep == null && !widget.fileUploadOnly && !widget.requireImageForApply) {
+    // ✅ isEditMode, requireImageForApply 모드에서는 진행 상태 복원 건너뛰기
+    if (widget.initialStep == null &&
+        !widget.fileUploadOnly &&
+        !widget.requireImageForApply &&
+        !widget.isEditMode) {
       final progressState = prefs.getString('shape_input_progress_$userId');
 
       if (progressState == 'shortform') {
@@ -1192,7 +1196,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   /// 저장된 진행 상태 확인 및 해당 페이지로 이동
   Future<void> _checkAndNavigateToSavedProgress() async {
     // fileUploadOnly 모드거나 initialStep이 지정된 경우 또는 requireImageForApply 모드인 경우 체크하지 않음
-    if (widget.fileUploadOnly || widget.initialStep != null || widget.requireImageForApply) {
+    if (widget.fileUploadOnly ||
+        widget.initialStep != null ||
+        widget.requireImageForApply) {
       return;
     }
 
@@ -1288,11 +1294,33 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   List<Widget> _buildImageStepWidgets() {
     return [
       Text(
-        "나를 표현할 수 있는 사진을 공유해봐요!",
+        "나를 표현할 수 있는 사진을 추가해보세요!",
         style: TextStyle(
           fontSize: 20.sp,
           fontWeight: FontWeight.bold,
           color: Colors.black,
+        ),
+      ),
+      SizedBox(height: 8.h),
+      Text(
+        '사진을 등록하지 않아도 프로필을 완료할 수 있어요',
+        style: TextStyle(
+          fontSize: 12.sp,
+          color: Colors.grey[600],
+          fontFamily: 'NotoSansKR',
+        ),
+      ),
+      SizedBox(height: 6.h),
+      Text(
+        '단, 업체에 지원할 때는 최소 1장의 사진 등록이 필요해요!',
+        style: TextStyle(
+          fontSize: 12.sp,
+          color: const Color(0xFFE39A1C),
+          fontWeight: FontWeight.w500,
+          fontFamily: 'NotoSansKR',
+          decoration: TextDecoration.underline,
+          decorationThickness: 1.2,
+          decorationColor: const Color(0xFFE39A1C),
         ),
       ),
       SizedBox(height: 24.h),
@@ -1383,8 +1411,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildPreviewCard(
-                    isRequired: false,
-                    label: '선택',
+                    isRequired: true, // ✅ 정면은 빨간색 라벨
+                    label: '정면',
                     defaultAsset: 'assets/icon_img/input/id_pic_user.png',
                     imagePath: null,
                     onRemove: () {},
@@ -1414,11 +1442,10 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 children: [
                   if (idPhotoPath == null)
                     _buildUploadFrame(
-                      isRequired: false,
+                      isRequired: true, // ✅ 정면은 빨간색 라벨
                       imagePath: idPhotoPath,
                       onTap: () => _pickImageForFrame(0),
                       onRemove: () => _removeImageForFrame(0),
-                      label: '정면사진', // ✅ 프레임 내부 상단에 라벨 표시
                     ),
                   if (optionalPhoto1Path == null)
                     _buildUploadFrame(
@@ -1447,8 +1474,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              SizedBox(height: 6.h),
               Text(
-                '정면 사진은 정면을 보고 있는 사진을 업로드 해주세요!',
+                '정면 사진은 얼굴이 정면으로 보이게 업로드해 주세요',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.grey[600],
@@ -1457,7 +1485,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               ),
               SizedBox(height: 6.h),
               Text(
-                '본인 사진이 아닌 경우 운영정책에 따라 처벌을 받을 수 있습니다.',
+                '본인 사진이 아닌 경우 운영정책에 따라 이용이 제한될 수 있어요',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.grey[600],

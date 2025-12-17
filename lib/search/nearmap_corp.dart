@@ -528,6 +528,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
       return [];
     }
 
+    // ✅ corpId 가져오기 (hasApplied 조회용)
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId') ?? '';
+
     // 검색 반경을 점진적으로 확장 (5km → 10km → 15km → 20km)
     final radiusList = [5, 10, 15, 20];
     final targetCount = 5; // 목표 유저 수
@@ -542,6 +546,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
             'lng': _corpLatLng!.longitude.toString(),
             'radius': radius.toString(),
             'limit': targetCount.toString(),
+            'corpId': corpId,  // ✅ corpId 추가 (hasApplied 조회용)
           },
         );
 

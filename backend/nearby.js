@@ -247,7 +247,7 @@ router.get('/nearby-corps', async (req, res) => {
  */
 router.get('/nearby-users', async (req, res) => {
   const startTime = Date.now();
-  const { lat, lng, radius = 10, limit = 5 } = req.query;
+  const { lat, lng, radius = 10, limit = 5, corpId } = req.query;
 
   if (!lat || !lng) {
     return res.status(400).json({
@@ -317,6 +317,17 @@ router.get('/nearby-users', async (req, res) => {
         // ✅ 첫 번째 이미지 (userImage1)
         const userImage1 = images.length > 0 ? images[0] : null;
 
+        // ✅ 유저가 해당 기업에 지원했는지 확인 (favorites 테이블)
+        // user_id, corp_id가 문자열로 저장되어 있어 CAST 처리
+        let hasApplied = false;
+        if (corpId) {
+          const [appliedRows] = await db.query(
+            'SELECT 1 FROM favorites WHERE CAST(user_id AS UNSIGNED) = ? AND CAST(corp_id AS UNSIGNED) = ? LIMIT 1',
+            [user.userId, corpId]
+          );
+          hasApplied = appliedRows.length > 0;
+        }
+
         // 개인정보 보호를 위해 좌표 랜덤화 (실제 위치에서 ±1km 이내)
         const randomizedCoords = randomizeCoordinates(coords.lat, coords.lng);
 
@@ -337,7 +348,8 @@ router.get('/nearby-users', async (req, res) => {
           job_experience: user.job_experience,
           lat: randomizedCoords.lat,  // 랜덤화된 좌표
           lng: randomizedCoords.lng,  // 랜덤화된 좌표
-          distance: Math.round(distance) // 미터
+          distance: Math.round(distance), // 미터
+          hasApplied  // ✅ 유저가 기업에 지원했는지 여부
         };
       })
     );
