@@ -813,8 +813,15 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   String formatKoreanDate(String input) {
     try {
       // UTC 시간으로 파싱 후 KST(UTC+9)로 변환
-      final utcTime = DateTime.parse(input);
-      final dt = utcTime.add(const Duration(hours: 9));
+      // DateTime.parse는 'Z' 접미사가 없으면 로컬 시간으로 해석하므로 명시적으로 UTC로 처리
+      DateTime utcTime;
+      if (input.endsWith('Z') || input.contains('+')) {
+        utcTime = DateTime.parse(input).toUtc();
+      } else {
+        // 'Z'가 없으면 UTC로 간주하고 파싱
+        utcTime = DateTime.parse('${input}Z').toUtc();
+      }
+      final dt = utcTime.toLocal(); // 기기 로컬 시간으로 변환 (한국이면 KST)
       final now = DateTime.now();
       final koreanWeekday = ['월', '화', '수', '목', '금', '토', '일'][dt.weekday - 1];
       final amPm = dt.hour < 12 ? '오전' : '오후';
