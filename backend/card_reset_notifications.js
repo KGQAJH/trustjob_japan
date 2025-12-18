@@ -19,10 +19,14 @@ const { sendFCMNotification } = require('./fcm_utils');
 /**
  * POST /card_load/record
  * 카드 로드 시 호출하여 시간 기록
- * Body: { target_type: 'user' | 'corp', target_id: number }
+ * Body: { target_type: 'user' | 'corp', target_id: number, is_manual_reset?: boolean }
+ *
+ * ✅ 동작 방식:
+ *    - 일반 로드: 12시간 경과 시에만 푸시 알림 전송
+ *    - 다시 뽑기 (is_manual_reset=true): 타이머 리셋하되 해당 주기 알림 건너뛰기
  */
 router.post('/record', async (req, res) => {
-  const { target_type, target_id } = req.body;
+  const { target_type, target_id, is_manual_reset } = req.body;
 
   if (!target_type || !target_id) {
     return res.status(400).json({ success: false, message: 'target_type, target_id 필요' });
@@ -33,16 +37,61 @@ router.post('/record', async (req, res) => {
   }
 
   try {
-    await pool.query(`
-      INSERT INTO card_load_times (target_type, target_id, last_load_time, notification_sent)
-      VALUES (?, ?, NOW(), 0)
-      ON DUPLICATE KEY UPDATE
-        last_load_time = NOW(),
-        notification_sent = 0
+    const TWELVE_HOURS_IN_SECONDS = 12 * 60 * 60;
+
+    // ✅ 다시 뽑기 (수동 리셋) - 타이머 리셋하되 알림은 건너뜀
+    if (is_manual_reset) {
+      await pool.query(`
+        INSERT INTO card_load_times (target_type, target_id, last_load_time, notification_sent)
+        VALUES (?, ?, NOW(), 1)
+        ON DUPLICATE KEY UPDATE
+          last_load_time = NOW(),
+          notification_sent = 1
+      `, [target_type, target_id]);
+
+      console.log(`[카드 로드] ${target_type}:${target_id} 다시 뽑기 - 타이머 리셋 (알림 건너뜀)`);
+      return res.json({ success: true, recorded: true, message: '다시 뽑기 - 알림 없이 새 주기 시작' });
+    }
+
+    // ✅ 일반 로드 - 기존 기록 확인
+    const [[existing]] = await pool.query(`
+      SELECT
+        last_load_time,
+        notification_sent,
+        TIMESTAMPDIFF(SECOND, last_load_time, NOW()) as seconds_elapsed
+      FROM card_load_times
+      WHERE target_type = ? AND target_id = ?
     `, [target_type, target_id]);
 
-    console.log(`[카드 로드] ${target_type}:${target_id} 시간 기록`);
-    return res.json({ success: true });
+    // 기록이 없거나, 12시간 경과했거나, 알림이 이미 전송된 경우에만 시간 업데이트
+    if (!existing ||
+        existing.seconds_elapsed >= TWELVE_HOURS_IN_SECONDS ||
+        existing.notification_sent === 1) {
+
+      await pool.query(`
+        INSERT INTO card_load_times (target_type, target_id, last_load_time, notification_sent)
+        VALUES (?, ?, NOW(), 0)
+        ON DUPLICATE KEY UPDATE
+          last_load_time = NOW(),
+          notification_sent = 0
+      `, [target_type, target_id]);
+
+      console.log(`[카드 로드] ${target_type}:${target_id} 시간 기록 (새 주기 시작 - 12시간 후 알림 예정)`);
+      return res.json({ success: true, recorded: true, message: '새 12시간 주기 시작' });
+    } else {
+      // 12시간 이내 재진입 - 기존 시간 유지
+      const remainingSeconds = TWELVE_HOURS_IN_SECONDS - existing.seconds_elapsed;
+      const remainingHours = Math.floor(remainingSeconds / 3600);
+      const remainingMinutes = Math.floor((remainingSeconds % 3600) / 60);
+
+      console.log(`[카드 로드] ${target_type}:${target_id} 기존 시간 유지 (남은 시간: ${remainingHours}시간 ${remainingMinutes}분)`);
+      return res.json({
+        success: true,
+        recorded: false,
+        message: '기존 시간 유지',
+        remaining_seconds: remainingSeconds
+      });
+    }
   } catch (err) {
     console.error('[카드 로드 기록] 오류:', err);
     return res.status(500).json({ success: false, message: '서버 오류' });

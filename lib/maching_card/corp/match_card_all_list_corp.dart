@@ -311,7 +311,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         });
 
         // ✅ 카드 로드 시간 기록 (12시간 후 푸시 알림용)
-        _recordCardLoadTime();
+        // 다시 뽑기(reset=true)인 경우 알림 없이 타이머만 리셋
+        _recordCardLoadTime(isManualReset: reset);
 
         // 첫 번째 아이템 정보 (디버그 제거됨)
 
@@ -332,7 +333,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   }
 
   /// 카드 로드 시간 기록 (12시간 후 푸시 알림용)
-  Future<void> _recordCardLoadTime() async {
+  /// [isManualReset]: true면 다시 뽑기 - 알림 없이 타이머만 리셋
+  Future<void> _recordCardLoadTime({bool isManualReset = false}) async {
     try {
       await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/card_load/record'),
@@ -340,6 +342,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         body: jsonEncode({
           'target_type': 'corp',
           'target_id': widget.corpId,
+          'is_manual_reset': isManualReset,
         }),
       );
     } catch (e) {}
