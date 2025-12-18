@@ -1998,59 +1998,6 @@
       reader.readAsDataURL(file);
     }
 
-    // 오버레이 광고 등록
-    async function createOverlayAd(event) {
-      event.preventDefault();
-
-      const form = document.getElementById('form_overlay_ads');
-      const alertDiv = document.getElementById('alert_overlay');
-      alertDiv.innerHTML = '<div class="alert alert-info">등록 중...</div>';
-
-      try {
-        const file = document.getElementById('image_overlay').files[0];
-        if (!file) {
-          alertDiv.innerHTML = '<div class="alert alert-error">이미지를 선택하세요.</div>';
-          return;
-        }
-
-        const formData = new FormData();
-        formData.append('image', file);
-        formData.append('ads_type', 'overlay');
-        formData.append('title', document.getElementById('title_overlay').value);
-        formData.append('summary', document.getElementById('summary_overlay').value);
-        formData.append('title_color', document.getElementById('title_color_overlay').value);
-        formData.append('title_font_size', document.getElementById('title_font_size_overlay').value);
-        formData.append('summary_color', document.getElementById('summary_color_overlay').value);
-        formData.append('summary_font_size', document.getElementById('summary_font_size_overlay').value);
-        formData.append('font_bg_color', document.getElementById('font_bg_color_overlay').value);
-        formData.append('font_bg_opacity', document.getElementById('font_bg_opacity_overlay').value);
-        formData.append('shadow', document.getElementById('shadow_overlay').checked ? '1' : '0');
-        formData.append('act_type', document.getElementById('act_type_overlay').value);
-        formData.append('action', document.getElementById('action_overlay').value);
-        formData.append('start_at', document.getElementById('start_at_overlay').value);
-        formData.append('end_at', document.getElementById('end_at_overlay').value);
-
-        const response = await fetch(`${API_BASE}/post-ads`, {
-          method: 'POST',
-          body: formData
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-          alertDiv.innerHTML = '<div class="alert alert-success">✅ 오버레이 광고가 등록되었습니다!</div>';
-          form.reset();
-          document.getElementById('preview_overlay').innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
-          loadOverlayAds();
-        } else {
-          alertDiv.innerHTML = `<div class="alert alert-error">❌ 등록 실패: ${result.error || '알 수 없는 오류'}</div>`;
-        }
-      } catch (error) {
-        console.error('등록 실패:', error);
-        alertDiv.innerHTML = '<div class="alert alert-error">❌ 서버 오류가 발생했습니다.</div>';
-      }
-    }
-
     // 오버레이 광고 목록 로드
     async function loadOverlayAds() {
       const listDiv = document.getElementById('list_overlay');
@@ -2062,8 +2009,12 @@
 
         if (!data.items || data.items.length === 0) {
           listDiv.innerHTML = '<p>등록된 오버레이 광고가 없습니다.</p>';
+          overlayAdsCache = [];
           return;
         }
+
+        // ✅ 광고 목록 캐시에 저장
+        overlayAdsCache = data.items;
 
         listDiv.innerHTML = data.items.map(ad => {
           const now = new Date();
@@ -2108,6 +2059,7 @@
                         style="width: 100%; margin-top: 10px;">
                   ${isActive ? '⏸️ 비활성화' : '▶️ 활성화'}
                 </button>
+                <button class="btn btn-primary" onclick="editOverlayAdById(${ad.id})" style="width: 100%; margin-top: 5px;">✏️ 수정</button>
                 <button class="btn btn-danger" onclick="deleteOverlayAd(${ad.id})" style="width: 100%; margin-top: 5px;">🗑️ 삭제</button>
               </div>
             </div>
@@ -2171,6 +2123,178 @@
       } catch (error) {
         console.error('삭제 실패:', error);
         alert('삭제 실패');
+      }
+    }
+
+    // 오버레이 광고 수정 (모달/폼에 데이터 채우기)
+    let editingOverlayAdId = null;
+    let overlayAdsCache = []; // 광고 목록 캐시
+
+    // ID로 광고 조회 후 수정 폼 열기
+    function editOverlayAdById(id) {
+      console.log('[DEBUG] editOverlayAdById 호출, id:', id);
+      console.log('[DEBUG] overlayAdsCache:', overlayAdsCache);
+      const ad = overlayAdsCache.find(a => a.id === id);
+      if (ad) {
+        console.log('[DEBUG] 광고 찾음:', ad);
+        editOverlayAd(ad);
+      } else {
+        console.error('[DEBUG] 광고 못찾음, id:', id);
+        alert('광고 정보를 찾을 수 없습니다. 새로고침 후 다시 시도해주세요.');
+      }
+    }
+
+    function editOverlayAd(ad) {
+      console.log('[DEBUG] editOverlayAd 호출, ad.id:', ad.id);
+      editingOverlayAdId = ad.id;
+      console.log('[DEBUG] editingOverlayAdId 설정됨:', editingOverlayAdId);
+
+      // 폼 필드에 기존 값 채우기
+      document.getElementById('title_overlay').value = ad.title || '';
+      document.getElementById('summary_overlay').value = ad.summary || '';
+      document.getElementById('title_color_overlay').value = ad.title_color || '#FFFFFF';
+      document.getElementById('title_font_size_overlay').value = ad.title_font_size || 24;
+      document.getElementById('summary_color_overlay').value = ad.summary_color || '#CCCCCC';
+      document.getElementById('summary_font_size_overlay').value = ad.summary_font_size || 16;
+      document.getElementById('font_bg_color_overlay').value = ad.font_bg_color || '#000000';
+      document.getElementById('font_bg_opacity_overlay').value = ad.font_bg_opacity || 0.7;
+      document.getElementById('shadow_overlay').checked = ad.shadow;
+      document.getElementById('act_type_overlay').value = ad.act_type || '';
+      document.getElementById('action_overlay').value = ad.action || '';
+
+      // 시간 변환 (ISO → datetime-local 형식)
+      if (ad.start_at) {
+        const startDate = new Date(ad.start_at);
+        document.getElementById('start_at_overlay').value = toKSTString(startDate);
+      }
+      if (ad.end_at) {
+        const endDate = new Date(ad.end_at);
+        document.getElementById('end_at_overlay').value = toKSTString(endDate);
+      }
+
+      // 이미지 미리보기 표시
+      const previewDiv = document.getElementById('preview_overlay');
+      if (ad.image_url) {
+        previewDiv.innerHTML = `<img src="${ad.image_url}" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
+      }
+
+      // 이미지 필드를 선택사항으로 변경
+      document.getElementById('image_overlay').removeAttribute('required');
+
+      // 폼 제목 및 버튼 변경
+      const formTitle = document.querySelector('#overlay_ads h2');
+      formTitle.textContent = '📱 오버레이 광고 수정';
+
+      const submitBtn = document.querySelector('#form_overlay_ads button[type="submit"]');
+      submitBtn.textContent = '✏️ 광고 수정하기';
+
+      // 취소 버튼 추가 (없으면)
+      if (!document.getElementById('cancelEditOverlay')) {
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.id = 'cancelEditOverlay';
+        cancelBtn.className = 'btn btn-secondary';
+        cancelBtn.style.width = '100%';
+        cancelBtn.style.marginTop = '5px';
+        cancelBtn.textContent = '❌ 수정 취소';
+        cancelBtn.onclick = cancelEditOverlay;
+        submitBtn.parentNode.insertBefore(cancelBtn, submitBtn.nextSibling);
+      }
+
+      // 폼 위치로 스크롤
+      document.getElementById('form_overlay_ads').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditOverlay() {
+      editingOverlayAdId = null;
+
+      // 폼 리셋
+      document.getElementById('form_overlay_ads').reset();
+      document.getElementById('image_overlay').setAttribute('required', 'required');
+
+      // 미리보기 초기화
+      document.getElementById('preview_overlay').innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+
+      // 제목/버튼 복원
+      const formTitle = document.querySelector('#overlay_ads h2');
+      formTitle.textContent = '📱 오버레이 광고 관리 (Full Screen)';
+
+      const submitBtn = document.querySelector('#form_overlay_ads button[type="submit"]');
+      submitBtn.textContent = '📤 오버레이 광고 등록하기';
+
+      // 취소 버튼 제거
+      const cancelBtn = document.getElementById('cancelEditOverlay');
+      if (cancelBtn) cancelBtn.remove();
+    }
+
+    // 오버레이 광고 저장 (생성 또는 수정)
+    async function createOverlayAd(event) {
+      event.preventDefault();
+
+      const form = document.getElementById('form_overlay_ads');
+      const alertDiv = document.getElementById('alert_overlay');
+
+      try {
+        const file = document.getElementById('image_overlay').files[0];
+
+        // 신규 등록 시에만 이미지 필수
+        if (!editingOverlayAdId && !file) {
+          alertDiv.innerHTML = '<div class="alert alert-error">❌ 이미지를 선택해주세요.</div>';
+          return;
+        }
+
+        const formData = new FormData();
+        if (file) {
+          formData.append('image', file);
+        }
+        formData.append('ads_type', 'overlay');
+        formData.append('title', document.getElementById('title_overlay').value);
+        formData.append('summary', document.getElementById('summary_overlay').value);
+        formData.append('title_color', document.getElementById('title_color_overlay').value);
+        formData.append('title_font_size', document.getElementById('title_font_size_overlay').value);
+        formData.append('summary_color', document.getElementById('summary_color_overlay').value);
+        formData.append('summary_font_size', document.getElementById('summary_font_size_overlay').value);
+        formData.append('font_bg_color', document.getElementById('font_bg_color_overlay').value);
+        formData.append('font_bg_opacity', document.getElementById('font_bg_opacity_overlay').value);
+        formData.append('shadow', document.getElementById('shadow_overlay').checked ? '1' : '0');
+        formData.append('act_type', document.getElementById('act_type_overlay').value);
+        formData.append('action', document.getElementById('action_overlay').value);
+        formData.append('start_at', document.getElementById('start_at_overlay').value);
+        formData.append('end_at', document.getElementById('end_at_overlay').value);
+
+        let url = `${API_BASE}/post-ads`;
+        let method = 'POST';
+
+        // 수정 모드인 경우
+        console.log('[DEBUG] createOverlayAd - editingOverlayAdId:', editingOverlayAdId);
+        if (editingOverlayAdId) {
+          url = `${API_BASE}/post-ads/${editingOverlayAdId}`;
+          method = 'PUT';
+          console.log('[DEBUG] 수정 모드 - URL:', url, 'Method:', method);
+        } else {
+          console.log('[DEBUG] 등록 모드 - URL:', url, 'Method:', method);
+        }
+
+        const response = await fetch(url, {
+          method: method,
+          body: formData
+        });
+        console.log('[DEBUG] API 응답:', response.status);
+
+        if (response.ok) {
+          const actionText = editingOverlayAdId ? '수정' : '등록';
+          alertDiv.innerHTML = `<div class="alert alert-success">✅ 오버레이 광고가 ${actionText}되었습니다!</div>`;
+
+          // 폼 리셋
+          cancelEditOverlay();
+          loadOverlayAds();
+        } else {
+          const error = await response.json();
+          alertDiv.innerHTML = `<div class="alert alert-error">❌ 실패: ${error.message || '알 수 없는 오류'}</div>`;
+        }
+      } catch (error) {
+        console.error('오버레이 광고 저장 실패:', error);
+        alertDiv.innerHTML = `<div class="alert alert-error">❌ 저장 실패: ${error.message}</div>`;
       }
     }
 
