@@ -2,7 +2,7 @@ name: trustjob
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.5.6+16
+version: 1.5.7+17
  
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -116,6 +116,7 @@ flutter:
     - assets/badges/photo3.svg
     - assets/badges/shortform.svg
     - assets/app_splash.png
+    - assets/app_splash2.png
     - assets/icon_img/fallback_logo.svg
     - assets/icon_img/match/no_img_user.png
     - assets/icon_img/match/no_img_corp.png

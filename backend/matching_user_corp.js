@@ -394,8 +394,14 @@ router.get("/", async (req, res) => {
       LEFT JOIN report_counts rc ON rc.target_type = 'corp' AND rc.target_id = ct.corp_id
       WHERE COALESCE(cm.profile_hidden,0) = 0
         AND COALESCE(rc.is_hidden, 0) = 0
+        /* ✅ corp_information 필수 필드 (생략 불가) */
+        AND (ci.category IS NOT NULL AND ci.category != '')
+        /* ✅ corp_target 필수 필드 (생략 불가) */
+        AND (ct.career IS NOT NULL AND ct.career != '')
+        AND (ct.locations IS NOT NULL AND ct.locations != '' AND ct.locations != '[]')
         AND (ct.jobs IS NOT NULL AND ct.jobs != '' AND ct.jobs != '[]')
-        AND (ck.appeal_status IS NOT NULL AND ck.appeal_status != '' AND ck.appeal_status != '[]')
+        AND (ct.period IS NOT NULL AND ct.period != '')
+        AND (ct.pay IS NOT NULL AND ct.pay != '')
         ${shouldReset ? '' : 'AND (f.id IS NULL OR f.id IS NOT NULL)'}
       ORDER BY ct.created_at DESC
     `, shouldReset ? [] : [userId]);

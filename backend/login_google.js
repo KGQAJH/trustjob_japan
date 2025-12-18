@@ -134,15 +134,35 @@ router.post("/check_google_account", async (req, res) => {
       const [careerRows] = await pool.query(careerQuery, [userId]);
       const hasCareer = careerRows[0].careerCount > 0;
 
-      console.log("구글 가입 이력 있음(개인), userId:", userId);
+      // ✅ 프로필 완료 여부 확인 (생략하기로 완료한 경우 대응)
+      // job_preferences: jobs, locations 필수
+      const [jobPrefRows] = await pool.query(
+        `SELECT id FROM job_preferences
+         WHERE user_id = ?
+           AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
+           AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
+        [userId]
+      );
+      // user_keywords: job_experience, mbti, appeal_status 필수
+      const [keywordsRows] = await pool.query(
+        `SELECT id FROM user_keywords
+         WHERE user_id = ?
+           AND job_experience IS NOT NULL AND job_experience != ''
+           AND mbti IS NOT NULL AND mbti != ''
+           AND appeal_status IS NOT NULL AND appeal_status != ''`,
+        [userId]
+      );
+      const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
+
+      console.log("구글 가입 이력 있음(개인), userId:", userId, "isProfileComplete:", isProfileComplete);
 
       return res.json({
         isRegistered: true,
         user: {
           userId: userId,
           name: user.name,
-          hasEducation: hasEducation,
-          hasCareer: hasCareer,
+          hasEducation: hasEducation || isProfileComplete,
+          hasCareer: hasCareer || isProfileComplete,
         },
       });
     }

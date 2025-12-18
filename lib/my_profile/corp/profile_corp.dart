@@ -1043,614 +1043,181 @@ class _CorpProfileState extends State<CorpProfile>
 
   /// 코멘트 children 빌드
   List<Widget> _buildCommentChildren() {
-    final hasInfo = (intro['corp_introduce'] != null &&
-            intro['corp_introduce'].toString().isNotEmpty) ||
-        (intro['corp_different'] != null &&
-            intro['corp_different'].toString().isNotEmpty);
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.comment, "코멘트가 없습니다", "수정하기를 눌러 코멘트를 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    if (intro['corp_introduce'] != null &&
-        intro['corp_introduce'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.comment,
-          "우리 회사에 대해 한마디!",
-          _convertToDisplayString(intro['corp_introduce']),
-          "우리 회사에 대해 한마디! 미작성"));
-    }
-    if (intro['corp_introduce'] != null &&
-        intro['corp_introduce'].toString().isNotEmpty &&
-        intro['corp_different'] != null &&
-        intro['corp_different'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (intro['corp_different'] != null &&
-        intro['corp_different'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.star, "우리 회사만의 장점",
-          _convertToDisplayString(intro['corp_different']), "우리 회사만의 장점 미작성"));
-    }
+    children.add(_buildDetailRowWithFallback(
+        Icons.comment,
+        "우리 회사에 대해 한마디!",
+        _convertToDisplayString(intro['corp_introduce']),
+        "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.star, "우리 회사만의 장점",
+        _convertToDisplayString(intro['corp_different']), "정보가 입력되지 않았습니다"));
     return children;
   }
 
   /// 기업 소개 children 빌드
   List<Widget> _buildCorpIntroChildren() {
-    final hasInfo = (corpInfo['category'] != null &&
-            corpInfo['category'].toString().isNotEmpty) ||
-        (corpInfo['employee'] != null &&
-            corpInfo['employee'].toString().isNotEmpty) ||
-        (corpInfo['sales'] != null &&
-            corpInfo['sales'].toString().isNotEmpty) ||
-        (corpTargetInfo['work_benefits'] != null &&
-            corpTargetInfo['work_benefits'].toString().isNotEmpty) ||
-        (corpTargetInfo['work_holidays'] != null &&
-            corpTargetInfo['work_holidays'].toString().isNotEmpty);
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.description, "업체 소개가 없습니다", "수정하기를 눌러 소개를 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    // 업종 추가
-    if (corpInfo['category'] != null &&
-        corpInfo['category'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.category, "업종",
-          _convertToDisplayString(corpInfo['category']), "업종 미설정"));
-    }
-    if (corpInfo['category'] != null &&
-        corpInfo['category'].toString().isNotEmpty &&
-        corpInfo['employee'] != null &&
-        corpInfo['employee'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpInfo['employee'] != null &&
-        corpInfo['employee'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.people, "직원수",
-          _convertToDisplayString(corpInfo['employee']), "직원수 미설정"));
-    }
-    if ((corpInfo['category'] != null &&
-                corpInfo['category'].toString().isNotEmpty ||
-            corpInfo['employee'] != null &&
-                corpInfo['employee'].toString().isNotEmpty) &&
-        corpInfo['sales'] != null &&
-        corpInfo['sales'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpInfo['sales'] != null && corpInfo['sales'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.attach_money, "매출",
-          _convertToDisplayString(corpInfo['sales']), "매출 미설정"));
-    }
-    if ((corpInfo['employee'] != null &&
-                corpInfo['employee'].toString().isNotEmpty ||
-            corpInfo['sales'] != null &&
-                corpInfo['sales'].toString().isNotEmpty) &&
-        corpTargetInfo['work_benefits'] != null &&
-        corpTargetInfo['work_benefits'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpTargetInfo['work_benefits'] != null &&
-        corpTargetInfo['work_benefits'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.card_giftcard,
-          "사내복지",
-          _convertToDisplayString(corpTargetInfo['work_benefits']),
-          "사내복지 미설정"));
-    }
-    if ((corpInfo['employee'] != null &&
-                corpInfo['employee'].toString().isNotEmpty ||
-            corpInfo['sales'] != null &&
-                corpInfo['sales'].toString().isNotEmpty ||
-            corpTargetInfo['work_benefits'] != null &&
-                corpTargetInfo['work_benefits'].toString().isNotEmpty) &&
-        corpTargetInfo['work_holidays'] != null &&
-        corpTargetInfo['work_holidays'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpTargetInfo['work_holidays'] != null &&
-        corpTargetInfo['work_holidays'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.beach_access,
-          "정기 휴무일",
-          _convertToDisplayString(corpTargetInfo['work_holidays']),
-          "정기 휴무일 미설정"));
-    }
+    children.add(_buildDetailRowWithFallback(Icons.category, "업종",
+        _convertToDisplayString(corpInfo['category']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.people, "직원수",
+        _convertToDisplayString(corpInfo['employee']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.attach_money, "매출",
+        _convertToDisplayString(corpInfo['sales']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(
+        Icons.card_giftcard,
+        "사내복지",
+        _convertToDisplayString(corpTargetInfo['work_benefits']),
+        "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(
+        Icons.beach_access,
+        "정기 휴무일",
+        _convertToDisplayString(corpTargetInfo['work_holidays']),
+        "정보가 입력되지 않았습니다"));
     return children;
   }
 
   /// 비전과 분위기 children 빌드
   List<Widget> _buildVisionAndAtmosphereChildren() {
-    final hasInfo = (keywordsInfo['self_intro'] != null &&
-            keywordsInfo['self_intro'].toString().isNotEmpty) ||
-        (keywordsInfo['self_intro2'] != null &&
-            keywordsInfo['self_intro2'].toString().isNotEmpty);
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.trending_up, "비전과 분위기 정보가 없습니다", "수정하기를 눌러 정보를 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    if (keywordsInfo['self_intro'] != null &&
-        keywordsInfo['self_intro'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.trending_up, "업체 방향",
-          _convertToDisplayString(keywordsInfo['self_intro']), "업체 방향 미작성"));
-    }
-    if (keywordsInfo['self_intro'] != null &&
-        keywordsInfo['self_intro'].toString().isNotEmpty &&
-        keywordsInfo['self_intro2'] != null &&
-        keywordsInfo['self_intro2'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['self_intro2'] != null &&
-        keywordsInfo['self_intro2'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.people, "근무 환경",
-          _convertToDisplayString(keywordsInfo['self_intro2']), "근무 환경 미작성"));
-    }
+    children.add(_buildDetailRowWithFallback(Icons.trending_up, "업체 방향",
+        _convertToDisplayString(keywordsInfo['self_intro']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.people, "근무 환경",
+        _convertToDisplayString(keywordsInfo['self_intro2']), "정보가 입력되지 않았습니다"));
     return children;
   }
 
   /// 지원자 기본 조건 children 빌드
   List<Widget> _buildBasicConditionsChildren() {
-    final hasInfo = (recruitmentInfo['gender'] != null &&
-            recruitmentInfo['gender'].toString().isNotEmpty) ||
-        (recruitmentInfo['nationality'] != null &&
-            recruitmentInfo['nationality'].toString().isNotEmpty) ||
-        (recruitmentInfo['work_types'] != null &&
-            recruitmentInfo['work_types'].toString().isNotEmpty) ||
-        (recruitmentInfo['age'] != null &&
-            recruitmentInfo['age'].toString().isNotEmpty);
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.person, "지원자 기본 조건이 없습니다", "수정하기를 눌러 조건을 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    if (recruitmentInfo['gender'] != null &&
-        recruitmentInfo['gender'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.person, "성별",
-          _convertToDisplayString(recruitmentInfo['gender']), "성별 미설정"));
-    }
-    if (recruitmentInfo['gender'] != null &&
-        recruitmentInfo['gender'].toString().isNotEmpty &&
-        recruitmentInfo['nationality'] != null &&
-        recruitmentInfo['nationality'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['nationality'] != null &&
-        recruitmentInfo['nationality'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.public,
-          "국적",
-          _convertNationalityToKorean(
-              recruitmentInfo['nationality'].toString()),
-          "국적 미설정"));
-    }
-    // 고용 형태 추가
-    if ((recruitmentInfo['gender'] != null &&
-                recruitmentInfo['gender'].toString().isNotEmpty ||
-            recruitmentInfo['nationality'] != null &&
-                recruitmentInfo['nationality'].toString().isNotEmpty) &&
-        recruitmentInfo['work_types'] != null &&
-        recruitmentInfo['work_types'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['work_types'] != null &&
-        recruitmentInfo['work_types'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.work, "고용 형태",
-          _convertToDisplayString(recruitmentInfo['work_types']), "고용 형태 미설정"));
-    }
-    if ((recruitmentInfo['gender'] != null &&
-                recruitmentInfo['gender'].toString().isNotEmpty ||
-            recruitmentInfo['nationality'] != null &&
-                recruitmentInfo['nationality'].toString().isNotEmpty ||
-            recruitmentInfo['work_types'] != null &&
-                recruitmentInfo['work_types'].toString().isNotEmpty) &&
-        recruitmentInfo['age'] != null &&
-        recruitmentInfo['age'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['age'] != null &&
-        recruitmentInfo['age'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.cake, "나이",
-          _convertToDisplayString(recruitmentInfo['age']), "나이 미설정"));
-    }
+    children.add(_buildDetailRowWithFallback(Icons.person, "성별",
+        _convertToDisplayString(recruitmentInfo['gender']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(
+        Icons.public,
+        "국적",
+        recruitmentInfo['nationality'] != null
+            ? _convertNationalityToKorean(recruitmentInfo['nationality'].toString())
+            : null,
+        "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.work, "고용 형태",
+        _convertToDisplayString(recruitmentInfo['work_types']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.cake, "나이",
+        _convertToDisplayString(recruitmentInfo['age']), "정보가 입력되지 않았습니다"));
     return children;
   }
 
   /// 구직 정보 및 조건 children 빌드
   List<Widget> _buildJobInfoChildren() {
-    final hasInfo = (recruitmentInfo['jobs'] != null &&
-            recruitmentInfo['jobs'].toString().isNotEmpty) ||
-        (corpTargetInfo['work_positions'] != null &&
-            corpTargetInfo['work_positions'].toString().isNotEmpty) ||
-        (recruitmentInfo['career'] != null &&
-            recruitmentInfo['career'].toString().isNotEmpty) ||
-        (recruitmentInfo['period'] != null &&
-            recruitmentInfo['period'].toString().isNotEmpty) ||
-        (recruitmentInfo['pay'] != null &&
-            recruitmentInfo['pay'].toString().isNotEmpty);
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.work, "구직 정보 및 조건이 없습니다", "수정하기를 눌러 조건을 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    if (recruitmentInfo['jobs'] != null &&
-        recruitmentInfo['jobs'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.work_outline, "구인 직종",
-          _convertToDisplayString(recruitmentInfo['jobs']), "구인 직종 미설정"));
-    }
-    if (recruitmentInfo['jobs'] != null &&
-        recruitmentInfo['jobs'].toString().isNotEmpty &&
-        corpTargetInfo['work_positions'] != null &&
-        corpTargetInfo['work_positions'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpTargetInfo['work_positions'] != null &&
-        corpTargetInfo['work_positions'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.work, "직책",
-          _convertToDisplayString(corpTargetInfo['work_positions']), "직책 미설정"));
-    }
-    if ((recruitmentInfo['jobs'] != null &&
-                recruitmentInfo['jobs'].toString().isNotEmpty ||
-            corpTargetInfo['work_positions'] != null &&
-                corpTargetInfo['work_positions'].toString().isNotEmpty) &&
-        recruitmentInfo['career'] != null &&
-        recruitmentInfo['career'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['career'] != null &&
-        recruitmentInfo['career'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.badge, "경력 유무",
-          _convertToDisplayString(recruitmentInfo['career']), "경력 유무 미설정"));
-    }
-    if ((recruitmentInfo['jobs'] != null &&
-                recruitmentInfo['jobs'].toString().isNotEmpty ||
-            corpTargetInfo['work_positions'] != null &&
-                corpTargetInfo['work_positions'].toString().isNotEmpty ||
-            recruitmentInfo['career'] != null &&
-                recruitmentInfo['career'].toString().isNotEmpty) &&
-        recruitmentInfo['period'] != null &&
-        recruitmentInfo['period'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['period'] != null &&
-        recruitmentInfo['period'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.timelapse, "희망 재직 기간",
-          _convertToDisplayString(recruitmentInfo['period']), "희망 재직 기간 미설정"));
-    }
-    if ((recruitmentInfo['jobs'] != null &&
-                recruitmentInfo['jobs'].toString().isNotEmpty ||
-            corpTargetInfo['work_positions'] != null &&
-                corpTargetInfo['work_positions'].toString().isNotEmpty ||
-            recruitmentInfo['career'] != null &&
-                recruitmentInfo['career'].toString().isNotEmpty ||
-            recruitmentInfo['period'] != null &&
-                recruitmentInfo['period'].toString().isNotEmpty) &&
-        recruitmentInfo['pay'] != null &&
-        recruitmentInfo['pay'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['pay'] != null &&
-        recruitmentInfo['pay'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.monetization_on, "희망 급여",
-          _convertToDisplayString(recruitmentInfo['pay']), "희망 급여 미설정"));
-    }
+    children.add(_buildDetailRowWithFallback(Icons.work_outline, "구인 직종",
+        _convertToDisplayString(recruitmentInfo['jobs']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.work, "직책",
+        _convertToDisplayString(corpTargetInfo['work_positions']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.badge, "경력 유무",
+        _convertToDisplayString(recruitmentInfo['career']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.timelapse, "희망 재직 기간",
+        _convertToDisplayString(recruitmentInfo['period']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.monetization_on, "희망 급여",
+        _convertToDisplayString(recruitmentInfo['pay']), "정보가 입력되지 않았습니다"));
     return children;
   }
 
   /// 지원자 상세 근무 조건 children 빌드
   List<Widget> _buildDetailedWorkConditionsChildren() {
-    final hasJobExperience = keywordsInfo['job_experience'] != null &&
-        (keywordsInfo['job_experience'] is List
-            ? (keywordsInfo['job_experience'] as List).isNotEmpty
-            : keywordsInfo['job_experience'].toString().isNotEmpty);
-
-    final hasInfo = (corpTargetInfo['work_location'] != null &&
-            corpTargetInfo['work_location'].toString().isNotEmpty) ||
-        (corpTargetInfo['work_days'] != null &&
-            corpTargetInfo['work_days'].toString().isNotEmpty) ||
-        (recruitmentInfo['date'] != null &&
-            recruitmentInfo['date'].toString().isNotEmpty) ||
-        (corpTargetInfo['work_times'] != null &&
-            corpTargetInfo['work_times'].toString().isNotEmpty) ||
-        hasJobExperience;
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.work, "지원자 상세 근무 조건이 없습니다", "수정하기를 눌러 조건을 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    if (corpTargetInfo['work_location'] != null &&
-        corpTargetInfo['work_location'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.location_on,
-          "근무 형태",
-          _convertToDisplayString(corpTargetInfo['work_location']),
-          "근무 형태 미설정"));
-    }
-    if (corpTargetInfo['work_location'] != null &&
-        corpTargetInfo['work_location'].toString().isNotEmpty &&
-        corpTargetInfo['work_days'] != null &&
-        corpTargetInfo['work_days'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpTargetInfo['work_days'] != null &&
-        corpTargetInfo['work_days'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.date_range, "근무 일자",
-          _convertToDisplayString(corpTargetInfo['work_days']), "근무 일자 미설정"));
-    }
-    if ((corpTargetInfo['work_location'] != null &&
-                corpTargetInfo['work_location'].toString().isNotEmpty ||
-            corpTargetInfo['work_days'] != null &&
-                corpTargetInfo['work_days'].toString().isNotEmpty) &&
-        recruitmentInfo['date'] != null &&
-        recruitmentInfo['date'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (recruitmentInfo['date'] != null &&
-        recruitmentInfo['date'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.calendar_today, "출근 가능 날짜",
-          _convertToDisplayString(recruitmentInfo['date']), "출근 가능 날짜 미설정"));
-    }
-    if ((corpTargetInfo['work_location'] != null &&
-                corpTargetInfo['work_location'].toString().isNotEmpty ||
-            corpTargetInfo['work_days'] != null &&
-                corpTargetInfo['work_days'].toString().isNotEmpty ||
-            recruitmentInfo['date'] != null &&
-                recruitmentInfo['date'].toString().isNotEmpty) &&
-        corpTargetInfo['work_times'] != null &&
-        corpTargetInfo['work_times'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (corpTargetInfo['work_times'] != null &&
-        corpTargetInfo['work_times'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.access_time,
-          "간주 근로 스케쥴",
-          _convertToDisplayString(corpTargetInfo['work_times']),
-          "간주 근로 스케쥴 미설정"));
-    }
-    // 지원자의 경험 추가
-    if ((corpTargetInfo['work_location'] != null &&
-                corpTargetInfo['work_location'].toString().isNotEmpty ||
-            corpTargetInfo['work_days'] != null &&
-                corpTargetInfo['work_days'].toString().isNotEmpty ||
-            recruitmentInfo['date'] != null &&
-                recruitmentInfo['date'].toString().isNotEmpty ||
-            corpTargetInfo['work_times'] != null &&
-                corpTargetInfo['work_times'].toString().isNotEmpty) &&
-        hasJobExperience) {
-      children.add(_buildDivider());
-    }
-    if (hasJobExperience) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.history,
-          "지원자의 경험",
-          _convertToDisplayString(keywordsInfo['job_experience']),
-          "지원자의 경험 미설정"));
-    }
+    children.add(_buildDetailRowWithFallback(
+        Icons.location_on,
+        "근무 형태",
+        _convertToDisplayString(corpTargetInfo['work_location']),
+        "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.date_range, "근무 일자",
+        _convertToDisplayString(corpTargetInfo['work_days']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(Icons.calendar_today, "출근 가능 날짜",
+        _convertToDisplayString(recruitmentInfo['date']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(
+        Icons.access_time,
+        "간주 근로 스케쥴",
+        _convertToDisplayString(corpTargetInfo['work_times']),
+        "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+    children.add(_buildDetailRowWithFallback(
+        Icons.history,
+        "지원자의 경험",
+        _convertToDisplayString(keywordsInfo['job_experience']),
+        "정보가 입력되지 않았습니다"));
     return children;
   }
 
   /// 우대 사항 children 빌드
   List<Widget> _buildPreferredConditionsChildren() {
-    final hasInfo = (recruitmentInfo['locations'] != null &&
-            recruitmentInfo['locations'].toString().isNotEmpty) ||
-        (keywordsInfo['mbti'] != null &&
-            (keywordsInfo['mbti'] is List
-                ? (keywordsInfo['mbti'] as List).isNotEmpty
-                : keywordsInfo['mbti'].toString().isNotEmpty)) ||
-        (keywordsInfo['appeal_status'] != null &&
-            (keywordsInfo['appeal_status'] is List
-                ? (keywordsInfo['appeal_status'] as List).isNotEmpty
-                : keywordsInfo['appeal_status'].toString().isNotEmpty)) ||
-        (keywordsInfo['self_intro3'] != null &&
-            keywordsInfo['self_intro3'].toString().isNotEmpty) ||
-        (keywordsInfo['specialty'] != null &&
-            (keywordsInfo['specialty'] is List
-                ? (keywordsInfo['specialty'] as List).isNotEmpty
-                : keywordsInfo['specialty'].toString().isNotEmpty));
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(Icons.star, "우대 사항이 없습니다", "수정하기를 눌러 사항을 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    // 주소를 우대사항 첫 번째로 이동
-    if (recruitmentInfo['locations'] != null &&
-        recruitmentInfo['locations'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(Icons.location_on, "주소",
-          _convertToDisplayString(recruitmentInfo['locations']), "주소 미설정"));
-    }
-    if (recruitmentInfo['locations'] != null &&
-        recruitmentInfo['locations'].toString().isNotEmpty &&
-        keywordsInfo['mbti'] != null &&
-        (keywordsInfo['mbti'] is List
-            ? (keywordsInfo['mbti'] as List).isNotEmpty
-            : keywordsInfo['mbti'].toString().isNotEmpty)) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['mbti'] != null) {
-      final mbtiValue = keywordsInfo['mbti'];
-      final hasMbti = mbtiValue is List
-          ? mbtiValue.isNotEmpty
-          : mbtiValue.toString().isNotEmpty;
-      if (hasMbti) {
-        children.add(_buildDetailRowWithFallback(Icons.psychology, "MBTI",
-            _convertToDisplayString(keywordsInfo['mbti']), "MBTI 미설정"));
-      }
-    }
-    if (keywordsInfo['mbti'] != null &&
-        (keywordsInfo['mbti'] is List
-            ? (keywordsInfo['mbti'] as List).isNotEmpty
-            : keywordsInfo['mbti'].toString().isNotEmpty) &&
-        keywordsInfo['appeal_status'] != null &&
-        (keywordsInfo['appeal_status'] is List
-            ? (keywordsInfo['appeal_status'] as List).isNotEmpty
-            : keywordsInfo['appeal_status'].toString().isNotEmpty)) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['appeal_status'] != null) {
-      final appealValue = keywordsInfo['appeal_status'];
-      final hasAppeal = appealValue is List
-          ? appealValue.isNotEmpty
-          : appealValue.toString().isNotEmpty;
-      if (hasAppeal) {
-        children.add(_buildDetailRowWithFallback(Icons.star, "성격",
-            _convertToDisplayString(keywordsInfo['appeal_status']), "성격 미설정"));
-      }
-    }
-    if ((keywordsInfo['mbti'] != null &&
-                (keywordsInfo['mbti'] is List
-                    ? (keywordsInfo['mbti'] as List).isNotEmpty
-                    : keywordsInfo['mbti'].toString().isNotEmpty) ||
-            keywordsInfo['appeal_status'] != null &&
-                (keywordsInfo['appeal_status'] is List
-                    ? (keywordsInfo['appeal_status'] as List).isNotEmpty
-                    : keywordsInfo['appeal_status'].toString().isNotEmpty)) &&
-        keywordsInfo['self_intro3'] != null &&
-        keywordsInfo['self_intro3'].toString().isNotEmpty) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['self_intro3'] != null &&
-        keywordsInfo['self_intro3'].toString().isNotEmpty) {
-      children.add(_buildDetailRowWithFallback(
-          Icons.person_search,
-          "어떤 인재를 채용하고 싶나요?",
-          _convertToDisplayString(keywordsInfo['self_intro3']),
-          "어떤 인재를 채용하고 싶나요? 미작성"));
-    }
-    if ((keywordsInfo['mbti'] != null &&
-                (keywordsInfo['mbti'] is List
-                    ? (keywordsInfo['mbti'] as List).isNotEmpty
-                    : keywordsInfo['mbti'].toString().isNotEmpty) ||
-            keywordsInfo['appeal_status'] != null &&
-                (keywordsInfo['appeal_status'] is List
-                    ? (keywordsInfo['appeal_status'] as List).isNotEmpty
-                    : keywordsInfo['appeal_status'].toString().isNotEmpty) ||
-            keywordsInfo['self_intro3'] != null &&
-                keywordsInfo['self_intro3'].toString().isNotEmpty) &&
-        keywordsInfo['specialty'] != null &&
-        (keywordsInfo['specialty'] is List
-            ? (keywordsInfo['specialty'] as List).isNotEmpty
-            : keywordsInfo['specialty'].toString().isNotEmpty)) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['specialty'] != null) {
-      final specialtyValue = keywordsInfo['specialty'];
-      final hasSpecialty = specialtyValue is List
-          ? specialtyValue.isNotEmpty
-          : specialtyValue.toString().isNotEmpty;
-      if (hasSpecialty) {
-        children.add(_buildDetailRowWithFallback(
-            Icons.star_border,
-            "지원자의 어떤 부분에 높은 점수를 주고 싶나요?",
-            _convertToDisplayString(keywordsInfo['specialty']),
-            "지원자의 어떤 부분에 높은 점수를 주고 싶나요? 미설정"));
-      }
-    }
+
+    // 주소
+    children.add(_buildDetailRowWithFallback(Icons.location_on, "주소",
+        _convertToDisplayString(recruitmentInfo['locations']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+
+    // MBTI
+    children.add(_buildDetailRowWithFallback(Icons.psychology, "MBTI",
+        _convertToDisplayString(keywordsInfo['mbti']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+
+    // 성격
+    children.add(_buildDetailRowWithFallback(Icons.star, "성격",
+        _convertToDisplayString(keywordsInfo['appeal_status']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+
+    // 어떤 인재를 채용하고 싶나요?
+    children.add(_buildDetailRowWithFallback(
+        Icons.person_search,
+        "어떤 인재를 채용하고 싶나요?",
+        _convertToDisplayString(keywordsInfo['self_intro3']),
+        "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+
+    // 지원자의 어떤 부분에 높은 점수를 주고 싶나요?
+    children.add(_buildDetailRowWithFallback(
+        Icons.star_border,
+        "지원자의 어떤 부분에 높은 점수를 주고 싶나요?",
+        _convertToDisplayString(keywordsInfo['specialty']),
+        "정보가 입력되지 않았습니다"));
+
     return children;
   }
 
   /// 선택적 우대사항 children 빌드
   List<Widget> _buildOptionalPreferredConditionsChildren() {
-    final hasInfo = (keywordsInfo['smoke'] != null &&
-            (keywordsInfo['smoke'] is List
-                ? (keywordsInfo['smoke'] as List).isNotEmpty
-                : keywordsInfo['smoke'].toString().isNotEmpty)) ||
-        (keywordsInfo['drunk'] != null &&
-            (keywordsInfo['drunk'] is List
-                ? (keywordsInfo['drunk'] as List).isNotEmpty
-                : keywordsInfo['drunk'].toString().isNotEmpty)) ||
-        (keywordsInfo['religion'] != null &&
-            (keywordsInfo['religion'] is List
-                ? (keywordsInfo['religion'] as List).isNotEmpty
-                : keywordsInfo['religion'].toString().isNotEmpty));
-
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(
-            Icons.info, "선택적 우대사항이 없습니다", "수정하기를 눌러 사항을 추가해보세요"),
-      ];
-    }
-
     List<Widget> children = [];
-    if (keywordsInfo['smoke'] != null) {
-      final smokeValue = keywordsInfo['smoke'];
-      final hasSmoke = smokeValue is List
-          ? smokeValue.isNotEmpty
-          : smokeValue.toString().isNotEmpty;
-      if (hasSmoke) {
-        children.add(_buildDetailRowWithFallback(Icons.smoking_rooms, "흡연 여부",
-            _convertToDisplayString(keywordsInfo['smoke']), "흡연 여부 미설정"));
-      }
-    }
-    if (keywordsInfo['smoke'] != null &&
-        (keywordsInfo['smoke'] is List
-            ? (keywordsInfo['smoke'] as List).isNotEmpty
-            : keywordsInfo['smoke'].toString().isNotEmpty) &&
-        keywordsInfo['drunk'] != null &&
-        (keywordsInfo['drunk'] is List
-            ? (keywordsInfo['drunk'] as List).isNotEmpty
-            : keywordsInfo['drunk'].toString().isNotEmpty)) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['drunk'] != null) {
-      final drunkValue = keywordsInfo['drunk'];
-      final hasDrunk = drunkValue is List
-          ? drunkValue.isNotEmpty
-          : drunkValue.toString().isNotEmpty;
-      if (hasDrunk) {
-        children.add(_buildDetailRowWithFallback(Icons.local_bar, "음주 여부",
-            _convertToDisplayString(keywordsInfo['drunk']), "음주 여부 미설정"));
-      }
-    }
-    if ((keywordsInfo['smoke'] != null &&
-                (keywordsInfo['smoke'] is List
-                    ? (keywordsInfo['smoke'] as List).isNotEmpty
-                    : keywordsInfo['smoke'].toString().isNotEmpty) ||
-            keywordsInfo['drunk'] != null &&
-                (keywordsInfo['drunk'] is List
-                    ? (keywordsInfo['drunk'] as List).isNotEmpty
-                    : keywordsInfo['drunk'].toString().isNotEmpty)) &&
-        keywordsInfo['religion'] != null &&
-        (keywordsInfo['religion'] is List
-            ? (keywordsInfo['religion'] as List).isNotEmpty
-            : keywordsInfo['religion'].toString().isNotEmpty)) {
-      children.add(_buildDivider());
-    }
-    if (keywordsInfo['religion'] != null) {
-      final religionValue = keywordsInfo['religion'];
-      final hasReligion = religionValue is List
-          ? religionValue.isNotEmpty
-          : religionValue.toString().isNotEmpty;
-      if (hasReligion) {
-        children.add(_buildDetailRowWithFallback(Icons.church, "종교",
-            _convertToDisplayString(keywordsInfo['religion']), "종교 미설정"));
-      }
-    }
+
+    // 흡연 여부
+    children.add(_buildDetailRowWithFallback(Icons.smoking_rooms, "흡연 여부",
+        _convertToDisplayString(keywordsInfo['smoke']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+
+    // 음주 여부
+    children.add(_buildDetailRowWithFallback(Icons.local_bar, "음주 여부",
+        _convertToDisplayString(keywordsInfo['drunk']), "정보가 입력되지 않았습니다"));
+    children.add(_buildDivider());
+
+    // 종교
+    children.add(_buildDetailRowWithFallback(Icons.church, "종교",
+        _convertToDisplayString(keywordsInfo['religion']), "정보가 입력되지 않았습니다"));
+
     return children;
   }
 

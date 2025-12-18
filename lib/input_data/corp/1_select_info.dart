@@ -523,7 +523,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '업체의 업종을 선택해주세요! (최대 3개)',
+          '[필수]업체의 업종을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -634,7 +634,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       case 1:
         return true; // ✅ 매출은 생략 가능
       case 2:
-        return true; // 업종은 선택사항
+        return selectedCategories.isNotEmpty; // ✅ 업종은 필수 선택
       case 3:
         return true; // 사내복지는 선택사항
       case 4:
@@ -652,7 +652,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       case 1:
         return selectedsales.isEmpty; // 매출 미선택 시 생략 가능
       case 2:
-        return selectedCategories.isEmpty; // 업종 미선택 시 생략 가능
+        return false; // ✅ 업종은 필수 - 생략 불가
       case 3:
         return selectedWorkBenefits.isEmpty; // 사내복지 미선택 시 생략 가능
       case 4:
@@ -694,20 +694,8 @@ class CorpCareerInputState extends State<CorpCareerInput>
 
   // ✅ 생략 실행
   void _executeSkip() async {
-    if (stepIndex < 4) {
-      // 다음 스텝으로 이동
-      setState(() {
-        stepIndex++;
-      });
-      if (_verticalScrollController.hasClients) {
-        _verticalScrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    } else {
-      // 마지막 스텝에서 생략 시 다음 페이지로 이동
+    // ✅ 사내복지(3) 또는 정기휴무일(4)에서 생략 시 다음 페이지로 이동
+    if (stepIndex >= 3) {
       final prefs = await SharedPreferences.getInstance();
       final corpId = prefs.getString('corpId');
       if (corpId != null && corpId.isNotEmpty) {
@@ -715,6 +703,23 @@ class CorpCareerInputState extends State<CorpCareerInput>
       }
       if (mounted) {
         Navigator.of(context).push(_createCardRoute());
+      }
+    } else {
+      // 다음 스텝으로 이동
+      setState(() {
+        // ✅ 직원수(0) 또는 매출(1)에서 생략 시 업종(2)으로 바로 이동
+        if (stepIndex == 0 || stepIndex == 1) {
+          stepIndex = 2;
+        } else {
+          stepIndex++;
+        }
+      });
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
       }
     }
   }
@@ -961,11 +966,13 @@ class CorpCareerInputState extends State<CorpCareerInput>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w, vertical: 6.h),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8.r),
-                                border: Border.all(color: Colors.black, width: 1),
+                                border:
+                                    Border.all(color: Colors.black, width: 1),
                               ),
                               child: Text(
                                 '생략하기가 가능해요!',
@@ -979,7 +986,9 @@ class CorpCareerInputState extends State<CorpCareerInput>
                             ),
                             CustomPaint(
                               size: Size(12.w, 8.h),
-                              painter: BubbleTailPainter(fillColor: Colors.white, strokeColor: Colors.black),
+                              painter: BubbleTailPainter(
+                                  fillColor: Colors.white,
+                                  strokeColor: Colors.black),
                             ),
                           ],
                         ),
@@ -1027,7 +1036,9 @@ class CorpCareerInputState extends State<CorpCareerInput>
                                   }
                                 }
                               // ✅ 생략 가능하면 팝업 표시, 아니면 다음 스텝
-                              : (_canSkipCurrentStep ? _showSkipPopup : _nextStep)),
+                              : (_canSkipCurrentStep
+                                  ? _showSkipPopup
+                                  : _nextStep)),
                       style: ButtonStyle(
                         elevation: WidgetStateProperty.all(0),
                         shape: WidgetStateProperty.all(
@@ -1288,6 +1299,7 @@ class BubbleTailPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BubbleTailPainter oldDelegate) {
-    return oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
+    return oldDelegate.fillColor != fillColor ||
+        oldDelegate.strokeColor != strokeColor;
   }
 }

@@ -230,7 +230,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     '근무 일자를 선택해주세요! (최대 5개)',
     '출근 가능 날짜를 선택해주세요!',
     '간주 근로 스케쥴을 선택해주세요!',
-    '지원자의 경험을 선택해주세요!',
+    '[필수]지원자의 경험을 선택해주세요! (최대 5개)',
   ];
 
   void setData(Map<String, dynamic> keywordData) {
@@ -448,8 +448,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
           }
         }
       }
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   Future<void> saveJobData() async {
@@ -900,7 +899,14 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                 if (isSelected) {
                   jobExperiences.remove(experience);
                 } else {
-                  jobExperiences.add(experience); // 다중 선택
+                  // ✅ 최대 5개까지만 선택 가능
+                  if (jobExperiences.length < 5) {
+                    jobExperiences.add(experience);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("최대 5개까지 선택 가능합니다.")),
+                    );
+                  }
                 }
               });
             },
@@ -910,9 +916,22 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
     );
   }
 
-  // 다음 버튼 활성화 여부 - 항상 true (생략 가능)
+  // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
-    return true;
+    switch (stepIndex) {
+      case 0:
+        return true; // 근무 지역 - 생략 가능
+      case 1:
+        return true; // 근무 요일 - 생략 가능
+      case 2:
+        return true; // 근무 시작일 - 생략 가능
+      case 3:
+        return true; // 근무 시간 - 생략 가능
+      case 4:
+        return jobExperiences.isNotEmpty; // ✅ 지원자 경험 - 필수 선택
+      default:
+        return false;
+    }
   }
 
   // 다음 스텝으로 이동
@@ -992,9 +1011,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
           _originalJobExperiences = List<String>.from(jobExperiences);
         }
       }
-
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   // 이전 스텝으로 이동
@@ -1040,7 +1057,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
     final showSkipBubble = _canSkipCurrentStep;
-    final buttonText = _canSkipCurrentStep ? "생략하기" : (isLastStep ? "저장" : "다음");
+    final buttonText =
+        _canSkipCurrentStep ? "생략하기" : (isLastStep ? "저장" : "다음");
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -1147,7 +1165,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
                             borderRadius: BorderRadius.circular(12.r),
                           ),
                         ),
-                        backgroundColor: WidgetStateProperty.resolveWith((states) {
+                        backgroundColor:
+                            WidgetStateProperty.resolveWith((states) {
                           if (states.contains(WidgetState.disabled)) {
                             return Colors.grey.shade700;
                           }

@@ -136,7 +136,8 @@ void main() async {
         final response = await http.get(
           Uri.parse('https://api.itlab.io.kr/ping'),
           headers: {
-            'app-version': AppHttpClient.defaultHeaders['app-version'] ?? '1.5.2+8',
+            'app-version':
+                AppHttpClient.defaultHeaders['app-version'] ?? '1.5.2+8',
           },
         ).timeout(
           const Duration(seconds: 5),
@@ -206,7 +207,8 @@ void main() async {
       // TODO: 프로덕션 배포 시 환경 변수로 분리하거나 backend OAuth 사용
       // 서버 측 OAuth: POST https://api.itlab.io.kr/login_kakao/oauth/token
       KakaoSdk.init(
-        nativeAppKey: 'c6d113462e7c862436640538f70607b2', // 카카오 네이티브 앱 키 (프로덕션: 사잇)
+        nativeAppKey:
+            'c6d113462e7c862436640538f70607b2', // 카카오 네이티브 앱 키 (프로덕션: 사잇)
       );
     } catch (e) {
       // Kakao SDK 초기화 실패 무시
@@ -831,7 +833,7 @@ Widget build(BuildContext context) {
         // ① 앱 스플래시 이미지를 전체 배경으로
         Positioned.fill(
           child: Image.asset(
-            'assets/app_splash.png',
+            'assets/app_splash2.png',
             fit: BoxFit.cover,
           ),
         ),

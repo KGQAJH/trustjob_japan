@@ -8,7 +8,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lottie/lottie.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
-
 typedef VoidCb = void Function();
 
 /// ─────────────────────────────────────────────────────────────────
@@ -30,7 +29,8 @@ class _NetImageWithSingleSpinner extends StatefulWidget {
       _NetImageWithSingleSpinnerState();
 }
 
-class _NetImageWithSingleSpinnerState extends State<_NetImageWithSingleSpinner> {
+class _NetImageWithSingleSpinnerState
+    extends State<_NetImageWithSingleSpinner> {
   bool _loading = true;
 
   @override
@@ -77,8 +77,6 @@ class _NetImageWithSingleSpinnerState extends State<_NetImageWithSingleSpinner> 
   }
 }
 
-
-
 class OverlayFullAdsLoader extends StatefulWidget {
   final String endpoint; // ex) ${AppConfig.apiBaseUrl}/overlay-ad
   final String assetFallback; // 네트워크 실패 시 에셋 이미지
@@ -97,7 +95,6 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
   Map<String, dynamic>? _adJson; // 서버에서 받은 ad object
   bool _enabled = false;
   bool _loading = true;
-  
 
   @override
   void initState() {
@@ -118,8 +115,6 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
     // 정리 작업
     super.dispose();
   }
-
-  
 
   Future<void> _fetch() async {
     setState(() => _loading = true);
@@ -150,34 +145,38 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
       final enabled = (map['enabled'] as bool?) ?? false;
       final ad = (map['ad'] as Map?)?.cast<String, dynamic>();
-      if (!enabled || ad == null) { _close(); return; }
+      if (!enabled || ad == null) {
+        _close();
+        return;
+      }
 
       // ✨ 상대경로 → 절대경로 보정
       final rawImg = ad['image_url'] as String?;
       final fixedImg = _toAbsoluteUrl(widget.endpoint, rawImg);
       String? _pickSummary(Map<String, dynamic> j) {
-      String? getStr(dynamic v) {
-        if (v == null) return null;
-        final s = '$v'.trim();
-        if (s.isEmpty || s.toLowerCase() == 'null') return null;
-        return s;
-      }
-      return getStr(j['summary']) ??
+        String? getStr(dynamic v) {
+          if (v == null) return null;
+          final s = '$v'.trim();
+          if (s.isEmpty || s.toLowerCase() == 'null') return null;
+          return s;
+        }
+
+        return getStr(j['summary']) ??
             getStr(j['desc']) ??
             getStr(j['description']) ??
             getStr(j['content']) ??
             getStr(j['sub_title']) ??
             getStr(j['subTitle']);
-    }
+      }
 
-    final mergedSummary =
-        _pickSummary(ad) ?? _pickSummary(map); // ad에 없으면 top-level에서 찾아옴
+      final mergedSummary =
+          _pickSummary(ad) ?? _pickSummary(map); // ad에 없으면 top-level에서 찾아옴
 
-    final fixedAd = {
-      ...ad,
-      'image_url': fixedImg,
-      if (mergedSummary != null) 'summary': mergedSummary, // ⬅️ 중요
-    };
+      final fixedAd = {
+        ...ad,
+        'image_url': fixedImg,
+        if (mergedSummary != null) 'summary': mergedSummary, // ⬅️ 중요
+      };
 
       // ✅ 로컬 시간 기준으로 start_at ~ end_at 포함 여부 확인
       final now = DateTime.now();
@@ -189,8 +188,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
         return;
       }
 
-      final inRange =
-          (now.isAfter(start) || now.isAtSameMomentAs(start)) &&
+      final inRange = (now.isAfter(start) || now.isAtSameMomentAs(start)) &&
           (now.isBefore(end) || now.isAtSameMomentAs(end));
 
       if (!inRange) {
@@ -228,14 +226,12 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
     }
   }
 
-
   void _close() {
     // 1) 먼저 즉시 닫기 (루트 네비게이터에서)
     if (mounted) {
       Navigator.of(context, rootNavigator: true).pop();
     }
   }
-
 
   // 스켈레톤 UI
   Widget _skeleton() {
@@ -247,7 +243,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
           // ✅ 배경: 검은 딤 대신 스플래시 이미지를 전체 화면으로
           Positioned.fill(
             child: Image.asset(
-              'assets/app_splash.png',
+              'assets/app_splash2.png',
               fit: BoxFit.cover,
             ),
           ),
@@ -273,7 +269,6 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
       ),
     );
   }
-
 
   Widget _skeletonBox({required double width, required double height}) {
     return Container(
@@ -307,18 +302,18 @@ class OverlayFullAds extends StatefulWidget {
   final VoidCb onClose;
 
   // 이미지
-  final String? imageUrl;                 // 서버 이미지 URL (없으면 네트워크 미사용)
-  final String assetFallback;             // 실패 시 사용할 에셋 경로
+  final String? imageUrl; // 서버 이미지 URL (없으면 네트워크 미사용)
+  final String assetFallback; // 실패 시 사용할 에셋 경로
 
   // 텍스트 + 스타일(DB 값 반영)
   final String title;
-  final String? summary;                  // 요약(없으면 미표시)
+  final String? summary; // 요약(없으면 미표시)
   final Color titleColor;
   final double titleFontSize;
   final Color summaryColor;
   final double summaryFontSize;
-  final Color fontBgColor;                // 텍스트 영역 배경색
-  final double fontBgOpacity;             // 배경 투명도(0~1)
+  final Color fontBgColor; // 텍스트 영역 배경색
+  final double fontBgOpacity; // 배경 투명도(0~1)
   final bool textShadow;
 
   const OverlayFullAds({
@@ -369,7 +364,7 @@ class OverlayFullAds extends StatefulWidget {
       return double.tryParse('$x') ?? dft;
     }
 
-     bool toBool(dynamic v, {bool dft = false}) {
+    bool toBool(dynamic v, {bool dft = false}) {
       if (v is bool) return v;
       if (v is num) return v != 0;
       if (v is String) {
@@ -379,7 +374,6 @@ class OverlayFullAds extends StatefulWidget {
       return dft;
     }
 
-
     // ✅ 요약 텍스트를 여러 후보 키에서 안전하게 추출
     String? pickSummary(Map<String, dynamic> j) {
       String? norm(dynamic v) {
@@ -388,12 +382,13 @@ class OverlayFullAds extends StatefulWidget {
         if (s.isEmpty || s.toLowerCase() == 'null') return null;
         return s;
       }
+
       return norm(j['summary']) ??
-            norm(j['desc']) ??
-            norm(j['description']) ??
-            norm(j['content']) ??
-            norm(j['sub_title']) ??
-            norm(j['subTitle']);
+          norm(j['desc']) ??
+          norm(j['description']) ??
+          norm(j['content']) ??
+          norm(j['sub_title']) ??
+          norm(j['subTitle']);
     }
 
     final String? summaryValue = pickSummary(json);
@@ -404,16 +399,19 @@ class OverlayFullAds extends StatefulWidget {
       assetFallback: assetFallback,
       title: (json['title'] ?? '') as String,
       summary: summaryValue, // ✅ 여기로 들어감
-      titleColor: parseHex(json['title_color'] as String?, fallback: Colors.white),
+      titleColor:
+          parseHex(json['title_color'] as String?, fallback: Colors.white),
       titleFontSize: toDouble(json['title_font_size'], 18),
-      summaryColor: parseHex(json['summary_color'] as String?, fallback: Colors.white),
+      summaryColor:
+          parseHex(json['summary_color'] as String?, fallback: Colors.white),
       summaryFontSize: toDouble(json['summary_font_size'], 14),
-      fontBgColor: parseHex(json['font_bg_color'] as String?, fallback: Colors.black),
-      fontBgOpacity: (toDouble(json['font_bg_opacity'], 0.2).clamp(0.0, 1.0) as double),
+      fontBgColor:
+          parseHex(json['font_bg_color'] as String?, fallback: Colors.black),
+      fontBgOpacity:
+          (toDouble(json['font_bg_opacity'], 0.2).clamp(0.0, 1.0) as double),
       textShadow: toBool(json['shadow'], dft: false),
     );
   }
-
 }
 
 class _OverlayFullAdsState extends State<OverlayFullAds> {
@@ -434,7 +432,8 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
 
   void _startAutoCloseTimer() {
     _autoCloseTimer?.cancel();
-    _autoCloseTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
+    _autoCloseTimer =
+        Timer.periodic(const Duration(milliseconds: 100), (timer) async {
       // event_popup_active 체크: 다른 팝업이 활성화되면 타이머 일시 중지
       final prefs = await SharedPreferences.getInstance();
       final popupActive = prefs.getBool('event_popup_active') ?? false;
@@ -449,7 +448,8 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
         }
 
         // 3초 경과 후 자동 종료
-        if (timer.tick >= 30) { // 30 * 100ms = 3000ms = 3초
+        if (timer.tick >= 30) {
+          // 30 * 100ms = 3000ms = 3초
           timer.cancel();
           if (mounted) {
             widget.onClose();
@@ -484,7 +484,8 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.3), width: 1),
               ),
               child: Text(
                 '$_remainingSeconds초',
@@ -508,8 +509,8 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
     }
 
     final size = MediaQuery.of(context).size;
-    final dpr  = MediaQuery.of(context).devicePixelRatio;
-    final memW = (size.width  * dpr).round();
+    final dpr = MediaQuery.of(context).devicePixelRatio;
+    final memW = (size.width * dpr).round();
     final memH = (size.height * dpr).round();
 
     return CachedNetworkImage(
@@ -530,13 +531,15 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
           ),
         ),
       ),
-      errorWidget: (_, __, ___) => Image.asset(widget.assetFallback, fit: BoxFit.cover),
+      errorWidget: (_, __, ___) =>
+          Image.asset(widget.assetFallback, fit: BoxFit.cover),
     );
   }
 
   Widget _buildTextPanel() {
     final hasTitle = widget.title.trim().isNotEmpty;
-    final hasSummary = (widget.summary != null && widget.summary!.trim().isNotEmpty);
+    final hasSummary =
+        (widget.summary != null && widget.summary!.trim().isNotEmpty);
 
     // 제목도 요약도 없으면 텍스트 패널 전체를 숨김
     if (!hasTitle && !hasSummary) {
@@ -572,7 +575,9 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
                   fontSize: widget.titleFontSize.sp,
                   fontWeight: FontWeight.w800,
                   height: 1.2,
-                  shadows: widget.textShadow ? OverlayFullAdsHelper.kTextShadows(Colors.black) : null,
+                  shadows: widget.textShadow
+                      ? OverlayFullAdsHelper.kTextShadows(Colors.black)
+                      : null,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -586,7 +591,9 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
                   fontSize: widget.summaryFontSize.sp,
                   fontWeight: FontWeight.w500,
                   height: 1.35,
-                  shadows: widget.textShadow ? OverlayFullAdsHelper.kTextShadows(Colors.black) : null,
+                  shadows: widget.textShadow
+                      ? OverlayFullAdsHelper.kTextShadows(Colors.black)
+                      : null,
                 ),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
@@ -596,15 +603,20 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
       ),
     );
   }
-
 }
 
 // ✅ Static helper methods (다른 클래스에서도 접근 가능)
 class OverlayFullAdsHelper {
   static List<Shadow> kTextShadows(Color base) => [
-    Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withValues(alpha: 0.55)),
-    Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withValues(alpha: 0.25)),
-  ];
+        Shadow(
+            offset: const Offset(0, 1.5),
+            blurRadius: 6,
+            color: base.withValues(alpha: 0.55)),
+        Shadow(
+            offset: const Offset(0, 0),
+            blurRadius: 1,
+            color: base.withValues(alpha: 0.25)),
+      ];
 
   static const _prefKeyHiddenUntil = 'overlay_ads_hidden_until';
 
@@ -624,7 +636,6 @@ class OverlayFullAdsHelper {
     return now >= until;
   }
 }
-
 
 // endpoint에서 scheme/host/port를 뽑아 상대경로를 절대경로로 바꿔줍니다.
 String _toAbsoluteUrl(String baseEndpoint, String? maybePath) {

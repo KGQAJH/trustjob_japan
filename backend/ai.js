@@ -105,13 +105,14 @@ router.post("/summarize", async (req, res) => {
 
     const userPrompt = `
 당신은 15년 경력의 시니어 HR 컨설턴트입니다. 기업 인사담당자에게 이 구직자의 채용 적합도를 전문가 관점에서 분석해주세요.
+※ 중요: 일부 정보가 '미입력'이어도 입력된 정보만으로 최선의 분석을 제공하세요. 정보 부족을 이유로 분석을 거부하지 마세요.
 
 ## 구직자 프로필
 
 [기본 정보]
-• 연령: ${age}세 | 거주지: ${region}
-• 희망직종: ${userJobs} | 근무형태: ${userWorkTypes}
-• 희망급여: ${userPay} | 근무가능기간: ${userPeriod}
+• 연령: ${age || '미입력'}세 | 거주지: ${region || '미입력'}
+• 희망직종: ${userJobs || '미입력'} | 근무형태: ${userWorkTypes || '미입력'}
+• 희망급여: ${userPay || '미입력'} | 근무가능기간: ${userPeriod || '미입력'}
 
 [역량 지표]
 • 직무경험: ${userExp || '미입력'}
@@ -120,14 +121,14 @@ router.post("/summarize", async (req, res) => {
 • 특기: ${specialty || '미입력'}
 
 [자기소개서 - 핵심 역량 분석 대상]
-${userIntro ? `▸ 자기소개: "${userIntro}"` : ''}
+${userIntro ? `▸ 자기소개: "${userIntro}"` : '▸ 자기소개: 미입력'}
 ${userIntro2 ? `▸ 경험/역량: "${userIntro2}"` : ''}
 ${userIntro3 ? `▸ 업무스타일: "${userIntro3}"` : ''}
 
-## 채용 포지션 (${corpName})
+## 채용 포지션 (${corpName || '기업'})
 
-• 모집직종: ${corpJobs} | 근무형태: ${corpWorkTypes}
-• 근무지역: ${corpLocations} | 급여: ${corpSalary}
+• 모집직종: ${corpJobs || '미입력'} | 근무형태: ${corpWorkTypes || '미입력'}
+• 근무지역: ${corpLocations || '미입력'} | 급여: ${corpSalary || '미입력'}
 
 ## AI 매칭 분석 결과
 
@@ -140,7 +141,7 @@ ${userIntro3 ? `▸ 업무스타일: "${userIntro3}"` : ''}
 
 ## 전문가 분석 가이드
 
-### 1. 자기소개서 심층 분석
+### 1. 자기소개서 심층 분석 (입력된 경우)
 - 자기소개: 지원자의 핵심가치, 성격특성, 직무동기 파악
 - 경험/역량: 실무역량, 성과경험, 전문성 수준 평가
 - 업무스타일: 협업성향, 문제해결방식, 조직적합도 판단
@@ -151,18 +152,19 @@ ${userIntro3 ? `▸ 업무스타일: "${userIntro3}"` : ''}
 - 55-69점(B): 조건부 면접, 보완점 확인 필요
 - 55점 미만(C): 신중한 검토 필요
 
-### 3. 핵심 평가 포인트
-- ${corpJobs} 직무 수행에 필요한 역량을 자기소개에서 확인되는가?
-- 지역/급여/근무형태 등 핵심조건 매칭도는 어떠한가?
-- 장기근속 가능성과 조직문화 적합도는 어떠한가?
+### 3. 핵심 평가 포인트 (입력된 정보 기반)
+- 희망직종/지역이 채용조건과 맞는가?
+- MBTI/어필포인트로 조직적합도를 예측할 수 있는가?
+- 직무경험이 해당 포지션에 적합한가?
 
 ## 출력 형식 (필수 준수)
 
 반드시 아래 형식으로 300자 이내 작성:
 - 번호, **, 마크다운 기호 사용 금지
 - 반드시 이모지(✅ ⚠️ 💡)로 각 줄 시작
+- ★ 미입력 정보가 많아도 입력된 정보만으로 분석 진행 (정보 부족 언급 금지)
 
-✅ 강점: 자기소개서에서 확인된 핵심역량 2-3가지를 구체적으로 언급 (점수 숫자 언급 금지, 역량/특성 위주로 설명)
+✅ 강점: 입력된 정보에서 확인된 핵심역량 2-3가지를 구체적으로 언급 (점수 숫자 언급 금지, 역량/특성 위주로 설명)
 
 ⚠️ 주의점: 면접시 확인이 필요한 사항 1-2가지 (점수 언급 금지, 구체적인 보완점/리스크 설명)
 
@@ -180,7 +182,7 @@ ${userIntro3 ? `▸ 업무스타일: "${userIntro3}"` : ''}
         messages: [
           {
             role: "system",
-            content: "You are a senior HR consultant with 15+ years of recruitment experience. Analyze candidates like a professional headhunter would. RULES: 1) Start each section with emoji (✅ ⚠️ 💡) 2) NO numbering, NO markdown bold (**) 3) Be specific - mention actual skills/experiences from the self-introduction 4) NEVER mention scores or numbers or grades in your response 5) Give actionable hiring recommendations 6) Write in Korean, max 300 chars total."
+            content: "You are a senior HR consultant with 15+ years of recruitment experience. Analyze candidates like a professional headhunter would. RULES: 1) Start each section with emoji (✅ ⚠️ 💡) 2) NO numbering, NO markdown bold (**) 3) Be specific - analyze based on available required info (region, job, experience, MBTI, appeal) even if optional info is missing 4) NEVER mention scores or numbers or grades in your response 5) Give actionable hiring recommendations 6) Write in Korean, max 300 chars total 7) If some info is missing, focus on what IS available and still provide meaningful analysis."
           },
           { role: "user", content: userPrompt },
         ],
@@ -290,30 +292,31 @@ router.post("/summarize_corp", async (req, res) => {
         .join(', ');
 
       const userPrompt = `
-당신은 15년 경력의 시니어 커리어 컨설턴트입니다. ${userName}님에게 이 기업의 지원 적합도를 전문가 관점에서 분석해주세요.
+당신은 15년 경력의 시니어 커리어 컨설턴트입니다. ${userName || '구직자'}님에게 이 기업의 지원 적합도를 전문가 관점에서 분석해주세요.
+※ 중요: 일부 정보가 '미입력'이어도 입력된 정보만으로 최선의 분석을 제공하세요. 정보 부족을 이유로 분석을 거부하지 마세요.
 
 ## 기업 프로필
 
 [기본 정보]
 • 회사소개: ${corpIntro || '미입력'}
 • 차별점: ${corpDifferent || '미입력'}
-• 근무지역: ${corpLocation} | 직원수: ${employee || '미공개'} | 매출: ${sales || '미공개'}
+• 근무지역: ${corpLocation || '미입력'} | 직원수: ${employee || '미공개'} | 매출: ${sales || '미공개'}
 
 [채용 조건]
-• 모집직종: ${corpJobs} | 근무형태: ${corpWorkTypes}
-• 급여: ${corpSalary} | 경력요건: ${careerNoPref || '무관'}
+• 모집직종: ${corpJobs || '미입력'} | 근무형태: ${corpWorkTypes || '미입력'}
+• 급여: ${corpSalary || '미입력'} | 경력요건: ${careerNoPref || '무관'}
 • 요구경험: ${corpExp || '미입력'} | 선호MBTI: ${corpMbti || '무관'}
 • 희망연령대: ${workerAge || '무관'} | 특기: ${corpSpecialty || '미입력'}
 
 [기업 자기소개 - 핵심 분석 대상]
-${corpSelfIntro ? `▸ 회사비전: "${corpSelfIntro}"` : ''}
+${corpSelfIntro ? `▸ 회사비전: "${corpSelfIntro}"` : '▸ 회사비전: 미입력'}
 ${corpSelfIntro2 ? `▸ 근무환경: "${corpSelfIntro2}"` : ''}
 ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
 
-## ${userName}님 프로필
+## ${userName || '구직자'}님 프로필
 
-• 희망직종: ${userJobs} | 근무형태: ${userWorkTypes}
-• 희망급여: ${userPay} | 직무경험: ${userExp || '미입력'}
+• 희망직종: ${userJobs || '미입력'} | 근무형태: ${userWorkTypes || '미입력'}
+• 희망급여: ${userPay || '미입력'} | 직무경험: ${userExp || '미입력'}
 • 자기소개: ${userIntro || '미입력'}
 
 ## AI 매칭 분석 결과
@@ -327,10 +330,10 @@ ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
 
 ## 전문가 분석 가이드
 
-### 1. 기업 자기소개 심층 분석
+### 1. 기업 자기소개 심층 분석 (입력된 경우)
 - 회사비전: 기업의 성장방향, 안정성, 비전 매력도 평가
 - 근무환경: 워라밸, 복지수준, 근무문화 장단점 파악
-- 인재상: ${userName}님의 특성과 기업이 원하는 인재상 매칭도 판단
+- 인재상: ${userName || '구직자'}님의 특성과 기업이 원하는 인재상 매칭도 판단
 
 ### 2. 매칭점수 해석 기준
 - 85점 이상(S): 적극 지원 추천, 높은 합격 가능성
@@ -338,19 +341,19 @@ ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
 - 55-69점(B): 신중 검토, 보완점 확인 후 지원
 - 55점 미만(C): 재검토 필요, 다른 포지션 고려
 
-### 3. 핵심 평가 포인트
-- ${corpJobs} 직무가 ${userName}님의 커리어 목표와 부합하는가?
-- 급여/지역/근무형태 등 핵심조건이 맞는가?
-- 기업문화와 ${userName}님의 업무스타일이 맞는가?
-- 성장가능성과 장기 커리어 관점에서 적합한가?
+### 3. 핵심 평가 포인트 (입력된 정보 기반)
+- 모집직종/근무지역이 ${userName || '구직자'}님의 커리어 목표와 부합하는가?
+- 급여/근무형태 등 핵심조건이 맞는가?
+- 기업문화와 업무스타일이 맞는가?
 
 ## 출력 형식 (필수 준수)
 
 반드시 아래 형식으로 300자 이내 작성:
 - 번호, **, 마크다운 기호 사용 금지
 - 반드시 이모지(✅ ⚠️ 💡)로 각 줄 시작
+- ★ 미입력 정보가 많아도 입력된 정보만으로 분석 진행 (정보 부족 언급 금지)
 
-✅ 강점: 기업 자기소개에서 확인된 이 회사의 매력포인트 2-3가지 (점수 숫자 언급 금지, 회사 특성/장점 위주로 설명)
+✅ 강점: 입력된 정보에서 확인된 이 회사의 매력포인트 2-3가지 (점수 숫자 언급 금지, 회사 특성/장점 위주로 설명)
 
 ⚠️ 주의점: 지원 전 확인이 필요한 사항 1-2가지 (점수 언급 금지, 구체적인 고려사항 설명)
 
@@ -368,7 +371,7 @@ ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
           messages: [
             {
               role: "system",
-              content: "You are a senior career consultant with 15+ years of job placement experience. Analyze companies like a professional headhunter advising job seekers. RULES: 1) Start each section with emoji (✅ ⚠️ 💡) 2) NO numbering, NO markdown bold (**) 3) Be specific - analyze actual company culture/benefits from self-introduction 4) NEVER mention scores or numbers or grades in your response 5) Give actionable application recommendations 6) Write in Korean, max 300 chars total."
+              content: "You are a senior career consultant with 15+ years of job placement experience. Analyze companies like a professional headhunter advising job seekers. RULES: 1) Start each section with emoji (✅ ⚠️ 💡) 2) NO numbering, NO markdown bold (**) 3) Be specific - analyze actual company culture/benefits from self-introduction 4) NEVER mention scores or numbers or grades in your response 5) Give actionable application recommendations 6) Write in Korean, max 300 chars total 7) If some info is missing, focus on what IS available and still provide meaningful analysis - never refuse to analyze due to lack of information."
             },
             { role: "user", content: userPrompt },
           ],

@@ -437,8 +437,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           }
         }
       }
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   void setData(Map<String, dynamic> jobPref) {
@@ -803,7 +802,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '구인 직종을 선택해주세요! (최대 3개)',
+          '[필수]구인 직종을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -901,7 +900,9 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             // ✅ 카테고리 포함한 전체 문자열로 비교 (UI 표시용: "상위항목 > 하위항목")
             final fullJobName = '$selectedMainCategory > $job';
             // UI 표시용으로 비교 (">" 포함)
-            final isSelected = selectedJobs.any((j) => j == fullJobName || (j.contains('>') && j.split('>').last.trim() == job));
+            final isSelected = selectedJobs.any((j) =>
+                j == fullJobName ||
+                (j.contains('>') && j.split('>').last.trim() == job));
             return _buildCheckboxItem(
               label: job,
               isSelected: isSelected,
@@ -909,7 +910,9 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                 setState(() {
                   if (isSelected) {
                     // ">" 포함된 전체 문자열 제거
-                    selectedJobs.removeWhere((j) => j == fullJobName || (j.contains('>') && j.split('>').last.trim() == job));
+                    selectedJobs.removeWhere((j) =>
+                        j == fullJobName ||
+                        (j.contains('>') && j.split('>').last.trim() == job));
                   } else {
                     // 최대 3개까지 선택 가능
                     if (selectedJobs.length < 3) {
@@ -936,7 +939,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '직책을 선택해주세요! (최대 3개)',
+          '[필수]직책을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -976,7 +979,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '경력 유무를 선택해주세요!',
+          '[필수]경력 유무를 선택해주세요!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1010,7 +1013,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '희망 재직 기간을 선택해주세요!',
+          '[필수]희망 재직 기간을 선택해주세요!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1044,7 +1047,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '급여를 선택해주세요!',
+          '[필수]급여를 선택해주세요!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1192,9 +1195,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           _originalWorkPay = _selectedWorkPay;
         }
       }
-
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   // 이전 스텝으로 이동

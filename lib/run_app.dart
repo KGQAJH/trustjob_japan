@@ -159,7 +159,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     final shouldShow = await OverlayFullAdsHelper.shouldShow();
 
     if (shouldShow && mounted) {
-
       // 광고 다이얼로그를 non-await로 표시 (백그라운드에서 실행)
       final adFuture = showGeneralDialog(
         context: context,
@@ -341,7 +340,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
               if (corpCareerProgress != null) {
                 // ✅ corp_4 이후는 선택 사항이므로 null 반환 시 홈으로 이동
-                final targetPage = _getCorpCareerPageWidget(corpId, corpCareerProgress);
+                final targetPage =
+                    _getCorpCareerPageWidget(corpId, corpCareerProgress);
                 if (targetPage != null) {
                   return targetPage;
                 }
@@ -650,7 +650,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             // ① 전체 화면을 이미지로 채움
             Positioned.fill(
               child: Image.asset(
-                'assets/app_splash.png',
+                'assets/app_splash2.png',
                 fit: BoxFit.cover, // 화면 가득 채우기 (잘림 허용)
               ),
             ),

@@ -312,8 +312,13 @@ router.get("/company", async (req, res) => {
           LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
          WHERE COALESCE(u.profile_hidden, 0) = 0
            AND COALESCE(rc.is_hidden, 0) = 0
-           AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'
-           AND uk.self_intro IS NOT NULL AND uk.self_intro != ''`
+           /* ✅ user_keywords 필수 필드 */
+           AND uk.job_experience IS NOT NULL AND uk.job_experience != '' AND uk.job_experience != '[]'
+           AND uk.mbti IS NOT NULL AND uk.mbti != ''
+           AND uk.appeal_status IS NOT NULL AND uk.appeal_status != '' AND uk.appeal_status != '[]'
+           /* ✅ job_preferences 필수 필드 */
+           AND jp.locations IS NOT NULL AND jp.locations != '' AND jp.locations != '[]'
+           AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'`
       : `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
                CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS applied
           FROM users u
@@ -323,8 +328,13 @@ router.get("/company", async (req, res) => {
           LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
          WHERE COALESCE(u.profile_hidden, 0) = 0
            AND COALESCE(rc.is_hidden, 0) = 0
-           AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'
-           AND uk.self_intro IS NOT NULL AND uk.self_intro != ''`;
+           /* ✅ user_keywords 필수 필드 */
+           AND uk.job_experience IS NOT NULL AND uk.job_experience != '' AND uk.job_experience != '[]'
+           AND uk.mbti IS NOT NULL AND uk.mbti != ''
+           AND uk.appeal_status IS NOT NULL AND uk.appeal_status != '' AND uk.appeal_status != '[]'
+           /* ✅ job_preferences 필수 필드 */
+           AND jp.locations IS NOT NULL AND jp.locations != '' AND jp.locations != '[]'
+           AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'`;
 
     const [userBaseRows] = await db.query(userQuery, shouldReset ? [] : [corpId]);
     // 3) 각 유저별 매칭 점수 계산

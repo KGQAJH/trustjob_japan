@@ -34,8 +34,6 @@ import 'proposal_notification_service.dart';
 import 'socket_service.dart'; // ✅ 글로벌 Socket.io 서비스
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
-
-
 class AppEntryScreen extends StatefulWidget {
   final bool showAdOnEnter;
   const AppEntryScreen({super.key, this.showAdOnEnter = false});
@@ -157,7 +155,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
                         : 'https://play.google.com/store/apps/details?id=com.itlab.saet';
                     final uri = Uri.parse(storeUrl);
                     if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
                     }
                   },
                   child: const Text(
@@ -247,8 +246,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             return;
           }
         }
-      } catch (e) {
-      }
+      } catch (e) {}
 
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
@@ -260,12 +258,14 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       );
     } else if (corpId != null && corpId != "-1") {
       // ✅ 기업 사용자: 진행 상태 체크
-      final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+      final corpCareerProgress =
+          prefs.getString('corp_career_input_progress_$corpId');
 
       // corp_4_2 이후는 완료 상태로 간주 (홈 화면으로 이동)
       if (corpCareerProgress != null && corpCareerProgress != 'corp_complete') {
         // corp_4_2, corp_4_3은 마지막 단계이므로 완료 상태로 간주
-        if (corpCareerProgress == 'corp_4_2' || corpCareerProgress == 'corp_4_3') {
+        if (corpCareerProgress == 'corp_4_2' ||
+            corpCareerProgress == 'corp_4_3') {
           // 진행 상태 삭제하지 않고 홈으로 이동
         } else {
           _targetScreen = _getCorpCareerPageWidget(corpId, corpCareerProgress);
@@ -290,15 +290,18 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
           // ✅ DB에서 실제 데이터 확인 (필수 필드 체크)
           final corpAllDataResponse = await http
-              .get(Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'))
+              .get(Uri.parse(
+                  '${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'))
               .timeout(const Duration(seconds: 10));
 
           if (corpAllDataResponse.statusCode == 200) {
             final corpAllData = jsonDecode(corpAllDataResponse.body);
             if (corpAllData['ok'] == true && corpAllData['data'] != null) {
               final data = corpAllData['data'];
-              final corpIntroduce = data['corp_introduce']?.toString().trim() ?? '';
-              final corpDifferent = data['corp_different']?.toString().trim() ?? '';
+              final corpIntroduce =
+                  data['corp_introduce']?.toString().trim() ?? '';
+              final corpDifferent =
+                  data['corp_different']?.toString().trim() ?? '';
 
               if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
                 _targetScreen = CorpCareerInputData(corpId: corpId);
@@ -307,8 +310,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             }
           }
         }
-      } catch (e) {
-      }
+      } catch (e) {}
 
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
@@ -407,7 +409,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           final hasEducation = responseData['hasEducation'] == true;
 
           // ✅ 먼저 진행 상태 체크 (학력만 입력했거나 경력 입력 중인 경우 대응)
-          final careerProgress = prefs.getString('career_input_progress_$userId');
+          final careerProgress =
+              prefs.getString('career_input_progress_$userId');
 
           if (careerProgress != null) {
             // 진행 중인 경력 입력이 있으면 이어서 작성
@@ -448,8 +451,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             return;
           }
         }
-      } catch (e) {
-      }
+      } catch (e) {}
 
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
@@ -480,7 +482,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
           // ✅ DB에서 실제 데이터 확인하여 적절한 페이지로 이동
           final corpAllDataResponse = await http
-              .get(Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'))
+              .get(Uri.parse(
+                  '${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'))
               .timeout(const Duration(seconds: 10));
 
           if (corpAllDataResponse.statusCode == 200) {
@@ -489,8 +492,10 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
               final data = corpAllData['data'];
 
               // 필수 필드 체크하여 적절한 페이지로 이동
-              final corpIntroduce = data['corp_introduce']?.toString().trim() ?? '';
-              final corpDifferent = data['corp_different']?.toString().trim() ?? '';
+              final corpIntroduce =
+                  data['corp_introduce']?.toString().trim() ?? '';
+              final corpDifferent =
+                  data['corp_different']?.toString().trim() ?? '';
 
               // 회사 소개가 비어있으면 해당 페이지로 이동
               if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
@@ -506,7 +511,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           }
 
           // ✅ DB 체크 후 진행 상태 체크 (일부 정보만 입력했거나 입력 중인 경우 대응)
-          final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+          final corpCareerProgress =
+              prefs.getString('corp_career_input_progress_$corpId');
 
           if (corpCareerProgress != null) {
             // 진행 중인 기업 정보 입력이 있으면 이어서 작성
@@ -547,8 +553,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             return;
           }
         }
-      } catch (e) {
-      }
+      } catch (e) {}
 
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
@@ -760,7 +765,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         children: [
           // 스플래시 이미지 배경
           Positioned.fill(
-            child: Image.asset('assets/app_splash.png', fit: BoxFit.cover),
+            child: Image.asset('assets/app_splash2.png', fit: BoxFit.cover),
           ),
           // Lottie 로딩 애니메이션 (하단에 배치)
           Positioned(

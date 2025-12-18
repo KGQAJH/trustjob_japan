@@ -528,8 +528,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             .map((e) => e.toString().trim())
             .toList();
       }
-    } catch (e) {
-    }
+    } catch (e) {}
     return [];
   }
 
@@ -639,8 +638,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           }
         }
       }
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// 서버로 데이터 전송
@@ -673,7 +671,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       payload['self_intro3'] = _selectedPerson.join(',');
     if (_selectedSpecialty.isNotEmpty)
       payload['specialty'] = _selectedSpecialty;
-
 
     try {
       // 근무지 위치는 별도 API로 저장
@@ -976,7 +973,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '근무지 위치를 선택해주세요!',
+          '[필수]근무지 위치를 선택해주세요!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1264,7 +1261,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'MBTI를 선택해주세요! (최대 3개)',
+          '[필수]MBTI를 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1387,7 +1384,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '성격 키워드를 선택해주세요! (최대 3개)',
+          '[필수]성격 키워드를 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1427,7 +1424,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '어떤 인재를 채용하고 싶나요? (최대 3개)',
+          '[필수]어떤 인재를 채용하고 싶나요? (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1467,7 +1464,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '지원자의 어떤 부분에 높은 점수를 주고 싶나요? (최대 3개)',
+          '[필수]지원자의 어떤 부분에 높은 점수를 주고 싶나요? (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1606,9 +1603,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
           _originalSpecialty = List<String>.from(_selectedSpecialty);
         }
       }
-
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   // 이전 스텝으로 이동
