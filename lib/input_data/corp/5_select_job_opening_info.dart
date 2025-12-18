@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '4_select_target_info.dart'; // 이전 페이지
 import '6_select_target_type.dart'; // 다음 페이지
+import '../user/99_check_point.dart'; // ✅ 매칭 점수 경고 팝업
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -278,6 +279,57 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       if (sortedA[i] != sortedB[i]) return false;
     }
     return true;
+  }
+
+  // ✅ 필수 입력 페이지 - 생략 불가
+  bool get _canSkipCurrentStep => false;
+
+  // ✅ 현재 스텝에 입력이 있는지 확인
+  bool get _hasInputInCurrentStep {
+    switch (stepIndex) {
+      case 0:
+        return selectedJobs.isNotEmpty;
+      case 1:
+        return selectedWorkPositions.isNotEmpty;
+      case 2:
+        return _selectedCareer.isNotEmpty;
+      case 3:
+        return _selectedWorkPeriod.isNotEmpty;
+      case 4:
+        return _selectedWorkPay.isNotEmpty;
+      default:
+        return false;
+    }
+  }
+
+  // ✅ 다음 페이지로 이동
+  Future<void> _goToNextPage() async {
+    if (_isSaving) return;
+    setState(() {
+      _isSaving = true;
+    });
+
+    await _saveJobData();
+
+    if (!widget.isEditMode) {
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corpId');
+      if (corpId != null && corpId.isNotEmpty) {
+        await prefs.setString('corp_career_input_progress_$corpId', 'corp_4');
+      }
+    }
+
+    setState(() {
+      _isSaving = false;
+    });
+
+    if (mounted) {
+      if (widget.isEditMode) {
+        Navigator.of(context).pop(true);
+      } else {
+        Navigator.of(context).push(_createCardRoute());
+      }
+    }
   }
 
   final ScrollController _verticalScrollController = ScrollController();
@@ -1020,7 +1072,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     );
   }
 
-  // 다음 버튼 활성화 여부
+  // 다음 버튼 활성화 여부 - 필수 입력이므로 선택해야 활성화
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
@@ -1193,6 +1245,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
+    final buttonText = isLastStep ? "저장" : "다음";
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -1200,7 +1253,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -1241,53 +1294,16 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                 child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
-                      : (isLastStep
-                          ? () async {
-                              if (_isSaving) return;
-                              setState(() {
-                                _isSaving = true;
-                              });
-
-                              await _saveJobData();
-
-                              // ✅ 경력 입력 진행 상태 저장 (수정 모드가 아닐 때만)
-                              if (!widget.isEditMode) {
-                                final prefs =
-                                    await SharedPreferences.getInstance();
-                                final corpId = prefs.getString('corpId');
-                                if (corpId != null && corpId.isNotEmpty) {
-                                  await prefs.setString(
-                                      'corp_career_input_progress_$corpId',
-                                      'corp_4');
-                                }
-                              }
-
-                              setState(() {
-                                _isSaving = false;
-                              });
-
-                              if (mounted) {
-                                if (widget.isEditMode) {
-                                  // 수정 모드면 프로필로 이동
-                                  Navigator.of(context).pop(true);
-                                } else {
-                                  // 다음 페이지로 이동
-                                  Navigator.of(context)
-                                      .push(_createCardRoute());
-                                }
-                              }
-                            }
-                          : _nextStep),
+                      : (isLastStep ? _goToNextPage : _nextStep),
                   style: ButtonStyle(
-                    elevation: MaterialStateProperty.all(0),
-                    shape: MaterialStateProperty.all(
+                    elevation: WidgetStateProperty.all(0),
+                    shape: WidgetStateProperty.all(
                       RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor:
-                        MaterialStateProperty.resolveWith((states) {
-                      if (states.contains(MaterialState.disabled)) {
+                    backgroundColor: WidgetStateProperty.resolveWith((states) {
+                      if (states.contains(WidgetState.disabled)) {
                         return Colors.grey.shade700;
                       }
                       return const Color(0xFFEAB349);
@@ -1303,7 +1319,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
                           ),
                         )
                       : Text(
-                          isLastStep ? "저장" : "다음",
+                          buttonText,
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -1689,5 +1705,46 @@ class _YearMonthPickerState extends State<_YearMonthPicker>
         ),
       ),
     );
+  }
+}
+
+// ✅ 말풍선 꼬리 그리기 Painter
+class BubbleTailPainter extends CustomPainter {
+  final Color fillColor;
+  final Color strokeColor;
+
+  BubbleTailPainter({required this.fillColor, required this.strokeColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    path.moveTo(0, 0);
+    path.lineTo(size.width / 2, size.height);
+    path.lineTo(size.width, 0);
+    path.close();
+
+    // 채우기
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+
+    // 테두리 (좌측, 우측만)
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final strokePath = Path();
+    strokePath.moveTo(0, 0);
+    strokePath.lineTo(size.width / 2, size.height);
+    strokePath.lineTo(size.width, 0);
+    canvas.drawPath(strokePath, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(BubbleTailPainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor ||
+        oldDelegate.strokeColor != strokeColor;
   }
 }

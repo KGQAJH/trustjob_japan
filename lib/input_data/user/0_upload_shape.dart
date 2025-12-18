@@ -170,6 +170,10 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       (optionalPhoto1Path?.isNotEmpty ?? false) ||
       (optionalPhoto2Path?.isNotEmpty ?? false);
 
+  bool get _hasShortform =>
+      (shortformVideoPath?.isNotEmpty ?? false) ||
+      (shortformVideoUrl?.isNotEmpty ?? false);
+
   bool get _isPrimaryButtonEnabled {
     if (_isSaving) return false;
     if (_isShortformCompressing) return false; // 숏폼 압축 중에는 버튼 비활성화
@@ -1613,8 +1617,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                             _currentStep == CareerInputStep.shortform
                         ? "저장"
                         : (_currentStep == CareerInputStep.images
-                            ? "다음"
-                            : "다음"),
+                            ? (_hasAnyPreviewImage ? "다음" : "생략하기")
+                            : (_hasShortform ? "다음" : "생략하기")),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,

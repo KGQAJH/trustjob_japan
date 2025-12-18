@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '0_upload_shape.dart'; // 이전 페이지
 import '2_select_future_and_mood.dart'; // 다음 페이지
+import '../user/99_check_point.dart'; // ✅ 매칭 점수 경고 팝업
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -629,9 +630,9 @@ class CorpCareerInputState extends State<CorpCareerInput>
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
-        return selectedemployee.isNotEmpty;
+        return true; // ✅ 직원수는 생략 가능
       case 1:
-        return selectedsales.isNotEmpty;
+        return true; // ✅ 매출은 생략 가능
       case 2:
         return true; // 업종은 선택사항
       case 3:
@@ -640,6 +641,81 @@ class CorpCareerInputState extends State<CorpCareerInput>
         return true; // 정기 휴무일은 선택사항
       default:
         return false;
+    }
+  }
+
+  // ✅ 현재 스텝에서 생략 가능한지 여부
+  bool get _canSkipCurrentStep {
+    switch (stepIndex) {
+      case 0:
+        return selectedemployee.isEmpty; // 직원수 미선택 시 생략 가능
+      case 1:
+        return selectedsales.isEmpty; // 매출 미선택 시 생략 가능
+      case 2:
+        return selectedCategories.isEmpty; // 업종 미선택 시 생략 가능
+      case 3:
+        return selectedWorkBenefits.isEmpty; // 사내복지 미선택 시 생략 가능
+      case 4:
+        return selectedWorkHolidays.isEmpty; // 정기 휴무일 미선택 시 생략 가능
+      default:
+        return false;
+    }
+  }
+
+  // ✅ 현재 스텝에 입력값이 있는지 여부
+  bool get _hasInputInCurrentStep {
+    switch (stepIndex) {
+      case 0:
+        return selectedemployee.isNotEmpty;
+      case 1:
+        return selectedsales.isNotEmpty;
+      case 2:
+        return selectedCategories.isNotEmpty;
+      case 3:
+        return selectedWorkBenefits.isNotEmpty;
+      case 4:
+        return selectedWorkHolidays.isNotEmpty;
+      default:
+        return false;
+    }
+  }
+
+  // ✅ 생략하기 클릭 시 팝업 표시
+  void _showSkipPopup() {
+    showMatchingScoreWarningPopup(
+      context,
+      message: "매칭 점수에 영향을 줄 수 있어요!\n그래도 건너뛸까요?",
+      subMessage: "업체정보는 추후 MY 페이지에 추가할 수 있습니다",
+      onSkip: () {
+        _executeSkip();
+      },
+    );
+  }
+
+  // ✅ 생략 실행
+  void _executeSkip() async {
+    if (stepIndex < 4) {
+      // 다음 스텝으로 이동
+      setState(() {
+        stepIndex++;
+      });
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    } else {
+      // 마지막 스텝에서 생략 시 다음 페이지로 이동
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corpId');
+      if (corpId != null && corpId.isNotEmpty) {
+        await prefs.setString('corp_career_input_progress_$corpId', 'corp_2');
+      }
+      if (mounted) {
+        Navigator.of(context).push(_createCardRoute());
+      }
     }
   }
 
@@ -871,80 +947,125 @@ class CorpCareerInputState extends State<CorpCareerInput>
             ),
             SizedBox(width: 12.w),
             Expanded(
-              child: SizedBox(
-                height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving || !_isNextButtonEnabled
-                      ? null
-                      : (stepIndex == 4
-                          ? () async {
-                              if (_isSaving) return;
-                              setState(() {
-                                _isSaving = true;
-                              });
-
-                              await _saveJobData();
-
-                              setState(() {
-                                _isSaving = false;
-                              });
-
-                              if (mounted) {
-                                if (widget.isEditMode) {
-                                  // 수정 모드면 프로필로 이동
-                                  Navigator.of(context).pop(true);
-                                } else {
-                                  // 일반 모드면 다음 페이지로 이동
-                                  // ✅ 경력 입력 진행 상태 저장
-                                  final prefs =
-                                      await SharedPreferences.getInstance();
-                                  final corpId = prefs.getString('corpId');
-                                  if (corpId != null && corpId.isNotEmpty) {
-                                    await prefs.setString(
-                                        'corp_career_input_progress_$corpId',
-                                        'corp_2');
-                                  }
-
-                                  Navigator.of(context)
-                                      .push(_createCardRoute());
-                                }
-                              }
-                            }
-                          : _nextStep),
-                  style: ButtonStyle(
-                    elevation: MaterialStateProperty.all(0),
-                    shape: MaterialStateProperty.all(
-                      RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // ✅ 말풍선 (생략 가능할 때만 표시)
+                  if (_canSkipCurrentStep)
+                    Positioned(
+                      top: -38.h,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8.r),
+                                border: Border.all(color: Colors.black, width: 1),
+                              ),
+                              child: Text(
+                                '생략하기가 가능해요!',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                            CustomPaint(
+                              size: Size(12.w, 8.h),
+                              painter: BubbleTailPainter(fillColor: Colors.white, strokeColor: Colors.black),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    backgroundColor:
-                        MaterialStateProperty.resolveWith((states) {
-                      if (states.contains(MaterialState.disabled)) {
-                        return Colors.grey.shade700;
-                      }
-                      return const Color(0xFFEAB349);
-                    }),
-                  ),
-                  child: _isSaving
-                      ? SizedBox(
-                          width: 24.w,
-                          height: 24.h,
-                          child: Lottie.asset(
-                            'assets/lottie/loading_ui.json',
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : Text(
-                          stepIndex == 4 ? "저장" : "다음",
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.white,
+                  // 다음/생략하기 버튼
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52.h,
+                    child: ElevatedButton(
+                      onPressed: _isSaving || !_isNextButtonEnabled
+                          ? null
+                          : (stepIndex == 4
+                              ? () async {
+                                  if (_isSaving) return;
+                                  setState(() {
+                                    _isSaving = true;
+                                  });
+
+                                  await _saveJobData();
+
+                                  setState(() {
+                                    _isSaving = false;
+                                  });
+
+                                  if (mounted) {
+                                    if (widget.isEditMode) {
+                                      // 수정 모드면 프로필로 이동
+                                      Navigator.of(context).pop(true);
+                                    } else {
+                                      // 일반 모드면 다음 페이지로 이동
+                                      // ✅ 경력 입력 진행 상태 저장
+                                      final prefs =
+                                          await SharedPreferences.getInstance();
+                                      final corpId = prefs.getString('corpId');
+                                      if (corpId != null && corpId.isNotEmpty) {
+                                        await prefs.setString(
+                                            'corp_career_input_progress_$corpId',
+                                            'corp_2');
+                                      }
+
+                                      Navigator.of(context)
+                                          .push(_createCardRoute());
+                                    }
+                                  }
+                                }
+                              // ✅ 생략 가능하면 팝업 표시, 아니면 다음 스텝
+                              : (_canSkipCurrentStep ? _showSkipPopup : _nextStep)),
+                      style: ButtonStyle(
+                        elevation: WidgetStateProperty.all(0),
+                        shape: WidgetStateProperty.all(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
                         ),
-                ),
+                        backgroundColor:
+                            WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.disabled)) {
+                            return Colors.grey.shade700;
+                          }
+                          return const Color(0xFFEAB349);
+                        }),
+                      ),
+                      child: _isSaving
+                          ? SizedBox(
+                              width: 24.w,
+                              height: 24.h,
+                              child: Lottie.asset(
+                                'assets/lottie/loading_ui.json',
+                                fit: BoxFit.contain,
+                              ),
+                            )
+                          : Text(
+                              stepIndex == 4
+                                  ? (_hasInputInCurrentStep ? "저장" : "생략하기")
+                                  : (_hasInputInCurrentStep ? "다음" : "생략하기"),
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'NotoSansKR',
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1129,5 +1250,44 @@ class CheckmarkPainter extends CustomPainter {
   @override
   bool shouldRepaint(CheckmarkPainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.color != color;
+  }
+}
+
+// 말풍선 꼬리 그리기 Painter
+class BubbleTailPainter extends CustomPainter {
+  final Color fillColor;
+  final Color strokeColor;
+
+  BubbleTailPainter({required this.fillColor, required this.strokeColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    path.moveTo(0, 0);
+    path.lineTo(size.width / 2, size.height);
+    path.lineTo(size.width, 0);
+    path.close();
+
+    // 배경 채우기
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+
+    // 외곽선 그리기 (아래쪽 두 변만)
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final strokePath = Path();
+    strokePath.moveTo(0, 0);
+    strokePath.lineTo(size.width / 2, size.height);
+    strokePath.lineTo(size.width, 0);
+    canvas.drawPath(strokePath, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(BubbleTailPainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
   }
 }

@@ -3,6 +3,188 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '2_input_career.dart';
 import '3_select_job_category.dart';
 
+// 매칭 점수 영향 팝업 표시 함수 (건너뛰기 확인용)
+void showMatchingScoreWarningPopup(
+  BuildContext context, {
+  required String message,
+  required String subMessage,
+  required VoidCallback onSkip,
+  VoidCallback? onCancel,
+}) {
+  showGeneralDialog(
+    context: context,
+    barrierColor: Colors.black.withOpacity(0.5),
+    barrierDismissible: false,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
+      return MatchingScoreWarningPopup(
+        message: message,
+        subMessage: subMessage,
+        onSkip: onSkip,
+        onCancel: onCancel ?? () => Navigator.of(dialogContext).pop(),
+      );
+    },
+  );
+}
+
+// 매칭 점수 영향 팝업 위젯
+class MatchingScoreWarningPopup extends StatelessWidget {
+  final String message;
+  final String subMessage;
+  final VoidCallback onSkip;
+  final VoidCallback onCancel;
+
+  const MatchingScoreWarningPopup({
+    Key? key,
+    required this.message,
+    required this.subMessage,
+    required this.onSkip,
+    required this.onCancel,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+    final screenSize = MediaQuery.of(context).size;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: SizedBox(
+        width: screenSize.width,
+        height: screenSize.height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // 딤드 배경
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () {}, // 배경 터치 무시
+                child: Container(
+                  color: Colors.transparent,
+                ),
+              ),
+            ),
+            // 팝업 컨텐츠 (하단에 고정)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ClipRRect(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+                child: Container(
+                  color: Colors.white,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 타이틀 영역
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
+                        child: Column(
+                          children: [
+                            Text(
+                              message,
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'NotoSansKR',
+                                color: const Color(0xFFEAB349),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(height: 12.h),
+                            Text(
+                              subMessage,
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontFamily: 'NotoSansKR',
+                                color: Colors.grey[600],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                      // 버튼 영역
+                      Container(
+                        padding: EdgeInsets.only(
+                          left: 16.r,
+                          right: 16.r,
+                          top: 8.r,
+                          bottom: 16.r + bottomPadding,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 52.h,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    onCancel();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.grey.shade100,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    "취소",
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'NotoSansKR',
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: SizedBox(
+                                height: 52.h,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    onSkip();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFEAB349),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    "건너뛰기",
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'NotoSansKR',
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // 체크포인트 팝업 표시 함수
 void showCheckPointPopup(
   BuildContext context, {

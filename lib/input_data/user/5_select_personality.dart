@@ -23,41 +23,77 @@ class UserCareerInputKeyWord extends StatefulWidget {
   UserCareerInputKeyWordState createState() => UserCareerInputKeyWordState();
 }
 
-class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with TickerProviderStateMixin {
+class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord>
+    with TickerProviderStateMixin {
   // 스텝 관리
   int stepIndex = 0; // 0: 경험, 1: MBTI, 2: 어필
-  
+
   List<String> jobExperience = [];
   List<String> appealList = [];
   bool _isSaving = false;
-  
+
   // MBTI 선택 상태 (각 컬럼별로 0 또는 1)
   int _mbtiEnergy = 0; // 0: E, 1: I
   int _mbtiPerception = 0; // 0: S, 1: N
   int _mbtiJudgment = 0; // 0: T, 1: F
   int _mbtiPlanning = 0; // 0: J, 1: P
-  
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
-  
+
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
   // 옵션 리스트 (popup_keyword_1.dart와 동일하게 통일)
   static final List<String> experienceOptions = [
-    "개발", "데이터 분석", "디자인", "기획/PM", "마케팅/광고", "영업/CS",
-    "금융/회계", "법률/정책", "의료/보건", "교육/강사", "제조/엔지니어",
-    "건축/설계", "부동산", "물류/운송", "예술/미디어", "스포츠/트레이너",
-    "요식업/푸드", "패션/뷰티", "서비스업", "관광/항공"
+    "개발",
+    "데이터 분석",
+    "디자인",
+    "기획/PM",
+    "마케팅/광고",
+    "영업/CS",
+    "금융/회계",
+    "법률/정책",
+    "의료/보건",
+    "교육/강사",
+    "제조/엔지니어",
+    "건축/설계",
+    "부동산",
+    "물류/운송",
+    "예술/미디어",
+    "스포츠/트레이너",
+    "요식업/푸드",
+    "패션/뷰티",
+    "서비스업",
+    "관광/항공"
   ];
-  
+
   static final List<String> appealOptions = [
-    '차분한', '쿨한', '현실적인', '신중한', '상냥한', '자상한',
-    '꼼꼼한', '센스있는', '창의적인', '도도한', '열정적인', '낙천적인',
-    '리더형', '유머있는', '귀여운', '조용한', '신뢰적인', '사교적인',
-    '성실한', '느긋한', '논리적인', '센치한', '사고적인'
+    '차분한',
+    '쿨한',
+    '현실적인',
+    '신중한',
+    '상냥한',
+    '자상한',
+    '꼼꼼한',
+    '센스있는',
+    '창의적인',
+    '도도한',
+    '열정적인',
+    '낙천적인',
+    '리더형',
+    '유머있는',
+    '귀여운',
+    '조용한',
+    '신뢰적인',
+    '사교적인',
+    '성실한',
+    '느긋한',
+    '논리적인',
+    '센치한',
+    '사고적인'
   ];
-  
+
   // MBTI 설명 맵 (개별 이니셜)
   final Map<String, String> _mbtiDescriptions = {
     'E': '외향형',
@@ -69,7 +105,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     'J': '판단형(체계적)',
     'P': '인식형(융통성)',
   };
-  
+
   // MBTI 조합 설명 맵
   final Map<String, String> _mbtiCombinationDescriptions = {
     'INTJ': '목표를 향해 조용히 전략을 설계하는 완벽주의 전략가',
@@ -89,7 +125,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     'ESTP': '순간 판단과 행동력이 뛰어난 모험가형 사업가',
     'ESFP': '사람들 속에서 에너지를 발산하는 천생 엔터테이너',
   };
-  
+
   // MBTI 한글 이름 맵
   final Map<String, String> _mbtiKoreanNames = {
     'INTJ': '인티제',
@@ -109,7 +145,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     'ESTP': '엣티피',
     'ESFP': '엣프피',
   };
-  
+
   // 현재 선택된 MBTI 리스트 생성 (완성된 문자열 형식)
   List<String> get mbtiList {
     final energy = _mbtiEnergy == 0 ? 'E' : 'I';
@@ -160,13 +196,13 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
     await prefs.setString('career_input_progress_$userId', 'career_3');
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
@@ -177,11 +213,10 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     _checkAnimationControllers.clear();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -229,7 +264,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     // DB에서 키워드 데이터 조회
     try {
       final response = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
+        Uri.parse(
+            '${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -288,7 +324,11 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             return decoded.map((e) => e.toString().trim()).toList();
           }
         } catch (_) {
-          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          return raw
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
         }
       }
       if (raw is List) {
@@ -338,7 +378,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
-      
+
       if (res.statusCode == 200) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -397,10 +437,12 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: isSelected ? Border.all(
-            color: Colors.grey.shade300,
-            width: 1,
-          ) : null,
+          border: isSelected
+              ? Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1,
+                )
+              : null,
           borderRadius: BorderRadius.circular(0.r),
         ),
         child: Row(
@@ -448,14 +490,14 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         return const SizedBox.shrink();
     }
   }
-  
+
   // 스텝 0: 경험 선택
   Widget _buildExperienceStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '업‧직종 관련 경험을 선택해주세요! (최대 3개)',
+          '[필수]업‧직종 관련 경험을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -484,7 +526,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
       ],
     );
   }
-  
+
   // MBTI 컬럼 위젯 빌드
   Widget _buildMbtiColumn({
     required String title,
@@ -494,7 +536,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
   }) {
     final selectedValue = options[selectedIndex];
     final description = _mbtiDescriptions[selectedValue] ?? '';
-    
+
     return Expanded(
       child: Column(
         children: [
@@ -519,19 +561,21 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             },
             onVerticalDragEnd: (details) {
               if (details.primaryVelocity != null) {
-                if (details.primaryVelocity! < -500 && selectedIndex < options.length - 1) {
+                if (details.primaryVelocity! < -500 &&
+                    selectedIndex < options.length - 1) {
                   // 아래로 드래그 (다음 옵션)
                   onChanged(selectedIndex + 1);
-                } else if (details.primaryVelocity! > 500 && selectedIndex > 0) {
+                } else if (details.primaryVelocity! > 500 &&
+                    selectedIndex > 0) {
                   // 위로 드래그 (이전 옵션)
                   onChanged(selectedIndex - 1);
                 }
               }
             },
-        child: Container(
-          width: double.infinity,
+            child: Container(
+              width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 20.h),
-          child: Column(
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // 제목
@@ -582,21 +626,23 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             child: Icon(
               Icons.keyboard_arrow_down,
               size: 20.sp,
-              color: selectedIndex < options.length - 1 ? const Color(0xFFEAB349) : Colors.grey,
+              color: selectedIndex < options.length - 1
+                  ? const Color(0xFFEAB349)
+                  : Colors.grey,
             ),
           ),
         ],
       ),
     );
   }
-  
+
   // 스텝 1: MBTI 선택
   Widget _buildMbtiStep() {
     return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          'MBTI를 선택해주세요!',
+          '[필수]MBTI를 선택해주세요!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -695,14 +741,14 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
       ],
     );
   }
-  
+
   // 스텝 2: 어필 선택
   Widget _buildAppealStep() {
     return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          '성격 키워드를 선택해주세요! (최대 3개)',
+          '[필수]성격 키워드를 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -731,7 +777,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
       ],
     );
   }
-  
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -745,7 +791,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         return false;
     }
   }
-  
+
   // 다음 스텝으로 이동
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
@@ -798,14 +844,14 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
       // 키워드 단계별 저장 오류 처리
     }
   }
-  
+
   // 이전 스텝으로 이동
   void _previousStep() async {
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -821,27 +867,27 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         }
         return;
       }
-      
-      final prefs = await SharedPreferences.getInstance();
-                                final userId = prefs.getString('userId');
-                                if (userId != null && userId.isNotEmpty) {
-        await prefs.setString('career_input_progress_$userId', 'career_2_3');
-                                }
 
-                                if (mounted) {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      if (userId != null && userId.isNotEmpty) {
+        await prefs.setString('career_input_progress_$userId', 'career_2_3');
+      }
+
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
             builder: (_) => const UserCareerInputJobType(),
-                                    ),
-                                  );
-                                }
+          ),
+        );
+      }
     }
   }
-  
+
   // 하단 버튼
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 2;
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -863,7 +909,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                              style: ElevatedButton.styleFrom(
+                  style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -883,10 +929,10 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
               ),
             ),
             SizedBox(width: 12.w),
-                          Expanded(
+            Expanded(
               child: SizedBox(
                 height: 52.h,
-                            child: ElevatedButton(
+                child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
                       : (isLastStep
@@ -895,9 +941,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                               setState(() {
                                 _isSaving = true;
                               });
-                              
+
                               await _saveKeywordData();
-                              
+
                               // 수정 모드이면 profile_user.dart로 이동
                               if (widget.isEditMode) {
                                 setState(() {
@@ -908,19 +954,21 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                                 }
                                 return;
                               }
-                              
-                              final prefs = await SharedPreferences.getInstance();
-                                final userId = prefs.getString('userId');
-                                if (userId != null && userId.isNotEmpty) {
-                                  await prefs.setString(
-                                    'career_input_progress_$userId', 'career_3_2');
-                                }
-                              
+
+                              final prefs =
+                                  await SharedPreferences.getInstance();
+                              final userId = prefs.getString('userId');
+                              if (userId != null && userId.isNotEmpty) {
+                                await prefs.setString(
+                                    'career_input_progress_$userId',
+                                    'career_3_2');
+                              }
+
                               setState(() {
                                 _isSaving = false;
                               });
 
-                                if (mounted) {
+                              if (mounted) {
                                 Navigator.of(context).push(_createCardRoute());
                               }
                             }
@@ -932,7 +980,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
@@ -958,11 +1007,11 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                           ),
                         ),
                 ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

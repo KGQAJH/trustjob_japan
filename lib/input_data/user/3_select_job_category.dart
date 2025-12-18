@@ -859,7 +859,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '근무 가능한 지역을 선택해주세요!(최대 3개)',
+          '[필수]근무 가능한 지역을 선택해주세요!(최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1011,7 +1011,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '희망하는 직종을 선택해주세요!(최대 3개)',
+          '[필수]희망하는 직종을 선택해주세요!(최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,

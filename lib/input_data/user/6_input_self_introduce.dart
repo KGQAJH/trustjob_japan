@@ -436,7 +436,41 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
 
   // 생략하기 (빈 값으로 다음 스텝으로 이동 또는 저장)
   Future<void> _skipStep() async {
+    // 각 스텝별 경고 팝업 메시지
+    String warningMessage = "";
+    String subMessage = "";
 
+    switch (stepIndex) {
+      case 0:
+        warningMessage = "매칭 점수에 영향을 줄 수 있어요!\n그래도 건너뛸까요?";
+        subMessage = "한줄 표현은 추후 MY 페이지에서 추가할 수 있습니다.";
+        break;
+      case 1:
+        warningMessage = "매칭 점수에 영향을 줄 수 있어요!\n그래도 건너뛸까요?";
+        subMessage = "나의 경험·경력 표현은 추후 MY 페이지에서 추가할 수 있습니다.";
+        break;
+      case 2:
+        warningMessage = "매칭 점수에 영향을 줄 수 있어요!\n그래도 건너뛸까요?";
+        subMessage = "나의 가치관·성격·일하는 방식 표현은 추후 MY 페이지에서 추가할 수 있습니다.";
+        break;
+    }
+
+    // 경고 팝업 표시
+    showMatchingScoreWarningPopup(
+      context,
+      message: warningMessage,
+      subMessage: subMessage,
+      onSkip: () async {
+        await _executeSkipStep();
+      },
+      onCancel: () {
+        // 취소 시 아무 동작 안함
+      },
+    );
+  }
+
+  // 실제 건너뛰기 실행
+  Future<void> _executeSkipStep() async {
     if (stepIndex < 2) {
       setState(() {
         stepIndex++;
@@ -586,6 +620,20 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     }
   }
 
+  // 생략 가능 여부 확인 (각 스텝에서 입력값이 비어있을 때)
+  bool get _canSkipCurrentStep {
+    switch (stepIndex) {
+      case 0:
+        return _introController1.text.trim().isEmpty;
+      case 1:
+        return _introController2.text.trim().isEmpty;
+      case 2:
+        return _introController3.text.trim().isEmpty;
+      default:
+        return false;
+    }
+  }
+
   // 하단 버튼
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 2;
@@ -604,11 +652,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         hasInput = false;
     }
 
-    // ✅ self_intro 세 개 모두 입력되어야 저장 가능
-    final bool hasAllSelfIntro = _introController1.text.trim().isNotEmpty &&
-        _introController2.text.trim().isNotEmpty &&
-        _introController3.text.trim().isNotEmpty;
-
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -623,163 +666,213 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: SizedBox(
-                height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _previousStep,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey.shade100,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    "뒤로",
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'NotoSansKR',
-                      color: Colors.black,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: SizedBox(
-                height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving
-                      ? null
-                      // ✅ 마지막 스텝에서는 self_intro 세 개 모두 입력되어야 저장 가능
-                      : (isLastStep
-                          ? (hasAllSelfIntro
-                              ? () async {
-                                  if (_isSaving) return;
-                                  setState(() {
-                                    _isSaving = true;
-                                  });
-
-                                  await _saveKeywordData();
-
-                                  // 수정 모드이면 profile_user.dart로 이동
-                                  if (widget.isEditMode) {
-                                    // 수정 모드에서도 진행 상태 삭제
-                                    final prefs = await SharedPreferences.getInstance();
-                                    final userId = prefs.getString('userId') ?? '';
-                                    await prefs.remove('selfintro_input_progress_$userId');
-
-                                    setState(() {
-                                      _isSaving = false;
-                                    });
-                                    if (mounted) {
-                                      Navigator.pop(context, true);
-                                    }
-                                    return;
-                                  }
-
-                                  setState(() {
-                                    _isSaving = false;
-                                  });
-
-                                  // 체크포인트 팝업 표시
-                                  if (mounted) {
-                                    final prefs =
-                                        await SharedPreferences.getInstance();
-                                    final userId =
-                                        prefs.getString('userId') ?? '';
-
-                                    showCheckPointPopupWithButtons(
-                                      context,
-                                      userId: userId,
-                                      onNoTap: () async {
-                                        // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
-                                        final prefs = await SharedPreferences.getInstance();
-                                        await prefs.remove('selfintro_input_progress_$userId');
-                                        await prefs.remove('career_input_progress_$userId'); // ✅ 경력 입력 진행 상태도 삭제
-
-                                        if (mounted) {
-                                          Navigator.of(context)
-                                              .pushAndRemoveUntil(
-                                            MaterialPageRoute(
-                                              builder: (_) => MatchCardAllList(
-                                                title: "데일리",
-                                                userId: userId,
-                                                currentUserType: 'user',
-                                              ),
-                                            ),
-                                            (route) => false,
-                                          );
-                                        }
-                                      },
-                                      onYesTap: () {
-                                        // "네!" 클릭 시 추가 정보 입력 페이지로 이동
-                                        if (mounted) {
-                                          Navigator.of(context).pushReplacement(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const UserCareerbasicState(),
-                                            ),
-                                          );
-                                        }
-                                      },
-                                      yesButtonText: "네!",
-                                      title: "매칭에 큰! 도움이 되는 추가 정보를 기입하시겠어요?",
-                                    );
-                                  }
-                                }
-                              // ✅ self_intro가 하나도 없으면 버튼 비활성화
-                              : null)
-                          : (hasInput ? _nextStep : _skipStep)),
-                  style: ButtonStyle(
-                    elevation: MaterialStateProperty.all(0),
-                    shape: MaterialStateProperty.all(
-                      RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 52.h,
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _previousStep,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey.shade100,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text(
+                        "뒤로",
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'NotoSansKR',
+                          color: Colors.black,
+                        ),
                       ),
                     ),
-                    backgroundColor:
-                        MaterialStateProperty.resolveWith((states) {
-                      if (states.contains(MaterialState.disabled)) {
-                        return Colors.grey.shade700;
-                      }
-                      return const Color(0xFFEAB349);
-                    }),
                   ),
-                  child: _isSaving
-                      ? SizedBox(
-                          width: 24.w,
-                          height: 24.h,
-                          child: Lottie.asset(
-                            'assets/lottie/loading_ui.json',
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : Text(
-                          isLastStep
-                              // ✅ 마지막 스텝: self_intro 세 개 모두 입력되어야 저장 가능
-                              ? (hasAllSelfIntro ? "저장" : "입력 필요")
-                              : (hasInput ? "다음" : "생략하기"),
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.white,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // 말풍선 (생략 가능할 때만 표시 - 마지막 스텝 포함)
+                      if (_canSkipCurrentStep)
+                        Positioned(
+                          top: -38.h,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12.w,
+                                    vertical: 6.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8.r),
+                                    border: Border.all(color: Colors.black, width: 1),
+                                  ),
+                                  child: Text(
+                                    '생략하기가 가능해요!',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'NotoSansKR',
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ),
+                                CustomPaint(
+                                  size: Size(12.w, 8.h),
+                                  painter: BubbleTailPainter(fillColor: Colors.white, strokeColor: Colors.black),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                ),
-              ),
-            ),
-          ],
-        ),
+                      // 다음 버튼
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52.h,
+                        child: ElevatedButton(
+                          onPressed: _isSaving
+                              ? null
+                              // ✅ 마지막 스텝에서도 생략 가능 (현재 스텝 입력 없으면 _skipStep)
+                              : (isLastStep
+                                  ? (hasInput
+                                      ? () async {
+                                          if (_isSaving) return;
+                                          setState(() {
+                                            _isSaving = true;
+                                          });
+
+                                          await _saveKeywordData();
+
+                                          // 수정 모드이면 profile_user.dart로 이동
+                                          if (widget.isEditMode) {
+                                            // 수정 모드에서도 진행 상태 삭제
+                                            final prefs = await SharedPreferences.getInstance();
+                                            final userId = prefs.getString('userId') ?? '';
+                                            await prefs.remove('selfintro_input_progress_$userId');
+
+                                            setState(() {
+                                              _isSaving = false;
+                                            });
+                                            if (mounted) {
+                                              Navigator.pop(context, true);
+                                            }
+                                            return;
+                                          }
+
+                                          setState(() {
+                                            _isSaving = false;
+                                          });
+
+                                          // 체크포인트 팝업 표시
+                                          if (mounted) {
+                                            final prefs =
+                                                await SharedPreferences.getInstance();
+                                            final userId =
+                                                prefs.getString('userId') ?? '';
+
+                                            showCheckPointPopupWithButtons(
+                                              context,
+                                              userId: userId,
+                                              onNoTap: () async {
+                                                // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
+                                                final prefs = await SharedPreferences.getInstance();
+                                                await prefs.remove('selfintro_input_progress_$userId');
+                                                await prefs.remove('career_input_progress_$userId'); // ✅ 경력 입력 진행 상태도 삭제
+
+                                                if (mounted) {
+                                                  Navigator.of(context)
+                                                      .pushAndRemoveUntil(
+                                                    MaterialPageRoute(
+                                                      builder: (_) => MatchCardAllList(
+                                                        title: "데일리",
+                                                        userId: userId,
+                                                        currentUserType: 'user',
+                                                      ),
+                                                    ),
+                                                    (route) => false,
+                                                  );
+                                                }
+                                              },
+                                              onYesTap: () {
+                                                // "네!" 클릭 시 추가 정보 입력 페이지로 이동
+                                                if (mounted) {
+                                                  Navigator.of(context).pushReplacement(
+                                                    MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const UserCareerbasicState(),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                              yesButtonText: "네!",
+                                              title: "매칭에 큰! 도움이 되는 추가 정보를 기입하시겠어요?",
+                                            );
+                                          }
+                                        }
+                                      // ✅ 마지막 스텝에서도 입력 없으면 생략하기
+                                      : _skipStep)
+                                  : (hasInput ? _nextStep : _skipStep)),
+                          style: ButtonStyle(
+                            elevation: WidgetStateProperty.all(0),
+                            shape: WidgetStateProperty.all(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            backgroundColor:
+                                WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.disabled)) {
+                                return Colors.grey.shade700;
+                              }
+                              return const Color(0xFFEAB349);
+                            }),
+                          ),
+                          child: _isSaving
+                              ? SizedBox(
+                                  width: 24.w,
+                                  height: 24.h,
+                                  child: Lottie.asset(
+                                    'assets/lottie/loading_ui.json',
+                                    fit: BoxFit.contain,
+                                  ),
+                                )
+                              : Text(
+                                  isLastStep
+                                      // ✅ 마지막 스텝: 입력 있으면 저장, 없으면 생략하기
+                                      ? (hasInput ? "저장" : "생략하기")
+                                      : (hasInput ? "다음" : "생략하기"),
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'NotoSansKR',
+                                    color: Colors.white,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ], // Stack children 닫기
+                  ), // Stack 닫기
+                ), // Expanded 닫기
+            ],
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -869,5 +962,44 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         ],
       ),
     );
+  }
+}
+
+// 말풍선 꼬리를 그리는 CustomPainter
+class BubbleTailPainter extends CustomPainter {
+  final Color fillColor;
+  final Color strokeColor;
+
+  BubbleTailPainter({required this.fillColor, required this.strokeColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    path.moveTo(0, 0);
+    path.lineTo(size.width / 2, size.height);
+    path.lineTo(size.width, 0);
+    path.close();
+
+    // 배경 채우기
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+
+    // 외곽선 그리기 (아래쪽 두 변만)
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final strokePath = Path();
+    strokePath.moveTo(0, 0);
+    strokePath.lineTo(size.width / 2, size.height);
+    strokePath.lineTo(size.width, 0);
+    canvas.drawPath(strokePath, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(BubbleTailPainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
   }
 }

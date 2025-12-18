@@ -1377,7 +1377,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
-        return selectedLevel != null;
+        return true; // 미선택 시에도 건너뛰기 가능하도록 변경
       case 1:
         return selectedState != null;
       case 2:
@@ -1391,9 +1391,56 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     }
   }
 
+  // 최종학력 건너뛰기 시 경력 확인 팝업 표시
+  void _showCareerCheckPopup() {
+    showCheckPointPopupWithButtons(
+      context,
+      userId: widget.userId,
+      onNoTap: () {
+        // "아니요!" 선택 시 직종 선택 페이지로 이동
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const UserCareerInputJob(),
+          ),
+        );
+      },
+      onYesTap: () async {
+        // "네! 경력이 있어요!" 선택 시 경력 입력 페이지로 이동
+        final prefs = await SharedPreferences.getInstance();
+        final userId = prefs.getString('userId') ?? widget.userId;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => UserCareerInput(
+              userId: userId,
+              initialStep: 0,
+            ),
+          ),
+        );
+      },
+      yesButtonText: "네! 경력이 있어요!",
+      title: "과거에 일했던 이력이 있으실까요?",
+    );
+  }
+
   // 다음 스텝으로 이동
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
+
+    // stepIndex 0 (최종학력)에서 미선택 시 건너뛰기 팝업 표시
+    if (stepIndex == 0 && selectedLevel == null) {
+      showMatchingScoreWarningPopup(
+        context,
+        message: "매칭 점수에 영향을 줄 수 있어요!\n그래도 건너뛸까요?",
+        subMessage: "최종학력은 추후 MY 페이지에서 추가할 수 있습니다.",
+        onSkip: () {
+          _showCareerCheckPopup();
+        },
+        onCancel: () {
+          // 취소 시 아무 동작 안함
+        },
+      );
+      return;
+    }
 
     // 데이터는 이미 각 입력 시 educationData에 저장되어 있음
 
@@ -1511,6 +1558,11 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     }
   }
 
+  // 생략 가능 여부 확인
+  bool get _canSkipCurrentStep {
+    return stepIndex == 0 && selectedLevel == null;
+  }
+
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
 
@@ -1528,18 +1580,21 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: SizedBox(
-                height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _previousStep,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey.shade100,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 52.h,
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _previousStep,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey.shade100,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                   child: Text(
@@ -1556,14 +1611,55 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
             ),
             SizedBox(width: 12.w),
             Expanded(
-              child: SizedBox(
-                height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving || !_isNextButtonEnabled || _isOcrProcessing
-                      ? null
-                      : (isLastStep
-                          ? () async {
-                          // 졸업증명서 DB 저장 (중복 방지)
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 말풍선 (다음 버튼 위에 표시)
+                  if (_canSkipCurrentStep)
+                    Positioned(
+                      top: -38.h,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8.r),
+                                border: Border.all(color: Colors.black, width: 1),
+                              ),
+                              child: Text(
+                                '생략하기가 가능해요!',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                            // 말풍선 꼬리 (삼각형)
+                            CustomPaint(
+                              size: Size(12.w, 8.h),
+                              painter: BubbleTailPainter(fillColor: Colors.white, strokeColor: Colors.black),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  // 다음 버튼
+                  SizedBox(
+                    height: 52.h,
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _isSaving || !_isNextButtonEnabled || _isOcrProcessing
+                          ? null
+                          : (isLastStep
+                              ? () async {
+                              // 졸업증명서 DB 저장 (중복 방지)
                           if (!_isEducationFileSavedToDB && _certificateFile != null) {
                             setState(() {
                               _isSaving = true;
@@ -1690,18 +1786,24 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                  child: Text(
-                    isLastStep ? "저장" : "다음",
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'NotoSansKR',
-                      color: Colors.white,
+                      child: Text(
+                        isLastStep
+                            ? "저장"
+                            : (_canSkipCurrentStep ? "생략하기" : "다음"),
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'NotoSansKR',
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
+          ],
+        ),
           ],
         ),
       ),
@@ -1905,6 +2007,45 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         ],
       ),
     );
+  }
+}
+
+// 말풍선 꼬리 그리기 Painter
+class BubbleTailPainter extends CustomPainter {
+  final Color fillColor;
+  final Color strokeColor;
+
+  BubbleTailPainter({required this.fillColor, required this.strokeColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    path.moveTo(0, 0);
+    path.lineTo(size.width / 2, size.height);
+    path.lineTo(size.width, 0);
+    path.close();
+
+    // 배경 채우기
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+
+    // 외곽선 그리기 (아래쪽 두 변만)
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final strokePath = Path();
+    strokePath.moveTo(0, 0);
+    strokePath.lineTo(size.width / 2, size.height);
+    strokePath.lineTo(size.width, 0);
+    canvas.drawPath(strokePath, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(BubbleTailPainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
   }
 }
 
