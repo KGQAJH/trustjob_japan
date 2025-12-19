@@ -146,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 right: 0,
                 child: IgnorePointer(
                   child: Container(
-                    height: 50,
+                    height: 50.h,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -168,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
               right: 0,
               child: TopNavigationBarNomalForm(
                 title: "로그인",
-                isScrolled: _isScrolled,
+                isScrolled: false, // 내부 그라데이션 비활성화, 페이지 레벨 그라데이션만 사용
               ),
             ),
           ],

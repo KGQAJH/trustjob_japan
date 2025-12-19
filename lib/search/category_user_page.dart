@@ -384,13 +384,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         },
         child: CustomScrollView(
           controller: _scrollController,
+          physics: const ClampingScrollPhysics(),
           slivers: [
             SliverPersistentHeader(
               pinned: true,
               floating: false,
               delegate: _FilterHeaderDelegate(
-                child: SizedBox(height: 46.h, child: _buildSortChips()),
-                height: 46.h,
+                child: _buildSortChips(),
+                height: 60.h, // 필터 아이콘(48.h) + padding(6.h * 2 = 12.h)
                 isScrolled: _isScrolled,
               ),
             ),
@@ -448,13 +449,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           },
           child: CustomScrollView(
             controller: _scrollController,
+            physics: const ClampingScrollPhysics(),
             slivers: [
               SliverPersistentHeader(
                 pinned: true,
                 floating: false,
                 delegate: _FilterHeaderDelegate(
-                  child: SizedBox(height: 44.h, child: _buildSortChips()),
-                  height: 44.h,
+                  child: _buildSortChips(),
+                  height: 60.h, // 필터 아이콘(48.h) + padding(6.h * 2 = 12.h)
                   isScrolled: _isScrolled,
                 ),
               ),

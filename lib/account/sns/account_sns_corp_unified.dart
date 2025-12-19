@@ -675,11 +675,14 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     final isSubmitEnabled = _canProceedToNextStep();
     final buttonText = isLastStep ? '회원가입 완료' : '다음';
 
-    // ✅ Android 하단 네비게이션 바 높이 계산
-    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+    // ✅ 키보드 포커싱 시 버튼과 키보드 간 간격 제거
+    final mediaQuery = MediaQuery.of(context);
+    final bottomPadding = mediaQuery.viewInsets.bottom > 0
+        ? 0.0  // 키보드가 올라왔을 때는 추가 패딩 없음
+        : mediaQuery.viewPadding.bottom.toDouble(); // 키보드가 없을 때만 시스템 패딩 적용
 
     return Padding(
-      padding: EdgeInsets.only(bottom: bottomPadding), // ✅ 하단 여백 추가
+      padding: EdgeInsets.only(bottom: bottomPadding),
       child: Row(
         children: [
           // 이전 버튼

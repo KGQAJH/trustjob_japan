@@ -916,8 +916,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     // 🔹 버튼 텍스트
     final buttonText = () => isLastStep ? '확인' : '다음';
 
-    // ✅ 시스템 네비게이션 바 높이 고려
-    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+    // ✅ 키보드 포커싱 시 버튼과 키보드 간 간격 제거
+    final mediaQuery = MediaQuery.of(context);
+    final bottomPadding = mediaQuery.viewInsets.bottom > 0
+        ? 0.0  // 키보드가 올라왔을 때는 추가 패딩 없음
+        : mediaQuery.viewPadding.bottom.toDouble(); // 키보드가 없을 때만 시스템 패딩 적용
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomPadding),
