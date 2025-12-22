@@ -415,6 +415,7 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
         state == AppLifecycleState.inactive) {
       // 백그라운드로 진입 시 시간 기록
       _pausedTime = DateTime.now();
+      ServerMonitor().notifyAppPaused();
     } else if (state == AppLifecycleState.resumed) {
       // 화면 보호 재적용
       ScreenProtector.preventScreenshotOn();
@@ -427,7 +428,7 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
       if (_pausedTime != null) {
         final elapsed = DateTime.now().difference(_pausedTime!);
 
-        // 일정 시간 이상 백그라운드에 있었다면 자동 재시작
+        // 일정 시간 이상 백그라운드에 있었다면 자동 재시작 (스플래시로 이동)
         if (elapsed > _autoReloadThreshold) {
           await _autoReloadApp();
         }
@@ -438,30 +439,15 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
   }
 
   Future<void> _autoReloadApp() async {
-    try {
-      // 서버 연결 확인
-      final response = await http
-          .get(
-            Uri.parse('https://api.itlab.io.kr/ping'),
-          )
-          .timeout(const Duration(seconds: 5));
+    // 백그라운드에서 오래 있다가 복귀 시 무조건 스플래시 화면으로 이동
+    if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        // 서버 정상 - AppEntryScreen으로 이동
-        if (!mounted) return;
-
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => const AppEntryScreen(showAdOnEnter: false),
-          ),
-          (route) => false,
-        );
-      } else {
-        // 서버 응답 오류 - 재시작 취소
-      }
-    } catch (e) {
-      // 연결 실패 시 재시작하지 않음 (팝업도 표시하지 않음)
-    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => const AppEntryScreen(showAdOnEnter: false),
+      ),
+      (route) => false,
+    );
   }
 
   @override

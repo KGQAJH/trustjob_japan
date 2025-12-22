@@ -15,6 +15,7 @@ class ServerMonitor {
   Timer? _timer;
   bool _isShowingMaintenancePopup = false;
   DateTime? _lastResumedTime;
+  DateTime? _lastPausedTime; // 백그라운드로 전환된 시간
 
   BuildContext? _safeDialogContext() {
     // 항상 루트 네비게이터 기준으로 overlay → context를 우선 사용
@@ -31,6 +32,11 @@ class ServerMonitor {
     return route?.barrierLabel == 'overlay_ads';
   }
 
+  /// 앱이 백그라운드로 전환됨을 알림
+  void notifyAppPaused() {
+    _lastPausedTime = DateTime.now();
+  }
+
   /// 앱이 백그라운드에서 복귀했음을 알림
   void notifyAppResumed() {
     _lastResumedTime = DateTime.now();
@@ -41,6 +47,13 @@ class ServerMonitor {
     if (_lastResumedTime == null) return false;
     final elapsed = DateTime.now().difference(_lastResumedTime!);
     return elapsed < const Duration(minutes: 2);
+  }
+
+  /// 백그라운드에서 오래 있다가 복귀했는지 확인 (5분 이상)
+  bool wasInBackgroundLong() {
+    if (_lastPausedTime == null || _lastResumedTime == null) return false;
+    final backgroundDuration = _lastResumedTime!.difference(_lastPausedTime!);
+    return backgroundDuration > const Duration(minutes: 5);
   }
 
   /// 서버 상태를 주기적으로 확인하고, 실패 시 점검 팝업을 띄운다.
