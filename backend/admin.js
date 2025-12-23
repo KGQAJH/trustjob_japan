@@ -947,6 +947,8 @@ router.get('/table-data/:tableName', async (req, res) => {
     const { tableName } = req.params;
     const limit = parseInt(req.query.limit) || 50;
     const offset = parseInt(req.query.offset) || 0;
+    const search = req.query.search || '';
+    const searchColumn = req.query.searchColumn || '';
 
     // 화이트리스트로 허용된 테이블만 조회 가능
     const allowedTables = [
@@ -973,16 +975,42 @@ router.get('/table-data/:tableName', async (req, res) => {
       [tableName]
     );
 
+    // 검색 조건 구성
+    let whereClause = '';
+    let queryParams = [tableName];
+
+    if (search && searchColumn) {
+      // 특정 컬럼에서 검색
+      const validColumn = columns.find(c => c.COLUMN_NAME === searchColumn);
+      if (validColumn) {
+        whereClause = ` WHERE ?? LIKE ?`;
+        queryParams.push(searchColumn, `%${search}%`);
+      }
+    } else if (search) {
+      // 모든 텍스트 컬럼에서 검색
+      const textColumns = columns.filter(c =>
+        ['varchar', 'text', 'char', 'longtext', 'mediumtext'].includes(c.DATA_TYPE)
+      );
+      if (textColumns.length > 0) {
+        const conditions = textColumns.map(c => `?? LIKE ?`).join(' OR ');
+        whereClause = ` WHERE (${conditions})`;
+        textColumns.forEach(c => {
+          queryParams.push(c.COLUMN_NAME, `%${search}%`);
+        });
+      }
+    }
+
     // 테이블 데이터 조회
     const [rows] = await db.query(
-      `SELECT * FROM ?? LIMIT ? OFFSET ?`,
-      [tableName, limit, offset]
+      `SELECT * FROM ??${whereClause} LIMIT ? OFFSET ?`,
+      [...queryParams, limit, offset]
     );
 
     // 총 레코드 수 조회
+    const countParams = search ? queryParams : [tableName];
     const [[{ total }]] = await db.query(
-      `SELECT COUNT(*) as total FROM ??`,
-      [tableName]
+      `SELECT COUNT(*) as total FROM ??${whereClause}`,
+      countParams
     );
 
     res.json({
@@ -997,7 +1025,9 @@ router.get('/table-data/:tableName', async (req, res) => {
       rows,
       total,
       limit,
-      offset
+      offset,
+      search,
+      searchColumn
     });
   } catch (error) {
     console.error('[ADMIN] 테이블 데이터 조회 실패:', error);
