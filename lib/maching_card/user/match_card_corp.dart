@@ -318,39 +318,44 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     return age;
   }
 
-  /// ✅ 모든 필수 데이터를 로드
+  /// ✅ 모든 필수 데이터를 로드 (점진적 로딩)
   Future<void> _loadAllData() async {
     try {
-      // ✅ 1단계: 서버에서 유저 데이터 먼저 가져오기 (필수)
-      // 광고 데이터에는 일부 필드가 누락될 수 있으므로 항상 서버에서 가져오기
-      await _fetchDetailFromServer();
-
-      // ✅ 2단계: 데이터 로드 완료 후 병렬 작업 실행
+      // ✅ 1단계: 서버에서 유저 데이터 + 필수 상태 병렬 로드
       await Future.wait([
-        _analyzeFace(),       // 관상 분석 (이미지 URL 필요)
-        _checkUserApplied(),  // 유저가 기업에 지원했는지 확인
-        _checkLikedStatus(),  // ✅ 기업이 유저를 찜했는지 확인
+        _fetchDetailFromServer(),
+        _checkUserApplied(),
+        _checkLikedStatus(),
       ]);
 
-      // AI 요약 로드 (캐시 MISS인 경우만)
-      final cached = SummaryCache().fetch(_cacheKey);
-      if (cached == null || cached.isEmpty) {
-        await _fetchSummaryText();
-      }
-
-      // ✅ 모든 데이터 로드 완료 후 채팅 상태 재계산 및 화면 표시
+      // ✅ 2단계: 필수 데이터 로드 완료 → 화면 즉시 표시
       if (mounted) {
         setState(() {
           isMutualChatReady = hasUserApplied && isLiked;
-          _isLoading = false;
+          _isLoading = false; // 화면 먼저 표시
         });
       }
+
+      // ✅ 3단계: 무거운 작업은 백그라운드로 분리 (화면 표시 후 실행)
+      _loadBackgroundData();
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false; // 에러 시에도 화면 표시
         });
       }
+    }
+  }
+
+  /// ✅ 백그라운드에서 무거운 데이터 로드 (관상 분석, AI 요약)
+  Future<void> _loadBackgroundData() async {
+    // 관상 분석 (비동기, 완료 시 setState)
+    _analyzeFace();
+
+    // AI 요약 로드 (캐시 MISS인 경우만)
+    final cached = SummaryCache().fetch(_cacheKey);
+    if (cached == null || cached.isEmpty) {
+      _fetchSummaryText();
     }
   }
 
