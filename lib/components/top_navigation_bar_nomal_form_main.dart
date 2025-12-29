@@ -77,9 +77,12 @@ class _TopNavigationBarNomalFormState
           Padding(
             padding: EdgeInsets.only(
                 left: 10.w, top: dynamicTopPadding, right: 10.w, bottom: 0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+            child: SizedBox(
+              height: 40.h, // 아이콘 유무와 관계없이 일관된 높이 보장
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
+                children: [
                 Row(
                   children: [
                     if (widget.onBack != null)
@@ -134,6 +137,7 @@ class _TopNavigationBarNomalFormState
                   ],
                 )
               ],
+            ),
             ),
           ),
           if (widget.tabs != null && widget.tabController != null)

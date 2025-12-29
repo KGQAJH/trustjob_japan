@@ -350,7 +350,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               floating: false,
               delegate: _FilterHeaderDelegate(
                 child: _buildSortChips(),
-                height: 60.h, // 필터 아이콘(48.h) + padding(6.h * 2 = 12.h)
+                height: 44.h, // 필터 탭의 높이 (job_post_list.dart와 동일)
                 isScrolled: _isScrolled,
               ),
             ),
