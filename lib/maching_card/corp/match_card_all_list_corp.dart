@@ -32,6 +32,7 @@ import '../../widgets/skeleton_loading.dart'; // ✅ 스켈레톤 UI import
 import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
 import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../../widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
 
 const Duration kCacheDuration = Duration(hours: 12);
 const Duration kCycleResetDuration = Duration(days: 3); // 3일 후 전체 리셋
@@ -84,6 +85,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   List<Map<String, dynamic>> _jobPosts = [];
   String _corpCity = '';
 
+  // ✅ 프로필 입력 여부 상태
+  bool _hasProfile = true; // 기본값 true (프로필 있음으로 가정)
+
   @override
   void initState() {
     super.initState();
@@ -105,6 +109,31 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     _initialize();
     _fetchDataFromServer();
     _fetchJobPosts(); // ✅ 직잡 데이터 로드
+    _checkCorpProfile(); // ✅ 프로필 입력 여부 체크
+  }
+
+  /// ✅ 기업 프로필 입력 여부 체크 (매칭에 필요한 필수 정보 기준)
+  Future<void> _checkCorpProfile() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data?corpId=${widget.corpId}'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        // ✅ isProfileComplete: 매칭에 필요한 필수 정보가 모두 입력되었는지 확인
+        // (corp_target: jobs, locations / corp_keywords: job_experience, mbti, appeal_status)
+        final isProfileComplete = data['isProfileComplete'] == true;
+
+        if (mounted) {
+          setState(() {
+            _hasProfile = isProfileComplete;
+          });
+        }
+      }
+    } catch (e) {
+      // 오류 시 기본값(프로필 있음)으로 유지
+    }
   }
 
   void _handleScroll() {
@@ -1610,6 +1639,16 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   ) {
     return GestureDetector(
       onTap: () async {
+        // ✅ 프로필 미입력 시 프로필 등록 팝업 표시
+        if (!_hasProfile) {
+          ProfileRequiredPopup.show(
+            context: context,
+            userType: 'corp',
+            corpId: widget.corpId,
+          );
+          return;
+        }
+
         // 신고 모드일 경우 신고 다이얼로그 표시
         if (_isReportMode) {
           _showReportDialog(item);
@@ -1644,17 +1683,46 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           _fetchDataFromServer();
         }
       },
-      child: ColorFiltered(
-        colorFilter: _isReportMode
-            ? ColorFilter.mode(
-                Colors.orange.withOpacity(0.3),
-                BlendMode.srcATop,
-              )
-            : const ColorFilter.mode(
-                Colors.transparent,
-                BlendMode.dst,
+      child: Stack(
+        children: [
+          ColorFiltered(
+            colorFilter: _isReportMode
+                ? ColorFilter.mode(
+                    Colors.orange.withOpacity(0.3),
+                    BlendMode.srcATop,
+                  )
+                : const ColorFilter.mode(
+                    Colors.transparent,
+                    BlendMode.dst,
+                  ),
+            child: _buildActualCard(item),
+          ),
+          // ✅ 프로필 미입력 시 자물쇠 오버레이 표시
+          if (!_hasProfile)
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[800]!.withOpacity(0.85),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 80.w,
+                    height: 80.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 40.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-        child: _buildActualCard(item),
+            ),
+        ],
       ),
     );
   }

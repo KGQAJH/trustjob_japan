@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:trustjob/maching_card/corp/match_card_user.dart'; // (2) 경로 맞춰서
 import 'package:trustjob/components/watermarked_image.dart';
 import 'package:trustjob/widgets/safe_network_image.dart';
+import 'package:trustjob/widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정
 
 class PopupInfoMiniCorp extends StatelessWidget {
   final Map<String, dynamic> corp; // ← nearmap 에서 Map 그대로 전달
@@ -70,14 +72,43 @@ class PopupInfoMiniCorp extends StatelessWidget {
                   ),
                   child: const Text('상세보기'),
                   onPressed: () async {
-                    // 1. 팝업 닫기
-                    Navigator.pop(context);
-
-                    // 2. 로그인-세션에서 userId 꺼내기 (없으면 빈 문자열)
+                    // 1. 로그인-세션에서 userId 꺼내기 (없으면 빈 문자열)
                     final prefs = await SharedPreferences.getInstance();
                     final userId = prefs.getString('userId') ?? '';
 
-                    // 3. 해당 기업 상세(카드) 화면으로 이동
+                    // ✅ 2. 프로필 입력 여부 체크 (매칭에 필요한 필수 정보 기준)
+                    bool hasProfile = true;
+                    if (userId.isNotEmpty) {
+                      try {
+                        final response = await http.get(
+                          Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=$userId'),
+                        );
+                        if (response.statusCode == 200) {
+                          final data = jsonDecode(response.body);
+                          // ✅ isProfileComplete: 매칭에 필요한 필수 정보가 모두 입력되었는지 확인
+                          hasProfile = data['isProfileComplete'] == true;
+                        }
+                      } catch (e) {
+                        // 오류 시 기본값(프로필 있음)으로 유지
+                      }
+                    }
+
+                    // ✅ 3. 프로필 미입력 시 팝업 표시
+                    if (!hasProfile) {
+                      if (!context.mounted) return;
+                      Navigator.pop(context); // 현재 팝업 닫기
+                      ProfileRequiredPopup.show(
+                        context: context,
+                        userType: 'user',
+                        userId: userId,
+                      );
+                      return;
+                    }
+
+                    // 4. 팝업 닫기
+                    Navigator.pop(context);
+
+                    // 5. 해당 기업 상세(카드) 화면으로 이동
                     if (!context.mounted) return; // safety check
 
                     Navigator.push(

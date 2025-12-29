@@ -20,13 +20,46 @@ router.get("/", async (req, res) => {
   // SQL 쿼리
   const corpinformationQuery = "SELECT * FROM corp_information WHERE corp_id = ?";
   const companyQuery = "SELECT marketing_terms, proof_ok FROM company WHERE id = ?";
+  // ✅ 프로필 완료 여부 확인용 쿼리 추가
+  // corp_target: jobs, locations 필수
+  const corpTargetQuery = `
+    SELECT id FROM corp_target
+    WHERE corp_id = ?
+      AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
+      AND locations IS NOT NULL AND locations != '' AND locations != '[]'
+  `;
+  // corp_keywords: job_experience, mbti, appeal_status 필수
+  const corpKeywordsQuery = `
+    SELECT id FROM corp_keywords
+    WHERE corp_id = ?
+      AND job_experience IS NOT NULL AND job_experience != ''
+      AND mbti IS NOT NULL AND mbti != ''
+      AND appeal_status IS NOT NULL AND appeal_status != ''
+  `;
+  // ✅ 선택 프로필 완료 여부 확인용 쿼리
+  // corp_target: work_types, period, date, pay (선택)
+  const optionalCorpTargetQuery = `
+    SELECT work_types, period, date, pay FROM corp_target
+    WHERE corp_id = ?
+  `;
+  // corp_keywords: self_intro (선택)
+  const optionalCorpKeywordsQuery = `
+    SELECT self_intro FROM corp_keywords
+    WHERE corp_id = ?
+  `;
+  // corp_intro: corp_introduce, corp_different (선택)
+  const optionalCorpIntroQuery = `
+    SELECT corp_introduce, corp_different FROM corp_intro
+    WHERE corp_id = ?
+  `;
 
   console.log(`[DB QUERY] orpinformationQuery: "${corpinformationQuery}", corpId: ${corpId}`);
   console.log(`[DB QUERY] companyQuery: "${companyQuery}", corpId: ${corpId}`);
 
   const start = Date.now();
 
-  let corpinformationResults, companyResults;
+  let corpinformationResults, companyResults, corpTargetResults, corpKeywordsResults;
+  let optionalCorpTargetResults, optionalCorpKeywordsResults, optionalCorpIntroResults;
   try {
     // 첫 번째 쿼리
     const [corpinformationRows] = await pool.query(corpinformationQuery, [corpId]);
@@ -36,8 +69,33 @@ router.get("/", async (req, res) => {
     const [companyRows] = await pool.query(companyQuery, [corpId]);
     console.log(`[DB RESULT] companyResults.length: ${companyRows.length}`);
 
+    // ✅ 세 번째 쿼리 - corp_target 필수 필드 확인 (jobs, locations)
+    const [corpTargetRows] = await pool.query(corpTargetQuery, [corpId]);
+    console.log(`[DB RESULT] corpTargetResults.length: ${corpTargetRows.length}`);
+
+    // ✅ 네 번째 쿼리 - corp_keywords 필수 필드 확인 (job_experience, mbti, appeal_status)
+    const [corpKeywordsRows] = await pool.query(corpKeywordsQuery, [corpId]);
+    console.log(`[DB RESULT] corpKeywordsResults.length: ${corpKeywordsRows.length}`);
+
+    // ✅ 다섯 번째 쿼리 - corp_target 선택 필드 확인
+    const [optCorpTargetRows] = await pool.query(optionalCorpTargetQuery, [corpId]);
+    console.log(`[DB RESULT] optionalCorpTargetResults.length: ${optCorpTargetRows.length}`);
+
+    // ✅ 여섯 번째 쿼리 - corp_keywords 선택 필드 확인
+    const [optCorpKeywordsRows] = await pool.query(optionalCorpKeywordsQuery, [corpId]);
+    console.log(`[DB RESULT] optionalCorpKeywordsResults.length: ${optCorpKeywordsRows.length}`);
+
+    // ✅ 일곱 번째 쿼리 - corp_intro 선택 필드 확인
+    const [optCorpIntroRows] = await pool.query(optionalCorpIntroQuery, [corpId]);
+    console.log(`[DB RESULT] optionalCorpIntroResults.length: ${optCorpIntroRows.length}`);
+
     corpinformationResults = corpinformationRows;
     companyResults = companyRows[0] || null;
+    corpTargetResults = corpTargetRows;
+    corpKeywordsResults = corpKeywordsRows;
+    optionalCorpTargetResults = optCorpTargetRows[0] || null;
+    optionalCorpKeywordsResults = optCorpKeywordsRows[0] || null;
+    optionalCorpIntroResults = optCorpIntroRows[0] || null;
   } catch (err) {
     console.error("[DB ERROR] 쿼리 수행 중 오류 발생:", err);
     return res.status(500).json({
@@ -49,14 +107,43 @@ router.get("/", async (req, res) => {
   const duration = Date.now() - start;
   console.log(`[INFO] 모든 DB 쿼리 완료, 소요 시간: ${duration}ms`);
 
+  // ✅ 프로필 완료 여부 판단:
+  // corp_target: jobs, locations 필수
+  // corp_keywords: job_experience, mbti, appeal_status 필수
+  const hasRequiredCorpTarget = corpTargetResults.length > 0;
+  const hasRequiredCorpKeywords = corpKeywordsResults.length > 0;
+  const isProfileComplete = hasRequiredCorpTarget && hasRequiredCorpKeywords;
+
+  // ✅ 선택 프로필 완료 여부 판단:
+  // corp_target: work_types, period, date, pay (선택)
+  // corp_keywords: self_intro (선택)
+  // corp_intro: corp_introduce, corp_different (선택)
+  let isOptionalProfileComplete = false;
+  if (optionalCorpTargetResults && optionalCorpKeywordsResults && optionalCorpIntroResults) {
+    const hasWorkTypes = optionalCorpTargetResults.work_types && optionalCorpTargetResults.work_types.trim() !== '' && optionalCorpTargetResults.work_types !== '[]';
+    const hasPeriod = optionalCorpTargetResults.period && optionalCorpTargetResults.period.trim() !== '';
+    const hasDate = optionalCorpTargetResults.date && optionalCorpTargetResults.date.trim() !== '';
+    const hasPay = optionalCorpTargetResults.pay && optionalCorpTargetResults.pay.trim() !== '';
+    const hasSelfIntro = optionalCorpKeywordsResults.self_intro && optionalCorpKeywordsResults.self_intro.trim() !== '';
+    const hasCorpIntroduce = optionalCorpIntroResults.corp_introduce && optionalCorpIntroResults.corp_introduce.trim() !== '';
+    const hasCorpDifferent = optionalCorpIntroResults.corp_different && optionalCorpIntroResults.corp_different.trim() !== '';
+
+    // 모든 선택 항목이 입력되어야 완료
+    isOptionalProfileComplete = hasWorkTypes && hasPeriod && hasDate && hasPay && hasSelfIntro && hasCorpIntroduce && hasCorpDifferent;
+  }
+
+  console.log(`[INFO] hasRequiredCorpTarget: ${hasRequiredCorpTarget}, hasRequiredCorpKeywords: ${hasRequiredCorpKeywords}, isProfileComplete: ${isProfileComplete}, isOptionalProfileComplete: ${isOptionalProfileComplete}`);
+
   // 응답
   res.json({
-    hasCorpinformation: corpinformationResults.length > 0,
+    hasCorpinformation: corpinformationResults.length > 0 || isProfileComplete,
     corpinformationData: corpinformationResults,
     marketing_terms: companyResults ? companyResults.marketing_terms : 0,
     proof_ok: companyResults ? (companyResults.proof_ok || 0) : 0,
+    isProfileComplete: isProfileComplete, // ✅ 필수 프로필 완료 여부
+    isOptionalProfileComplete: isOptionalProfileComplete, // ✅ 선택 프로필 완료 여부
   });
-  console.log(`[RESPONSE] corpId: ${corpId} | marketing_terms: ${companyResults ? companyResults.marketing_terms : 0} | proof_ok: ${companyResults ? companyResults.proof_ok : 0} | Time: ${new Date().toISOString()}\n`);
+  console.log(`[RESPONSE] corpId: ${corpId} | isProfileComplete: ${isProfileComplete} | isOptionalProfileComplete: ${isOptionalProfileComplete} | Time: ${new Date().toISOString()}\n`);
 });
 
 /*───────────────────────────────────────────────────────────────────┐

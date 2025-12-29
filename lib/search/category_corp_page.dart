@@ -18,6 +18,7 @@ import '../components/popup/search_filter_target_info.dart';
 import '../components/popup/popup_single_filter.dart'; // 전체 필터용
 import '../components/popup/popup_select_job.dart'; // 직종 데이터용
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'package:trustjob/widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
 
 // 스켈레톤 UI 위젯 (흰색 그라데이션 애니메이션)
 class ShimmerSkeleton extends StatefulWidget {
@@ -149,6 +150,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   String? _userId;
   // 최초 진입 시에는 검색 전 상태
   bool _hasSearched = false;
+  // ✅ 프로필 입력 여부 (경력 또는 학력 중 하나라도 있으면 true)
+  bool _hasProfile = true;
   // 무한 스크롤 관련
   int _displayedCount = 5; // 현재 표시된 회사 수
   bool _isLoading = false; // 로딩 상태
@@ -229,6 +232,31 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     setState(() {
       _userId = prefs.getString('userId');
     });
+    // ✅ userId 로드 후 프로필 체크
+    await _checkUserProfile();
+  }
+
+  /// ✅ 유저 프로필 입력 여부 체크 (매칭에 필요한 필수 정보 기준)
+  Future<void> _checkUserProfile() async {
+    if (_userId == null || _userId!.isEmpty) return;
+
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=$_userId'),
+      );
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        // ✅ isProfileComplete: 매칭에 필요한 필수 정보가 모두 입력되었는지 확인
+        final isProfileComplete = data['isProfileComplete'] == true;
+        if (mounted) {
+          setState(() {
+            _hasProfile = isProfileComplete;
+          });
+        }
+      }
+    } catch (e) {
+      // 오류 시 기본값(프로필 있음)으로 유지
+    }
   }
 
   /// 쉼표로 구분된 문자열을 파싱하는 헬퍼 함수
@@ -2109,6 +2137,15 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
     return GestureDetector(
       onTap: () {
+        // ✅ 프로필 미입력 시 팝업 표시
+        if (!_hasProfile) {
+          ProfileRequiredPopup.show(
+            context: context,
+            userType: 'user',
+            userId: _userId ?? '',
+          );
+          return;
+        }
         Navigator.push(
           context,
           MaterialPageRoute(

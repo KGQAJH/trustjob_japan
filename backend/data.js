@@ -37,6 +37,17 @@ router.get("/", async (req, res) => {
       AND mbti IS NOT NULL AND mbti != ''
       AND appeal_status IS NOT NULL AND appeal_status != ''
   `;
+  // ✅ 선택 프로필 완료 여부 확인용 쿼리
+  // job_preferences: work_types, period, date, pay (선택)
+  const optionalJobPrefQuery = `
+    SELECT work_types, period, date, pay FROM job_preferences
+    WHERE user_id = ?
+  `;
+  // user_keywords: self_intro (선택)
+  const optionalKeywordsQuery = `
+    SELECT self_intro FROM user_keywords
+    WHERE user_id = ?
+  `;
 
   console.log(`[DB QUERY] careerQuery: "${careerQuery}", userId: ${userId}`);
   console.log(`[DB QUERY] educationQuery: "${educationQuery}", userId: ${userId}`);
@@ -45,6 +56,7 @@ router.get("/", async (req, res) => {
   const start = Date.now();
 
   let careerResults, educationResults, userResults, jobPreferencesResults, userKeywordsResults;
+  let optionalJobPrefResults, optionalKeywordsResults;
   try {
     // 첫 번째 쿼리
     const [careerRows] = await pool.query(careerQuery, [userId]);
@@ -66,11 +78,21 @@ router.get("/", async (req, res) => {
     const [keywordsRows] = await pool.query(userKeywordsQuery, [userId]);
     console.log(`[DB RESULT] userKeywordsResults.length: ${keywordsRows.length}`);
 
+    // ✅ 여섯 번째 쿼리 - job_preferences 선택 필드 확인 (work_types, period, date, pay)
+    const [optJobPrefRows] = await pool.query(optionalJobPrefQuery, [userId]);
+    console.log(`[DB RESULT] optionalJobPrefResults.length: ${optJobPrefRows.length}`);
+
+    // ✅ 일곱 번째 쿼리 - user_keywords 선택 필드 확인 (self_intro)
+    const [optKeywordsRows] = await pool.query(optionalKeywordsQuery, [userId]);
+    console.log(`[DB RESULT] optionalKeywordsResults.length: ${optKeywordsRows.length}`);
+
     careerResults = careerRows;
     educationResults = educationRows;
     userResults = userRows[0] || null;
     jobPreferencesResults = jobPrefRows;
     userKeywordsResults = keywordsRows;
+    optionalJobPrefResults = optJobPrefRows[0] || null;
+    optionalKeywordsResults = optKeywordsRows[0] || null;
   } catch (err) {
     console.error("[DB ERROR] 쿼리 수행 중 오류 발생:", err);
     return res.status(500).json({
@@ -89,7 +111,22 @@ router.get("/", async (req, res) => {
   const hasRequiredUserKeywords = userKeywordsResults.length > 0;
   const isProfileComplete = hasRequiredJobPreferences && hasRequiredUserKeywords;
 
-  console.log(`[INFO] hasRequiredJobPreferences: ${hasRequiredJobPreferences}, hasRequiredUserKeywords: ${hasRequiredUserKeywords}, isProfileComplete: ${isProfileComplete}`);
+  // ✅ 선택 프로필 완료 여부 판단:
+  // job_preferences: work_types, period, date, pay (선택)
+  // user_keywords: self_intro (선택)
+  let isOptionalProfileComplete = false;
+  if (optionalJobPrefResults && optionalKeywordsResults) {
+    const hasWorkTypes = optionalJobPrefResults.work_types && optionalJobPrefResults.work_types.trim() !== '' && optionalJobPrefResults.work_types !== '[]';
+    const hasPeriod = optionalJobPrefResults.period && optionalJobPrefResults.period.trim() !== '';
+    const hasDate = optionalJobPrefResults.date && optionalJobPrefResults.date.trim() !== '';
+    const hasPay = optionalJobPrefResults.pay && optionalJobPrefResults.pay.trim() !== '';
+    const hasSelfIntro = optionalKeywordsResults.self_intro && optionalKeywordsResults.self_intro.trim() !== '';
+
+    // 모든 선택 항목이 입력되어야 완료
+    isOptionalProfileComplete = hasWorkTypes && hasPeriod && hasDate && hasPay && hasSelfIntro;
+  }
+
+  console.log(`[INFO] hasRequiredJobPreferences: ${hasRequiredJobPreferences}, hasRequiredUserKeywords: ${hasRequiredUserKeywords}, isProfileComplete: ${isProfileComplete}, isOptionalProfileComplete: ${isOptionalProfileComplete}`);
 
   // 응답
   res.json({
@@ -99,9 +136,10 @@ router.get("/", async (req, res) => {
     careerData: careerResults,
     educationData: educationResults,
     marketing_terms: userResults ? userResults.marketing_terms : 0,
-    isProfileComplete: isProfileComplete, // ✅ 프로필 완료 여부 추가
+    isProfileComplete: isProfileComplete, // ✅ 필수 프로필 완료 여부
+    isOptionalProfileComplete: isOptionalProfileComplete, // ✅ 선택 프로필 완료 여부
   });
-  console.log(`[RESPONSE] userId: ${userId} | isProfileComplete: ${isProfileComplete} | marketing_terms: ${userResults ? userResults.marketing_terms : 0} | Time: ${new Date().toISOString()}\n`);
+  console.log(`[RESPONSE] userId: ${userId} | isProfileComplete: ${isProfileComplete} | isOptionalProfileComplete: ${isOptionalProfileComplete} | Time: ${new Date().toISOString()}\n`);
 });
 
 module.exports = router;

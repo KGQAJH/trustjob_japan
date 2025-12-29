@@ -9,6 +9,7 @@ import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'package:trustjob/main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
@@ -123,27 +124,16 @@ class NaverLoginService {
             await prefs.setString('currentUserType', 'user');
             await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
 
-            if (!hasEducation || !hasCareer) {
-              // ✅ 경력/학력 미입력 시 MaterialPageRoute 사용
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const UserCareerImage(userId: ''),
+            // ✅ 프로필 미입력 여부와 상관없이 항상 데일리 탭으로 이동
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const MainContainer(
+                  currentUserType: 'user',
+                  initialIndex: 0, // 데일리 탭
                 ),
-              );
-            } else {
-              // ✅ 경력/학력 완료 시 홈 화면으로 이동
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MatchCardAllList(
-                    title: '데일리',
-                    userId: userId,
-                    currentUserType: 'user',
-                  ),
-                ),
-              );
-            }
+              ),
+            );
           }
           return token.accessToken;
         } else {
