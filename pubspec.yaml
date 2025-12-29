@@ -16,7 +16,7 @@ dependencies:
   daum_postcode_view: ^0.1.2
   shared_preferences: ^2.3.4
   flutter_svg: ^2.0.16
-  intl: ^0.19.0
+  intl: ^0.20.2
   image_picker: ^1.1.2
   geolocator: ^10.1.0 # 최신 버전으로 업데이트
   firebase_auth: ^5.3.3
