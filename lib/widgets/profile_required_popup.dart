@@ -57,6 +57,7 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
   bool _hasAppeal = false;   // 어필 (성격)
 
   // 기업용 필드 상태
+  bool _hasCorpCategory = false;  // 업체 직종 (업종)
   bool _hasCorpJob = false;       // 모집 직종
   bool _hasCorpLocation = false;  // 근무 지역
   bool _hasCorpCareer = false;    // 희망 경력
@@ -88,67 +89,91 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
   /// 유저 프로필 상태 로드
   Future<void> _loadUserProfileStatus() async {
     try {
-      // 1. job-preferences API 호출 (희망 직종, 희망 지역)
+      debugPrint('🔍 [ProfilePopup] userId: ${widget.userId}');
+
+      // 1. user_career_input2/getJobData API 호출 (희망 직종, 희망 지역)
+      final jobPrefUrl = '${AppConfig.apiBaseUrl}/user_career_input2/getJobData/${widget.userId}';
+      debugPrint('🔍 [ProfilePopup] getJobData URL: $jobPrefUrl');
+
       final jobPrefResponse = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/job-preferences?userId=${widget.userId}'),
+        Uri.parse(jobPrefUrl),
       ).timeout(const Duration(seconds: 5));
+
+      debugPrint('🔍 [ProfilePopup] getJobData status: ${jobPrefResponse.statusCode}');
+      debugPrint('🔍 [ProfilePopup] getJobData body: ${jobPrefResponse.body}');
 
       if (!mounted) return;
 
       if (jobPrefResponse.statusCode == 200) {
-        final data = jsonDecode(jobPrefResponse.body);
+        final result = jsonDecode(jobPrefResponse.body);
+        if (result['ok'] == true && result['data'] != null) {
+          final data = result['data'];
 
-        // 희망 직종 체크
-        final selectedJobs = data['selected_jobs'];
-        _hasJob = selectedJobs != null &&
-            ((selectedJobs is List && selectedJobs.isNotEmpty) ||
-             (selectedJobs is String && selectedJobs.isNotEmpty));
+          // 희망 직종 체크
+          final jobs = data['jobs'];
+          _hasJob = jobs != null &&
+              ((jobs is List && jobs.isNotEmpty) ||
+               (jobs is String && jobs.isNotEmpty && jobs != '[]'));
+          debugPrint('🔍 [ProfilePopup] jobs: $jobs, _hasJob: $_hasJob');
 
-        // 희망 지역 체크
-        final selectedLocations = data['selected_locations'];
-        _hasLocation = selectedLocations != null &&
-            ((selectedLocations is List && selectedLocations.isNotEmpty) ||
-             (selectedLocations is String && selectedLocations.isNotEmpty));
+          // 희망 지역 체크
+          final locations = data['locations'];
+          _hasLocation = locations != null &&
+              ((locations is List && locations.isNotEmpty) ||
+               (locations is String && locations.isNotEmpty && locations != '[]'));
+          debugPrint('🔍 [ProfilePopup] locations: $locations, _hasLocation: $_hasLocation');
+        }
       }
 
       if (!mounted) return;
 
-      // 2. user-keywords API 호출 (MBTI, 성격/어필)
+      // 2. user_career_input3/getKeywordData API 호출 (경력, MBTI, 성격/어필)
+      final keywordsUrl = '${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/${widget.userId}';
+      debugPrint('🔍 [ProfilePopup] getKeywordData URL: $keywordsUrl');
+
       final keywordsResponse = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/user-keywords?userId=${widget.userId}'),
+        Uri.parse(keywordsUrl),
       ).timeout(const Duration(seconds: 5));
+
+      debugPrint('🔍 [ProfilePopup] getKeywordData status: ${keywordsResponse.statusCode}');
+      debugPrint('🔍 [ProfilePopup] getKeywordData body: ${keywordsResponse.body}');
 
       if (!mounted) return;
 
       if (keywordsResponse.statusCode == 200) {
-        final data = jsonDecode(keywordsResponse.body);
+        final result = jsonDecode(keywordsResponse.body);
+        debugPrint('🔍 [ProfilePopup] result ok: ${result['ok']}, data: ${result['data']}');
 
-        // MBTI 체크
-        final mbti = data['mbti'];
-        _hasMbti = mbti != null && mbti.toString().trim().isNotEmpty;
+        if (result['ok'] == true && result['data'] != null) {
+          final data = result['data'];
 
-        // 성격/어필 체크
-        final personality = data['personality'];
-        _hasAppeal = personality != null &&
-            ((personality is List && personality.isNotEmpty) ||
-             (personality is String && personality.isNotEmpty));
+          // 경력 (job_experience) 체크
+          final jobExp = data['job_experience'];
+          _hasCareer = jobExp != null &&
+              ((jobExp is List && jobExp.isNotEmpty) ||
+               (jobExp is String && jobExp.isNotEmpty && jobExp != '[]'));
+          debugPrint('🔍 [ProfilePopup] job_experience: $jobExp, _hasCareer: $_hasCareer');
+
+          // MBTI 체크
+          final mbti = data['mbti'];
+          _hasMbti = mbti != null &&
+              ((mbti is List && mbti.isNotEmpty) ||
+               (mbti is String && mbti.toString().trim().isNotEmpty && mbti != '[]'));
+          debugPrint('🔍 [ProfilePopup] mbti: $mbti, _hasMbti: $_hasMbti');
+
+          // 성격/어필 (appeal_status) 체크
+          final appealStatus = data['appeal_status'];
+          _hasAppeal = appealStatus != null &&
+              ((appealStatus is List && appealStatus.isNotEmpty) ||
+               (appealStatus is String && appealStatus.isNotEmpty && appealStatus != '[]'));
+          debugPrint('🔍 [ProfilePopup] appeal_status: $appealStatus, _hasAppeal: $_hasAppeal');
+        }
       }
 
-      if (!mounted) return;
-
-      // 3. user-data API 호출 (경력)
-      final userDataResponse = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=${widget.userId}'),
-      ).timeout(const Duration(seconds: 5));
-
-      if (!mounted) return;
-
-      if (userDataResponse.statusCode == 200) {
-        final data = jsonDecode(userDataResponse.body);
-        _hasCareer = data['hasCareer'] == true || data['hasEducation'] == true;
-      }
+      debugPrint('🔍 [ProfilePopup] 최종 결과 - hasJob: $_hasJob, hasLocation: $_hasLocation, hasCareer: $_hasCareer, hasMbti: $_hasMbti, hasAppeal: $_hasAppeal');
     } catch (e) {
       // 오류 발생 시 모두 미입력 상태로 유지
+      debugPrint('❌ [ProfilePopup] 프로필 상태 로드 오류: $e');
     }
   }
 
@@ -166,35 +191,39 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
         if (result['ok'] == true && result['data'] != null) {
           final data = result['data'];
 
+          // 업체 직종 (업종) 체크
+          final category = data['category'];
+          _hasCorpCategory = category != null && category.toString().trim().isNotEmpty;
+
           // 모집 직종 체크
-          final corpJobs = data['corp_jobs'];
+          final corpJobs = data['jobs'];
           _hasCorpJob = corpJobs != null &&
               ((corpJobs is List && corpJobs.isNotEmpty) ||
                (corpJobs is String && corpJobs.isNotEmpty && corpJobs != '[]'));
 
           // 근무 지역 체크
-          final corpLocations = data['corp_locations'];
+          final corpLocations = data['locations'];
           _hasCorpLocation = corpLocations != null &&
               ((corpLocations is List && corpLocations.isNotEmpty) ||
                (corpLocations is String && corpLocations.isNotEmpty && corpLocations != '[]'));
 
           // 희망 경력 체크
-          final careerNoPref = data['career_no_pref'];
-          final workerCareer = data['worker_career'];
-          _hasCorpCareer = (careerNoPref != null && careerNoPref.toString().isNotEmpty) ||
-              (workerCareer != null && workerCareer.toString().isNotEmpty);
+          final corpCareer = data['career'];
+          _hasCorpCareer = corpCareer != null &&
+              ((corpCareer is List && corpCareer.isNotEmpty) ||
+               (corpCareer is String && corpCareer.isNotEmpty && corpCareer != '[]'));
 
           // 희망 MBTI 체크
-          final workerMbti = data['worker_mbti'];
-          _hasCorpMbti = workerMbti != null &&
-              ((workerMbti is List && workerMbti.isNotEmpty) ||
-               (workerMbti is String && workerMbti.isNotEmpty && workerMbti != '[]'));
+          final corpMbti = data['mbti'];
+          _hasCorpMbti = corpMbti != null &&
+              ((corpMbti is List && corpMbti.isNotEmpty) ||
+               (corpMbti is String && corpMbti.isNotEmpty && corpMbti != '[]'));
 
           // 희망 어필 체크
-          final workerAppeal = data['worker_appeal'];
-          _hasCorpAppeal = workerAppeal != null &&
-              ((workerAppeal is List && workerAppeal.isNotEmpty) ||
-               (workerAppeal is String && workerAppeal.isNotEmpty && workerAppeal != '[]'));
+          final corpAppeal = data['appeal_status'];
+          _hasCorpAppeal = corpAppeal != null &&
+              ((corpAppeal is List && corpAppeal.isNotEmpty) ||
+               (corpAppeal is String && corpAppeal.isNotEmpty && corpAppeal != '[]'));
         }
       }
     } catch (e) {
@@ -262,6 +291,8 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
                     children: widget.userType == 'corp'
                         ? [
                             // 기업용 필수 항목
+                            _buildRequiredItem('업체 직종', _hasCorpCategory),
+                            SizedBox(height: 6.h),
                             _buildRequiredItem('모집 직종', _hasCorpJob),
                             SizedBox(height: 6.h),
                             _buildRequiredItem('근무 지역', _hasCorpLocation),

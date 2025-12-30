@@ -183,7 +183,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   /// 4. 보여줄 기업이 없으면 즉시 리셋 후 1번부터 진행
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
-
     final now = DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;
 
@@ -226,7 +225,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       return !shownCards.containsKey(corpId);
     }).toList();
 
-
     // ✅ 조건4: 보여줄 기업이 6개 미만이면 전체 리셋
     if (availableCards.length < 6 && !shouldFullReset) {
       shouldFullReset = true;
@@ -250,7 +248,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       final scoreB = _getMatchScoreTotal(b);
       return scoreB.compareTo(scoreA); // 내림차순
     });
-
 
     // ✅ 조건1: 상위 3개 + 하위 3개 선택
     List<Map<String, dynamic>> selectedCards = [];
@@ -386,8 +383,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           'is_manual_reset': isManualReset,
         }),
       );
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   int _extractTotalScore(dynamic matchScore) {
@@ -432,8 +428,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         final balance = int.tryParse(data['balance'].toString()) ?? 0;
         return balance;
       }
-    } catch (e) {
-    }
+    } catch (e) {}
     return 0;
   }
 
@@ -453,8 +448,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         final data = jsonDecode(response.body);
         return data['success'] == true;
       }
-    } catch (e) {
-    }
+    } catch (e) {}
     return false;
   }
 
@@ -641,7 +635,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     _cachedRecommendedList.clear();
     await _prefs.remove('cache_time_${widget.userId}');
     await _prefs.remove('cache_list_${widget.userId}');
-
 
     // 잠시 대기 (애니메이션 효과)
     await Future.delayed(const Duration(milliseconds: 800));
@@ -884,7 +877,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 );
               },
               tabs: const [
-                Tab(text: "오늘의 추천!"),
+                Tab(text: "AI 추천!"),
                 Tab(text: "지원 리스트"),
               ],
               tabController: _tabController,
@@ -1093,7 +1086,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       final addressParts = userAddress.split(' ');
       _userCity = addressParts.isNotEmpty ? addressParts[0] : '';
 
-
       // 12시간 이내 보여진 직잡 ID 목록 가져오기
       final shownJobPostsJson = prefs.getString('shown_jobposts_$userId');
       Map<String, int> shownJobPosts = {};
@@ -1121,7 +1113,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       final helpResponse = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/job_posts?post_mode=도와드림&size=50'),
       );
-
 
       List<Map<String, dynamic>> togetherPosts = [];
       List<Map<String, dynamic>> helpPosts = [];
@@ -1209,11 +1200,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         setState(() {
           _jobPosts = selectedPosts;
         });
-        if (_jobPosts.isNotEmpty) {
-        }
+        if (_jobPosts.isNotEmpty) {}
       }
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// ✅ 직잡 카드 섹션 위젯

@@ -19,15 +19,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../../maching_card/user/match_card_all_list.dart'; // ✅ 홈 화면 import
 
 class UserProfile extends StatefulWidget {
   final String userId;
   final String currentUserType; // ✅ 추가
+  final bool fromPopup; // ✅ 팝업에서 왔는지 여부
 
   const UserProfile({
     Key? key,
     required this.userId,
     required this.currentUserType, // ✅ 추가
+    this.fromPopup = false, // ✅ 기본값 false
   }) : super(key: key);
 
   @override
@@ -572,7 +575,22 @@ class _UserProfileState extends State<UserProfile>
           TopNavigationBarNomalFormInfo(
             title: "내 정보",
             currentUserType: 'user',
-            onBack: () => Navigator.pop(context),
+            onBack: () {
+              // ✅ 팝업에서 왔으면 홈 화면으로 이동
+              if (widget.fromPopup) {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => MatchCardAllList(
+                      userId: widget.userId,
+                      title: '데일리',
+                      currentUserType: 'user',
+                    ),
+                  ),
+                );
+              } else {
+                Navigator.pop(context);
+              }
+            },
           ),
           Expanded(
             child: isLoading
@@ -796,17 +814,17 @@ class _UserProfileState extends State<UserProfile>
               });
             },
             children: [
-              _buildDetailRow(Icons.school, "최종 학력",
-                  _convertToDisplayString(educationInfo['level'])),
+              _buildDetailRowWithFallback(Icons.school, "최종 학력",
+                  _convertToDisplayString(educationInfo['level']), "최종 학력 미설정"),
               _buildDivider(),
-              _buildDetailRow(Icons.event, "상태",
-                  _convertToDisplayString(educationInfo['state'])),
+              _buildDetailRowWithFallback(Icons.event, "상태",
+                  _convertToDisplayString(educationInfo['state']), "상태 미설정"),
               _buildDivider(),
-              _buildDetailRow(Icons.account_balance, "학교명",
-                  _convertToDisplayString(educationInfo['school_name'])),
+              _buildDetailRowWithFallback(Icons.account_balance, "학교명",
+                  _convertToDisplayString(educationInfo['school_name']), "학교명 미설정"),
               _buildDivider(),
-              _buildDetailRow(Icons.date_range, "기간",
-                  _convertToDisplayString(educationInfo['duration'])),
+              _buildDetailRowWithFallback(Icons.date_range, "기간",
+                  _convertToDisplayString(educationInfo['duration']), "기간 미설정"),
             ],
           ),
           const SizedBox(height: 30),
@@ -869,24 +887,19 @@ class _UserProfileState extends State<UserProfile>
                 }
               });
             },
-            children: !_hasRecruitmentInfo(recruitmentInfo)
-                ? [
-                    _buildPlaceholderRow(Icons.assignment, "채용 조건 정보가 없습니다",
-                        "수정하기를 눌러 희망 조건을 추가해보세요"),
-                  ]
-                : [
-                    _buildDetailRowWithFallback(
-                        Icons.location_on,
-                        "근무지",
-                        _convertToDisplayString(recruitmentInfo['locations']),
-                        "근무지 미설정"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(
-                        Icons.work_outline,
-                        "직종",
-                        _convertToDisplayString(recruitmentInfo['jobs']),
-                        "직종 미설정"),
-                  ],
+            children: [
+              _buildDetailRowWithFallback(
+                  Icons.location_on,
+                  "근무지",
+                  _convertToDisplayString(recruitmentInfo['locations']),
+                  "근무지 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.work_outline,
+                  "직종",
+                  _convertToDisplayString(recruitmentInfo['jobs']),
+                  "직종 미설정"),
+            ],
           ),
           const SizedBox(height: 30),
 
@@ -990,54 +1003,25 @@ class _UserProfileState extends State<UserProfile>
                 }
               });
             },
-            children: extendedIntroInfo.isEmpty ||
-                    _isAllEmpty(extendedIntroInfo)
-                ? [
-                    _buildPlaceholderRow(
-                        Icons.description, "자기소개가 없습니다", "수정하기를 눌러 소개를 추가해보세요"),
-                  ]
-                : [
-                    if (extendedIntroInfo['self_intro'] != null &&
-                        extendedIntroInfo['self_intro'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.description,
-                          "나를 한줄로 표현해 주세요!",
-                          _convertToDisplayString(
-                              extendedIntroInfo['self_intro']),
-                          "나를 한줄로 표편 미작성 되었어요!"),
-                    if (extendedIntroInfo['self_intro'] != null &&
-                        extendedIntroInfo['self_intro'].toString().isNotEmpty &&
-                        extendedIntroInfo['self_intro2'] != null &&
-                        extendedIntroInfo['self_intro2'].toString().isNotEmpty)
-                      _buildDivider(),
-                    if (extendedIntroInfo['self_intro2'] != null &&
-                        extendedIntroInfo['self_intro2'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.description,
-                          "나의 경험·경력을 이야기해 주세요!",
-                          _convertToDisplayString(
-                              extendedIntroInfo['self_intro2']),
-                          "나의 경험·경력이 미작성 되었어요!"),
-                    if ((extendedIntroInfo['self_intro'] != null &&
-                                extendedIntroInfo['self_intro']
-                                    .toString()
-                                    .isNotEmpty ||
-                            extendedIntroInfo['self_intro2'] != null &&
-                                extendedIntroInfo['self_intro2']
-                                    .toString()
-                                    .isNotEmpty) &&
-                        extendedIntroInfo['self_intro3'] != null &&
-                        extendedIntroInfo['self_intro3'].toString().isNotEmpty)
-                      _buildDivider(),
-                    if (extendedIntroInfo['self_intro3'] != null &&
-                        extendedIntroInfo['self_intro3'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.description,
-                          "가치관·성격·일하는 방식을 이야기해 주세요!",
-                          _convertToDisplayString(
-                              extendedIntroInfo['self_intro3']),
-                          "가치관·성격·일하는 방식이 미작성 되었어요!"),
-                  ],
+            children: [
+              _buildDetailRowWithFallback(
+                  Icons.description,
+                  "나를 한줄로 표현해 주세요!",
+                  _convertToDisplayString(extendedIntroInfo['self_intro']),
+                  "나를 한줄로 표현 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.description,
+                  "나의 경험·경력을 이야기해 주세요!",
+                  _convertToDisplayString(extendedIntroInfo['self_intro2']),
+                  "나의 경험·경력 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.description,
+                  "가치관·성격·일하는 방식을 이야기해 주세요!",
+                  _convertToDisplayString(extendedIntroInfo['self_intro3']),
+                  "가치관·성격·일하는 방식 미설정"),
+            ],
           ),
           const SizedBox(height: 30),
           // [개인 특성]
@@ -1060,64 +1044,31 @@ class _UserProfileState extends State<UserProfile>
                 }
               });
             },
-            children: personalInfo.isEmpty || _isAllEmpty(personalInfo)
-                ? [
-                    _buildPlaceholderRow(
-                        Icons.person, "개인 특성 정보가 없습니다", "수정하기를 눌러 특성을 추가해보세요"),
-                  ]
-                : [
-                    if (personalInfo['smoke'] != null &&
-                        personalInfo['smoke'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.smoking_rooms,
-                          "흡연",
-                          _convertToDisplayString(personalInfo['smoke']),
-                          "흡연 정보 미설정"),
-                    if (personalInfo['smoke'] != null &&
-                        personalInfo['smoke'].toString().isNotEmpty &&
-                        (personalInfo['drunk'] != null &&
-                            personalInfo['drunk'].toString().isNotEmpty))
-                      _buildDivider(),
-                    if (personalInfo['drunk'] != null &&
-                        personalInfo['drunk'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.local_bar,
-                          "음주",
-                          _convertToDisplayString(personalInfo['drunk']),
-                          "음주 정보 미설정"),
-                    if ((personalInfo['smoke'] != null &&
-                                personalInfo['smoke'].toString().isNotEmpty ||
-                            personalInfo['drunk'] != null &&
-                                personalInfo['drunk'].toString().isNotEmpty) &&
-                        personalInfo['religion'] != null &&
-                        personalInfo['religion'].toString().isNotEmpty)
-                      _buildDivider(),
-                    if (personalInfo['religion'] != null &&
-                        personalInfo['religion'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.place,
-                          "종교",
-                          _convertToDisplayString(personalInfo['religion']),
-                          "종교 정보 미설정"),
-                    if ((personalInfo['smoke'] != null &&
-                                personalInfo['smoke'].toString().isNotEmpty ||
-                            personalInfo['drunk'] != null &&
-                                personalInfo['drunk'].toString().isNotEmpty ||
-                            personalInfo['religion'] != null &&
-                                personalInfo['religion']
-                                    .toString()
-                                    .isNotEmpty) &&
-                        personalInfo['specialty'] != null &&
-                        personalInfo['specialty'].toString().isNotEmpty)
-                      _buildDivider(),
-                    if (personalInfo['specialty'] != null &&
-                        personalInfo['specialty'].toString().isNotEmpty)
-                      _buildDetailRowWithFallback(
-                          Icons.star_outline,
-                          "특기",
-                          _convertToDisplayString(personalInfo['specialty']),
-                          "특기 정보 미설정"),
-                  ],
+            children: [
+              _buildDetailRowWithFallback(
+                  Icons.smoking_rooms,
+                  "흡연",
+                  _convertToDisplayString(personalInfo['smoke']),
+                  "흡연 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.local_bar,
+                  "음주",
+                  _convertToDisplayString(personalInfo['drunk']),
+                  "음주 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.place,
+                  "종교",
+                  _convertToDisplayString(personalInfo['religion']),
+                  "종교 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.star_outline,
+                  "특기",
+                  _convertToDisplayString(personalInfo['specialty']),
+                  "특기 미설정"),
+            ],
           ),
           const SizedBox(height: 30),
           
@@ -1260,36 +1211,14 @@ class _UserProfileState extends State<UserProfile>
         _buildSkeletonDetailRow(),
       ];
     }
-    
-    // 직접 체크 (job_experience, mbti, appeal_status 중 하나라도 있으면 표시)
-    final jobExpValue = keywordsInfo['job_experience'];
-    final mbtiValue = keywordsInfo['mbti'];
-    final appealValue = keywordsInfo['appeal_status'];
-    
-    final hasJobExp = jobExpValue != null && 
-        (jobExpValue is List ? jobExpValue.isNotEmpty : 
-         jobExpValue.toString().trim().isNotEmpty);
-    final hasMbti = mbtiValue != null && 
-        (mbtiValue is List ? mbtiValue.isNotEmpty : 
-         mbtiValue.toString().trim().isNotEmpty);
-    final hasAppeal = appealValue != null && 
-        (appealValue is List ? appealValue.isNotEmpty : 
-         appealValue.toString().trim().isNotEmpty);
-    final hasInfo = hasJobExp || hasMbti || hasAppeal;
-    
-    if (!hasInfo) {
-      return [
-        _buildPlaceholderRow(Icons.assignment, "키워드 정보가 없습니다",
-            "수정하기를 눌러 키워드를 추가해보세요"),
-      ];
-    }
-    
+
+    // 항상 모든 항목을 표시하고, 값이 없으면 "미설정" 표시
     return [
       _buildDetailRowWithFallback(
           Icons.work_history,
           "업·직종 관련 경험",
           _convertToDisplayString(keywordsInfo['job_experience']),
-          "경험 미설정"),
+          "업·직종 관련 경험 미설정"),
       _buildDivider(),
       _buildDetailRowWithFallback(
           Icons.psychology,
@@ -1395,7 +1324,7 @@ class _UserProfileState extends State<UserProfile>
     final displayValue =
         (value == null || value.isEmpty) ? fallbackText : value;
     final textColor =
-        (value == null || value.isEmpty) ? Colors.grey[400] : Colors.black54;
+        (value == null || value.isEmpty) ? Colors.red : Colors.black54;
 
     return Row(
       children: [

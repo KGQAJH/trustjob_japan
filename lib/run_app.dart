@@ -34,7 +34,8 @@ import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';
 import 'services/socket_service.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
-import 'main_container.dart'; // ✅ MainContainer import
+import 'my_profile/user/profile_user.dart'; // ✅ 유저 프로필 페이지
+import 'my_profile/corp/profile_corp.dart'; // ✅ 기업 프로필 페이지
 
 class SplashStoryPage extends StatefulWidget {
   @override
@@ -58,6 +59,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   bool _needsProofOkPopup = false; // proof_ok=2 사업자등록증 추가 확인 필요 팝업
   bool _needsOptionalProfilePopup = false; // 선택 프로필 미완료 팝업 표시 여부
   String _currentUserType = 'user'; // 현재 사용자 타입 (user/corp)
+  bool _navigatedToProfile = false; // 프로필 페이지로 이동 완료 여부
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
 // 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
@@ -182,9 +184,19 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       // 광고가 표시된 후 잠시 대기 (광고 로딩 완료 후 팝업 표시를 위해)
       await Future.delayed(const Duration(milliseconds: 500));
 
-      // ✅ 광고가 표시되는 중간에 팝업 표시 (프로필 미입력 시에만)
+      // ✅ 광고가 표시되는 중간에 팝업 표시 (필수 프로필 미입력 또는 선택 프로필 미완료 시)
       if (mounted && (_needsInfoPopup || _needsProofOkPopup)) {
         await _showInfoPopupIfNeeded();
+      }
+
+      // ✅ 선택 프로필 미완료 팝업 (필수 프로필 팝업과 별개로 표시)
+      if (mounted && _needsOptionalProfilePopup && !_navigatedToProfile && !_navigatedToLogin) {
+        await _showOptionalProfilePopup();
+      }
+
+      // ✅ 팝업에서 프로필/로그인으로 이동한 경우 더 이상 진행하지 않음
+      if (_navigatedToProfile || _navigatedToLogin) {
+        return;
       }
 
       // 광고 다이얼로그가 완전히 닫힐 때까지 대기
@@ -192,7 +204,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     }
 
     // ✅ 3단계: 광고 종료 후 최종 페이지로 이동
-    if (mounted) {
+    if (mounted && !_navigatedToProfile && !_navigatedToLogin) {
       await _navigateToFinalPage();
     }
   }
@@ -368,22 +380,16 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                   _currentUserType = 'corp';
                 }
                 // 홈 화면으로 이동 (아래 return MatchCardAllListCorp 실행)
-              } else if (corpCareerProgress != null) {
-                // 필수 프로필 미완료 + 진행 중인 경우 → 이어서 진행
-                _needsInfoPopup = true;
-                // ✅ corp_4 이후는 선택 사항이므로 null 반환 시 처음부터
-                final targetPage =
-                    _getCorpCareerPageWidget(corpId, corpCareerProgress);
-                if (targetPage != null) {
-                  return targetPage;
-                }
-                // null이면 진행 상태 삭제 후 처음부터
-                await prefs.remove('corp_career_input_progress_$corpId');
-                return CorpCareerImage(corpId: corpId);
               } else {
-                // 필수 프로필 미완료 + 진행 상태 없음 → 처음부터 시작
+                // ✅ 필수 프로필 미완료 - 유저와 동일하게 프로필 등록 팝업 표시 후 홈 화면으로 이동
+                // 진행 상태가 있으면 삭제 (강제 이동하지 않음)
+                if (corpCareerProgress != null) {
+                  await prefs.remove('corp_career_input_progress_$corpId');
+                }
+                // ✅ 유저와 동일하게 프로필 등록 팝업 표시 플래그 설정
                 _needsInfoPopup = true;
-                return CorpCareerImage(corpId: corpId);
+                _currentUserType = 'corp';
+                // 홈 화면으로 이동 (아래 return MatchCardAllListCorp 실행)
               }
             }
           }
@@ -495,7 +501,10 @@ class _SplashStoryPageState extends State<SplashStoryPage>
           ),
         );
         _needsProofOkPopup = false; // 한 번 표시 후 플래그 리셋
-      } else if (_needsInfoPopup && mounted) {
+      }
+
+      // ✅ 프로필 등록 팝업 (사업자등록증 팝업 이후에도 표시)
+      if (_needsInfoPopup && mounted) {
         // 로그인 상태 + 추가 정보 필요: 프로필 등록 팝업 표시
         final result = await showDialog<String>(
           context: context,
@@ -553,11 +562,55 @@ class _SplashStoryPageState extends State<SplashStoryPage>
           await prefs.remove('userId');
           await prefs.remove('corpId');
           _navigatedToLogin = true; // 플래그 설정
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-          );
+          _needsInfoPopup = false; // 플래그 리셋
+          // ✅ 로그인 화면으로 이동 (현재 화면 교체)
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            );
+          }
           return; // 즉시 이동 후 종료
         }
+
+        // ✅ 프로필 등록 선택 시 프로필 입력 페이지로 이동
+        if (result == 'profile' && mounted) {
+          await prefs.setBool('event_popup_active', false);
+          _needsInfoPopup = false;
+          _navigatedToProfile = true;
+
+          final userId = prefs.getString('userId');
+          final corpId = prefs.getString('corpId');
+
+          Widget profilePage;
+          // ✅ corpId가 유효하면 기업 프로필로, 아니면 유저 프로필로 이동
+          if (corpId != null && corpId != "-1" && corpId.isNotEmpty) {
+            profilePage = CorpCareerImage(corpId: corpId);
+          } else if (userId != null && userId != "-1" && userId.isNotEmpty) {
+            profilePage = UserCareerImage(userId: userId);
+          } else {
+            // ✅ userId/corpId가 없으면 로그아웃 후 로그인 화면으로 이동
+            await prefs.setBool('isLoggedIn', false);
+            await prefs.remove('userId');
+            await prefs.remove('corpId');
+            _navigatedToLogin = true;
+            if (mounted) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+            }
+            return;
+          }
+
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => profilePage),
+            );
+          }
+          return;
+        }
+
+        // 플래그 리셋
+        _needsInfoPopup = false;
       }
     } finally {
       // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
@@ -571,6 +624,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
     final prefs = await SharedPreferences.getInstance();
 
+    // ✅ 팝업 활성화 플래그 설정 (광고 타이머 중지)
+    await prefs.setBool('event_popup_active', true);
+
     // 팝업 메시지 (유저/기업에 따라 다름)
     final message = _currentUserType == 'corp'
         ? '프로필을 완성하면\n우리업체에 알맞은 인재를\n추천 받을 수 있어요!'
@@ -580,7 +636,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       context: context,
       barrierDismissible: true,
       useRootNavigator: true,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
@@ -598,19 +654,19 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop('confirm');
+              Navigator.of(dialogContext).pop('confirm');
             },
             child: const Text(
               '확인',
               style: TextStyle(
-                color: Colors.grey,
+                color: Color(0xFF5B7FFF), // 파란색
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop('profile');
+              Navigator.of(dialogContext).pop('profile');
             },
             child: const Text(
               '프로필 작성하기',
@@ -624,24 +680,61 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       ),
     );
 
-    // 프로필 작성하기 선택 시 my-프로필 페이지로 이동
-    if (result == 'profile' && mounted) {
+    // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
+    await prefs.setBool('event_popup_active', false);
+
+    // 프로필 작성하기 선택 시 프로필 페이지로 이동
+    if (result == 'profile') {
       final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
 
-      // MainContainer의 프로필 탭(인덱스 4)으로 이동
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => MainContainer(
-            currentUserType: _currentUserType,
-            initialIndex: 4, // 프로필 탭
-          ),
-        ),
-      );
+      Widget? profilePage;
+
+      // ✅ corpId가 유효하면 기업 프로필로 이동
+      if (corpId != null && corpId != "-1" && corpId.isNotEmpty) {
+        profilePage = CorpProfile(
+          corpId: corpId,
+          currentUserType: 'corp',
+          fromPopup: true, // ✅ 팝업에서 왔음을 표시
+        );
+      }
+      // ✅ userId가 유효하면 유저 프로필로 이동
+      else if (userId != null && userId != "-1" && userId.isNotEmpty) {
+        profilePage = UserProfile(
+          userId: userId,
+          currentUserType: 'user',
+          fromPopup: true, // ✅ 팝업에서 왔음을 표시
+        );
+      }
+
+      // ✅ 유효한 프로필 페이지가 있으면 이동
+      // 프로필 페이지에서 뒤로가기 시 홈 화면으로 이동 (fromPopup=true로 처리)
+      if (profilePage != null) {
+        _needsOptionalProfilePopup = false;
+        _navigatedToProfile = true;
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => profilePage!),
+          );
+        }
+        return;
+      }
+
+      // ✅ userId/corpId가 없으면 로그아웃 후 로그인 화면으로 이동
+      _needsOptionalProfilePopup = false;
+      await prefs.setBool('isLoggedIn', false);
+      await prefs.remove('userId');
+      await prefs.remove('corpId');
+      _navigatedToLogin = true;
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+        );
+      }
       return;
     }
 
-    // 확인 버튼 클릭 시 홈 화면으로 이동 (아무 동작 없음, 팝업만 닫힘)
+    // 확인 버튼 클릭 시 플래그만 리셋 (홈 화면으로 이동은 _navigateToFinalPage에서 처리)
     _needsOptionalProfilePopup = false;
   }
 
@@ -651,6 +744,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
     // ✅ 이미 로그인 화면으로 이동했으면 더 이상 진행하지 않음
     if (_navigatedToLogin) return;
+
+    // ✅ 이미 프로필 페이지로 이동했으면 더 이상 진행하지 않음
+    if (_navigatedToProfile) return;
 
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool('isLoggedIn') ?? false;
@@ -663,13 +759,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         );
       }
     } else {
-      // ✅ 선택 프로필 미완료 팝업 표시 (필수 프로필 완료 + 선택 프로필 미완료 시)
-      if (_needsOptionalProfilePopup && mounted) {
-        await _showOptionalProfilePopup();
-        // 팝업에서 프로필 작성하기 선택 시 이미 페이지 이동됨
-        if (!mounted || _navigatedToLogin) return;
-      }
-
       // 사전에 준비된 타겟 페이지로 즉시 이동 (팝업은 광고 중에 이미 표시됨)
       if (mounted) {
         if (_targetPage != null) {

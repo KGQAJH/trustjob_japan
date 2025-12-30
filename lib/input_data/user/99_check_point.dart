@@ -204,8 +204,8 @@ void showCheckPointPopup(
 void showCheckPointPopupWithButtons(
   BuildContext context, {
   required String userId,
-  required VoidCallback onNoTap,
-  required VoidCallback onYesTap,
+  required Function() onNoTap,  // async 함수도 허용
+  required Function() onYesTap, // async 함수도 허용
   required String yesButtonText,
   required String title,
 }) {
@@ -534,8 +534,8 @@ class CheckmarkPainter extends CustomPainter {
 // 하단 버튼 포함 체크포인트 팝업 위젯
 class CheckPointPopupWithButtons extends StatefulWidget {
   final String userId;
-  final VoidCallback onNoTap;
-  final VoidCallback onYesTap;
+  final Function() onNoTap;  // async 함수도 허용
+  final Function() onYesTap; // async 함수도 허용
   final String yesButtonText;
   final String title;
   final VoidCallback? onClose;
@@ -660,14 +660,13 @@ class _CheckPointPopupWithButtonsState extends State<CheckPointPopupWithButtons>
                         child: SizedBox(
                           height: buttonHeight,
                           child: ElevatedButton(
-                            onPressed: () {
+                            onPressed: () async {
                               if (Navigator.of(context).canPop()) {
                                 Navigator.of(context).pop();
                               }
                               // 콜백은 팝업이 닫힌 후에 호출
-                              Future.delayed(Duration.zero, () {
-                                widget.onNoTap();
-                              });
+                              await Future.delayed(Duration.zero);
+                              await widget.onNoTap();
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.grey.shade100,
@@ -693,14 +692,13 @@ class _CheckPointPopupWithButtonsState extends State<CheckPointPopupWithButtons>
                         child: SizedBox(
                           height: buttonHeight,
                           child: ElevatedButton(
-                            onPressed: () {
+                            onPressed: () async {
                               if (Navigator.of(context).canPop()) {
                                 Navigator.of(context).pop();
                               }
                               // 콜백은 팝업이 닫힌 후에 호출
-                              Future.delayed(Duration.zero, () {
-                                widget.onYesTap();
-                              });
+                              await Future.delayed(Duration.zero);
+                              await widget.onYesTap();
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFEAB349),

@@ -291,10 +291,47 @@ router.get("/company", async (req, res) => {
       LIMIT 1
     `, [corpId]);
 
+    // ✅ corp_target이 없는 경우 (프로필 미완료) - 기본값으로 설정하여 유저 목록 표시
+    let corpData;
     if (corpRows.length === 0) {
-      return res.status(404).json({ message: "해당 기업이 존재하지 않습니다." });
+      console.log(`[INFO] corpId ${corpId}: corp_target 없음 (프로필 미완료) - 기본값으로 유저 목록 조회`);
+      // 기본 기업 정보만 가져오기
+      const [basicCorpRows] = await db.query(`
+        SELECT cm.id AS corp_id, cm.business_name AS corpName
+        FROM company cm WHERE cm.id = ?
+      `, [corpId]);
+
+      if (basicCorpRows.length === 0) {
+        return res.status(404).json({ message: "해당 기업이 존재하지 않습니다." });
+      }
+
+      // 기본값으로 corpData 설정 (매칭 점수 계산 시 사용)
+      corpData = {
+        corp_id: basicCorpRows[0].corp_id,
+        corpName: basicCorpRows[0].corpName,
+        corpJobs: null,
+        corpLocations: null,
+        corpWorkTypes: null,
+        workPay: null,
+        workerAge: null,
+        careerNoPref: null,
+        workPeriod: null,
+        corpMbti: null,
+        corpAppeal: null,
+        corpExp: null,
+        genderNoPref: null,
+        nationalityNoPref: null,
+        education_requirement: null,
+        corpSmoke: null,
+        corpDrunk: null,
+        corpReligion: null,
+        corpHeight: null,
+        corpBody: null,
+        corpFace: null,
+      };
+    } else {
+      corpData = corpRows[0];
     }
-    const corpData = corpRows[0];
 
     // 2) 모든 유저 정보 가져오기 (비공개 유저 및 신고된 유저 제외)
     // ✅ reset=true일 경우 모든 유저를 applied=false로 표시 (다시 추천)
