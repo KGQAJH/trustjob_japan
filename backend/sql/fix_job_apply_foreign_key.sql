@@ -35,3 +35,4 @@ AND TABLE_NAME = 'job_apply'
 AND CONSTRAINT_NAME LIKE 'fk_%';
 
 
+

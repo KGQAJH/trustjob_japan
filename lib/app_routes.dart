@@ -38,8 +38,6 @@ import 'maching_card/user/match_card_all_list.dart';
 import 'search/category_corp_page.dart';
 import 'search/category_user_page.dart';
 import 'account/sns/account_sns.dart';
-import 'account/sns/account_sns_apple.dart';
-import 'account/sns/account_sns_kakao.dart';
 import 'account/sns/account_sns_unified.dart';
 import 'account/sns/account_sns_corp_unified.dart';
 import 'maching_card/corp/match_card_all_list_corp.dart';
@@ -131,8 +129,6 @@ Map<String, WidgetBuilder> getAppRoutes() {
 
     // SNS 회원가입
     '/account_sns': (context) => AccountSnsForm(),
-    '/account_sns_apple': (context) => AccountSnsFormApple(),
-    '/account_sns_kakao': (context) => AccountSnsFormKakao(),
     '/account_sns_unified': (context) => AccountSnsUnified(),
     '/account_sns_corp_unified': (context) => AccountSnsCorpUnified(),
     '/SubscriptionPage': (context) {

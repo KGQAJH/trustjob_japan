@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import '../../components/top_nv_account.dart';
 import '../../components/animated_text_lines.dart';
 import '../../components/popup/popup_address.dart';
+import '../../components/popup/popup_birthday.dart';
+import '../../components/popup/popup_combo_box.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -44,6 +46,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   final corpCodeController = TextEditingController();
   final FocusNode corpCodeFocusNode = FocusNode();
   final phoneController = TextEditingController();
+  final FocusNode phoneFocusNode = FocusNode();
 
   // 상태 변수들
   bool showError = false;
@@ -59,7 +62,19 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   bool _bizChecking = false;
   bool _bizChecked = false;
 
+  // 전화번호 중복 체크 관련
+  Timer? _phoneDebounce;
+  String? lastCheckedPhone;
+  bool? isPhoneDuplicate;
+  String? phoneDuplicateMessage;
+  bool _phoneChecking = false;
+
   bool phoneAutoFilled = false; // 전화번호가 SNS에서 자동으로 입력되었는지 여부
+
+  // 생년월일, 성별, 국적
+  DateTime? birthDate;
+  String? selectedGender;
+  String? selectedNationality;
 
   // SNS 정보
   String snsType = '';  // google, naver, apple, kakao
@@ -85,6 +100,23 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
       });
     });
 
+    phoneController.addListener(() {
+      final phone = phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+      if (_phoneDebounce?.isActive ?? false) _phoneDebounce?.cancel();
+
+      if (phone.length == 11 && phone != lastCheckedPhone) {
+        _phoneDebounce = Timer(const Duration(milliseconds: 500), () {
+          lastCheckedPhone = phone;
+          _checkPhoneDuplicate(phone);
+        });
+      } else if (phone.length != 11) {
+        setState(() {
+          isPhoneDuplicate = null;
+          phoneDuplicateMessage = null;
+        });
+      }
+    });
+
     corpCodeController.addListener(() {
       setState(() {});
     });
@@ -94,6 +126,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   void dispose() {
     _debounce?.cancel();
     _bizNoDebounce?.cancel();
+    _phoneDebounce?.cancel();
     // 컨트롤러들 해제
     idController.dispose();
     pwController.dispose();
@@ -114,6 +147,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     corpnameFocusNode.dispose();
     ownerNameFocusNode.dispose();
     corpCodeFocusNode.dispose();
+    phoneFocusNode.dispose();
 
     super.dispose();
   }
@@ -149,18 +183,60 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
       }
 
       // 휴대폰 번호 자동 입력 (SNS에서 제공하는 경우)
+      String? rawPhone;
       if (snsUserInfo['mobile']?.isNotEmpty == true) {
-        // 네이버: mobile
-        phoneController.text = snsUserInfo['mobile'].replaceAll(RegExp(r'[^0-9]'), '');
-        phoneAutoFilled = true;
+        rawPhone = snsUserInfo['mobile'];
       } else if (snsUserInfo['phoneNumber']?.isNotEmpty == true) {
-        // 카카오: phoneNumber (형식: +82 10-1234-5678)
-        phoneController.text = snsUserInfo['phoneNumber'].replaceAll(RegExp(r'[^0-9]'), '');
-        phoneAutoFilled = true;
+        rawPhone = snsUserInfo['phoneNumber'];
       } else if (snsUserInfo['phone']?.isNotEmpty == true) {
-        // 구글/애플: phone
-        phoneController.text = snsUserInfo['phone'].replaceAll(RegExp(r'[^0-9]'), '');
+        rawPhone = snsUserInfo['phone'];
+      }
+
+      if (rawPhone != null) {
+        // 숫자만 추출
+        String cleanPhone = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+        // 국가코드 82로 시작하면 0으로 변환 (821012345678 -> 01012345678)
+        if (cleanPhone.startsWith('82') && cleanPhone.length > 10) {
+          cleanPhone = '0${cleanPhone.substring(2)}';
+        }
+        phoneController.text = cleanPhone;
         phoneAutoFilled = true;
+      }
+
+      // ✅ 성별 자동 입력
+      final gender = snsUserInfo['gender'];
+      if (gender != null && gender.toString().isNotEmpty) {
+        final genderStr = gender.toString().toLowerCase();
+        if (genderStr == 'male' || genderStr == 'm') {
+          selectedGender = 'male';
+        } else if (genderStr == 'female' || genderStr == 'f') {
+          selectedGender = 'female';
+        }
+      }
+
+      // ✅ 생년월일 자동 입력
+      final birthYear = snsUserInfo['birthYear'] ?? snsUserInfo['birthyear'];
+      final birthday = snsUserInfo['birthday'];
+
+      if (birthYear != null && birthYear.toString().isNotEmpty) {
+        try {
+          int year = int.parse(birthYear.toString());
+          int month = 1;
+          int day = 1;
+
+          if (birthday != null && birthday.toString().isNotEmpty) {
+            // 카카오: MMDD, 네이버: MM-DD
+            String bdStr = birthday.toString().replaceAll('-', '');
+            if (bdStr.length >= 4) {
+              month = int.parse(bdStr.substring(0, 2));
+              day = int.parse(bdStr.substring(2, 4));
+            }
+          }
+
+          birthDate = DateTime(year, month, day);
+        } catch (e) {
+          // 생년월일 파싱 오류 무시
+        }
       }
 
       // 카카오의 경우 닉네임을 아이디로 사용하거나 별도 생성
@@ -178,6 +254,48 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         idController.text = 'naver_corp_${snsId}';
       }
     });
+  }
+
+  /// 전화번호 중복 체크
+  Future<void> _checkPhoneDuplicate(String phone) async {
+    if (phone.length != 11) return;
+
+    setState(() {
+      _phoneChecking = true;
+      isPhoneDuplicate = null;
+      phoneDuplicateMessage = null;
+    });
+
+    try {
+      // 기업회원용 전화번호 중복 체크 API (없다면 일반 API 사용)
+      final uri = Uri.parse('${AppConfig.apiBaseUrl}/company/check-phone?phone=$phone');
+      final response = await http.get(uri);
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final isDup = decoded['duplicate'] == true;
+
+        setState(() {
+          isPhoneDuplicate = isDup;
+          phoneDuplicateMessage = isDup ? '이미 등록된 휴대폰 번호입니다.' : '사용 가능한 휴대폰 번호입니다.';
+          _phoneChecking = false;
+        });
+      } else {
+        // API가 없을 경우 서버에서 회원가입 시 체크하도록 함
+        setState(() {
+          isPhoneDuplicate = null;
+          phoneDuplicateMessage = null;
+          _phoneChecking = false;
+        });
+      }
+    } catch (e) {
+      // API가 없을 경우 서버에서 회원가입 시 체크하도록 함
+      setState(() {
+        isPhoneDuplicate = null;
+        phoneDuplicateMessage = null;
+        _phoneChecking = false;
+      });
+    }
   }
 
   bool _isValidPassword(String pw) {
@@ -322,29 +440,9 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   Widget _buildAutoFilledInfo() {
     List<Widget> autoFields = [];
 
-    if (ownerNameController.text.isNotEmpty) {
-      autoFields.add(
-        Container(
-          padding: EdgeInsets.all(12.w),
-          margin: EdgeInsets.only(bottom: 8.h),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(color: Colors.blue.shade200),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.blue, size: 20.sp),
-              SizedBox(width: 8.w),
-              Text('${_getSnsDisplayName()}에서 가져온 대표자명: ${ownerNameController.text}',
-                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.blue.shade700)),
-            ],
-          ),
-        ),
-      );
-    }
+    // 대표자명은 백단에서만 유지, UI에는 표시하지 않음
 
-    if (phoneController.text.isNotEmpty) {
+    if (phoneAutoFilled && phoneController.text.isNotEmpty) {
       autoFields.add(
         Container(
           padding: EdgeInsets.all(12.w),
@@ -360,6 +458,52 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
               SizedBox(width: 8.w),
               Text('${_getSnsDisplayName()}에서 가져온 휴대폰: ${phoneController.text}',
                   style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.green.shade700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ✅ 생년월일 자동 입력 표시
+    if (birthDate != null && (snsUserInfo['birthYear'] != null || snsUserInfo['birthyear'] != null)) {
+      autoFields.add(
+        Container(
+          padding: EdgeInsets.all(12.w),
+          margin: EdgeInsets.only(bottom: 8.h),
+          decoration: BoxDecoration(
+            color: Colors.purple.shade50,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: Colors.purple.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.purple, size: 20.sp),
+              SizedBox(width: 8.w),
+              Text('${_getSnsDisplayName()}에서 가져온 생년월일: ${birthDate!.year}.${birthDate!.month.toString().padLeft(2, '0')}.${birthDate!.day.toString().padLeft(2, '0')}',
+                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.purple.shade700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ✅ 성별 자동 입력 표시
+    if (selectedGender != null && snsUserInfo['gender'] != null) {
+      autoFields.add(
+        Container(
+          padding: EdgeInsets.all(12.w),
+          margin: EdgeInsets.only(bottom: 8.h),
+          decoration: BoxDecoration(
+            color: Colors.orange.shade50,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: Colors.orange.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.orange, size: 20.sp),
+              SizedBox(width: 8.w),
+              Text('${_getSnsDisplayName()}에서 가져온 성별: ${selectedGender == 'male' ? '남성' : '여성'}',
+                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.orange.shade700)),
             ],
           ),
         ),
@@ -391,7 +535,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           TopNavigationAccount(
             title: "${_getSnsDisplayName()} 업체 회원가입",
             highlightedStep: stepIndex + 1,
-            totalSteps: 5,
+            totalSteps: 9,
             showBackButton: false,
           ),
           SizedBox(height: 20.h),
@@ -451,66 +595,60 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           },
         );
 
-      case 1: // 대표자명 + 전화번호
+      case 1: // 대표자명
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(ownerNameFocusNode);
         });
-        focusLabel.value = '대표자 정보를\n알려주세요! 😝';
+        focusLabel.value = '대표자 성함을\n입력해주세요!';
+
+        return TextField(
+          controller: ownerNameController,
+          focusNode: ownerNameFocusNode,
+          autofocus: true,
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
+          decoration: const InputDecoration(labelText: '대표자 성함'),
+          onChanged: (value) {
+            // 한글만 입력되도록 필터링, 최대 5자
+            final filtered = value.replaceAll(RegExp(r'[^ㄱ-ㅎ가-힣]'), '');
+            final limited = filtered.length > 5 ? filtered.substring(0, 5) : filtered;
+            if (limited != value) {
+              ownerNameController.text = limited;
+              ownerNameController.selection = TextSelection.fromPosition(
+                TextPosition(offset: limited.length),
+              );
+            }
+            setState(() {});
+          },
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (_canProceedToNextStep()) {
+              setState(() => stepIndex++);
+            }
+          },
+        );
+
+      case 2: // 휴대폰 번호
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) FocusScope.of(context).requestFocus(phoneFocusNode);
+        });
+        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
-              controller: ownerNameController,
-              focusNode: ownerNameFocusNode,
+              controller: phoneController,
+              focusNode: phoneFocusNode,
               autofocus: true,
               style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-              decoration: const InputDecoration(labelText: '대표자 성함'),
-              onChanged: (value) {
-                // 한글만 입력되도록 필터링, 최대 5자
-                final filtered = value.replaceAll(RegExp(r'[^ㄱ-ㅎ가-힣]'), '');
-                final limited = filtered.length > 5 ? filtered.substring(0, 5) : filtered;
-                if (limited != value) {
-                  ownerNameController.text = limited;
-                  ownerNameController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: limited.length),
-                  );
-                }
-                setState(() {});
-              },
-            ),
-            SizedBox(height: 16.h),
-            // 전화번호 (SNS에서 자동 입력되었다면 표시, 아니면 직접 입력)
-            TextField(
-              controller: phoneController,
-              style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR'),
-              decoration: InputDecoration(
-                labelText: '휴대폰 번호',
-                hintText: '숫자만 입력해주세요',
-                hintStyle: TextStyle(color: Colors.grey, fontSize: 18.sp),
-                helperText: phoneAutoFilled && phoneController.text.length == 11
-                    ? '✓ ${_getSnsDisplayName()}에서 자동으로 입력되었습니다'
-                    : null,
-                helperStyle: TextStyle(
-                  color: Colors.green.shade700,
-                  fontSize: 13.sp,
-                ),
-              ),
+              cursorColor: Colors.black,
               keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.done,
+              inputFormatters: [PhoneNumberFormatter()],
+              decoration: const InputDecoration(labelText: '휴대폰 번호'),
               onChanged: (value) {
                 // 사용자가 직접 입력하기 시작하면 자동 입력 플래그 해제
                 if (phoneAutoFilled) {
                   phoneAutoFilled = false;
-                }
-                // 숫자만 입력되도록 필터링, 최대 11자리
-                final filtered = value.replaceAll(RegExp(r'[^0-9]'), '');
-                final limited = filtered.length > 11 ? filtered.substring(0, 11) : filtered;
-                if (limited != value) {
-                  phoneController.text = limited;
-                  phoneController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: limited.length),
-                  );
                 }
                 setState(() {});
               },
@@ -520,10 +658,83 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
                 }
               },
             ),
+            if (phoneController.text.replaceAll('-', '').length == 11) ...[
+              SizedBox(height: 8.h),
+              if (_phoneChecking)
+                Text(
+                  '확인 중...',
+                  style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.grey),
+                )
+              else if (phoneDuplicateMessage != null)
+                Text(
+                  phoneDuplicateMessage!,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontFamily: 'NotoSansKR',
+                    color: isPhoneDuplicate == true ? Colors.red : Colors.green,
+                  ),
+                ),
+            ],
           ],
         );
 
-      case 2: // 주소
+      case 3: // 생년월일
+        focusLabel.value = '생년월일을\n선택해주세요!';
+
+        return GestureDetector(
+          onTap: () async {
+            final picked = await showKoreanDatePicker(
+              context,
+              initialDate: birthDate ?? DateTime(2000),
+            );
+            if (picked != null) {
+              setState(() => birthDate = picked);
+            }
+          },
+          child: InputDecorator(
+            isEmpty: birthDate == null,
+            decoration: const InputDecoration(labelText: '생년월일'),
+            child: Text(
+              birthDate != null
+                  ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
+                  : '',
+              style: TextStyle(
+                  fontSize: 20.sp,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black),
+            ),
+          ),
+        );
+
+      case 4: // 성별
+        focusLabel.value = '성별을\n선택해주세요!';
+
+        return _buildPopup(
+          label: '성별',
+          value: selectedGender == 'male' ? '남성' : selectedGender == 'female' ? '여성' : null,
+          items: ['남성', '여성'],
+          onSelected: (val) {
+            if (val != null) {
+              setState(() => selectedGender = val == '남성' ? 'male' : 'female');
+            }
+          },
+        );
+
+      case 5: // 국적
+        focusLabel.value = '대한민국 국적이\n아니신가요?';
+
+        return _buildPopup(
+          label: '국적',
+          value: selectedNationality == 'korean' ? '대한민국' : selectedNationality == 'other' ? '아니에요' : null,
+          items: ['대한민국', '아니에요'],
+          onSelected: (val) {
+            if (val != null) {
+              setState(() => selectedNationality = val == '대한민국' ? 'korean' : 'other');
+            }
+          },
+        );
+
+      case 6: // 주소
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(addressFocusNode);
         });
@@ -546,7 +757,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           },
         );
 
-      case 3: // 상세주소
+      case 7: // 상세주소
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(detailaddressFocusNode);
         });
@@ -579,7 +790,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           ],
         );
 
-      case 4: // 사업자등록번호
+      case 8: // 사업자등록번호
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(corpCodeFocusNode);
         });
@@ -652,15 +863,24 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     switch (stepIndex) {
       case 0: // 업체명
         return corpnameController.text.trim().isNotEmpty;
-      case 1: // 대표자명 + 전화번호
-        final phone = phoneController.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
-        return ownerNameController.text.trim().isNotEmpty &&
-               phone.length == 11; // 전화번호 정확히 11자리
-      case 2: // 주소
+      case 1: // 대표자명
+        return ownerNameController.text.trim().isNotEmpty;
+      case 2: // 휴대폰 번호
+        final phone = phoneController.text.replaceAll('-', '').trim();
+        // 전화번호가 중복이면 진행 불가
+        if (isPhoneDuplicate == true) return false;
+        return phone.length == 11; // 전화번호 정확히 11자리
+      case 3: // 생년월일
+        return birthDate != null;
+      case 4: // 성별
+        return selectedGender != null;
+      case 5: // 국적
+        return selectedNationality != null;
+      case 6: // 주소
         return addressController.text.trim().isNotEmpty;
-      case 3: // 상세주소
+      case 7: // 상세주소
         return detailaddressController.text.trim().isNotEmpty;
-      case 4: // 사업자등록번호
+      case 8: // 사업자등록번호
         final digits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
         return digits.length == 10 &&
                _isValidBizNoChecksum(digits) &&
@@ -672,7 +892,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   }
 
   Widget _buildBottomButtons() {
-    final isLastStep = stepIndex == 4;
+    final isLastStep = stepIndex == 8;
     final isSubmitEnabled = _canProceedToNextStep();
     final buttonText = isLastStep ? '회원가입 완료' : '다음';
 
@@ -797,6 +1017,33 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     }
   }
 
+  Widget _buildPopup({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?> onSelected,
+  }) {
+    return GestureDetector(
+      onTap: () async {
+        final result = await showPopupComboBox(
+          context: context,
+          title: label,
+          items: items,
+        );
+        if (result != null) onSelected(result);
+      },
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: InputDecoration(labelText: label),
+        child: Text(
+          value ?? '',
+          style: TextStyle(
+              fontSize: 20.sp, fontFamily: 'NotoSansKR', color: Colors.black),
+        ),
+      ),
+    );
+  }
+
   Future<void> _showError(String msg) async {
     await showDialog(
       context: context,
@@ -831,6 +1078,12 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           'password': '',
           'corp_name': corpnameController.text.trim(),
           'representative_name': ownerNameController.text.trim(),
+          'phone': phoneController.text.replaceAll('-', '').trim(),
+          'birthdate': birthDate != null
+            ? '${birthDate!.year}${birthDate!.month.toString().padLeft(2, '0')}${birthDate!.day.toString().padLeft(2, '0')}'
+            : '',
+          'gender': selectedGender == 'male' ? 1 : selectedGender == 'female' ? 2 : null,
+          'nationality': selectedNationality == 'korean' ? 1 : selectedNationality == 'other' ? 2 : null,
           'business_number': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),
           'address': addressController.text.trim(),
           'detailed_address': detailaddressController.text.trim(),
@@ -888,6 +1141,42 @@ class BizNoFormatter extends TextInputFormatter {
     } else {
       formatted =
           '${digits.substring(0,3)}-${digits.substring(3,5)}-${digits.substring(5)}';
+    }
+
+      return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+/// 휴대폰 번호 포맷터 (하이픈 자동 입력, 삭제 가능)
+class PhoneNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digitsOnly = newValue.text.replaceAll(RegExp(r'\D'), '');
+
+    if (digitsOnly.length > 11) {
+      digitsOnly = digitsOnly.substring(0, 11);
+    }
+
+    String formatted = digitsOnly;
+    if (digitsOnly.length >= 11) {
+      formatted =
+          '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7, 11)}';
+    } else if (digitsOnly.length >= 7) {
+      formatted =
+          '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
+    } else if (digitsOnly.length >= 4) {
+      formatted = '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
+    }
+
+    // 마지막 문자가 하이픈이면 제거
+    if (formatted.isNotEmpty && formatted[formatted.length - 1] == '-') {
+      formatted = formatted.substring(0, formatted.length - 1);
     }
 
     return TextEditingValue(
