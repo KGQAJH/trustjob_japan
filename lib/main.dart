@@ -215,9 +215,12 @@ void main() async {
     // Screen Protector (에러 처리 강화)
     try {
       // 🔒 화면 캡처/녹화 보호 (Android: 차단, iOS: 녹화/미러링/앱 스위처 마스킹)
-
       await ScreenProtector.preventScreenshotOn();
-      await ScreenProtector.protectDataLeakageOn();
+      // 디버그 모드에서는 protectDataLeakageOn() 비활성화
+      // (실기기 모니터에서 검은 화면 방지)
+      if (!kDebugMode) {
+        await ScreenProtector.protectDataLeakageOn();
+      }
     } catch (e) {
       // Screen Protector 초기화 실패 무시
     }
@@ -417,7 +420,11 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       // 화면 보호 재적용
       ScreenProtector.preventScreenshotOn();
-      ScreenProtector.protectDataLeakageOn();
+      // 디버그 모드에서는 protectDataLeakageOn() 비활성화
+      // (실기기 모니터에서 검은 화면 방지)
+      if (!kDebugMode) {
+        ScreenProtector.protectDataLeakageOn();
+      }
 
       // ServerMonitor에 앱 복귀 알림 (에러 팝업 방지)
       ServerMonitor().notifyAppResumed();

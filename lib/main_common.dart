@@ -134,7 +134,11 @@ Future<void> initializeApp() async {
     // Screen Protector
     try {
       await ScreenProtector.preventScreenshotOn();
-      await ScreenProtector.protectDataLeakageOn();
+      // QA 환경이나 디버그 모드에서는 protectDataLeakageOn() 비활성화
+      // (실기기 모니터에서 검은 화면 방지)
+      if (!AppConfig.isQA && !kDebugMode) {
+        await ScreenProtector.protectDataLeakageOn();
+      }
     } catch (e) {
       // Screen Protector 초기화 실패 무시
     }
@@ -302,7 +306,11 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
       _pausedTime = DateTime.now();
     } else if (state == AppLifecycleState.resumed) {
       ScreenProtector.preventScreenshotOn();
-      ScreenProtector.protectDataLeakageOn();
+      // QA 환경이나 디버그 모드에서는 protectDataLeakageOn() 비활성화
+      // (실기기 모니터에서 검은 화면 방지)
+      if (!AppConfig.isQA && !kDebugMode) {
+        ScreenProtector.protectDataLeakageOn();
+      }
       ServerMonitor().notifyAppResumed();
 
       if (_pausedTime != null) {
