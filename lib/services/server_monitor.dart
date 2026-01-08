@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // SystemNavigator 추가
 import 'package:shared_preferences/shared_preferences.dart'; // 이벤트/광고 플래그 확인
+import 'package:http/http.dart' as http; // http.Response 사용
 import 'network_service.dart';
 import 'app_navigator.dart'; // 전역 루트 navigatorKey (AppNavigator.key)
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
@@ -77,26 +78,66 @@ class ServerMonitor {
         // ✅ 안전 컨텍스트 확보(네트워크 서비스에서 토스트/팝업 등에 쓰일 수 있음)
         final safeCtx = _safeDialogContext();
 
-        final response = await NetworkService().getRequest(
-          url: "${AppConfig.apiBaseUrl}/ping",
-          context: safeCtx, // ✅ null 허용 가능하면 null도 OK
-          timeout: const Duration(seconds: 5),
-        );
-
-        if (response == null && !_isShowingMaintenancePopup) {
-          final retry = await NetworkService().getRequest(
+        // 네트워크 연결 상태 확인 (팝업 표시 안 함)
+        bool isNetworkError = false;
+        http.Response? response;
+        
+        try {
+          response = await NetworkService().getRequest(
             url: "${AppConfig.apiBaseUrl}/ping",
             context: safeCtx,
             timeout: const Duration(seconds: 5),
+            showErrorPopup: false, // 팝업 표시 안 함
           );
+        } on SocketException catch (_) {
+          // 네트워크 연결 오류
+          isNetworkError = true;
+        } on TimeoutException catch (_) {
+          // 타임아웃 오류
+          isNetworkError = true;
+        } catch (_) {
+          // 기타 오류
+        }
 
-          if (retry == null) {
+        // 네트워크 연결 오류인 경우 네트워크 팝업 표시
+        if (isNetworkError && !_isShowingMaintenancePopup) {
+          final ctx = _safeDialogContext();
+          if (ctx != null) {
+            _isShowingMaintenancePopup = true;
+            await _showNetworkErrorPopup(ctx);
+            _isShowingMaintenancePopup = false;
+          }
+          return;
+        }
+
+        // 네트워크는 연결되었지만 서버 응답이 없는 경우 (재시도)
+        if (response == null && !_isShowingMaintenancePopup) {
+          try {
+            final retry = await NetworkService().getRequest(
+              url: "${AppConfig.apiBaseUrl}/ping",
+              context: safeCtx,
+              timeout: const Duration(seconds: 5),
+              showErrorPopup: false, // 팝업 표시 안 함
+            );
+
+            if (retry == null) {
+              final ctx = _safeDialogContext();
+              if (ctx != null) {
+                _isShowingMaintenancePopup = true;
+                await _showMaintenancePopup(ctx);
+                _isShowingMaintenancePopup = false;
+              }
+            }
+          } on SocketException catch (_) {
+            // 재시도에서도 네트워크 오류 발생
             final ctx = _safeDialogContext();
             if (ctx != null) {
               _isShowingMaintenancePopup = true;
-              await _showMaintenancePopup(ctx);
+              await _showNetworkErrorPopup(ctx);
               _isShowingMaintenancePopup = false;
             }
+          } catch (_) {
+            // 기타 오류는 무시
           }
         }
       } catch (_) {
@@ -108,6 +149,76 @@ class ServerMonitor {
   void stopMonitoring() {
     _timer?.cancel();
     _timer = null;
+  }
+
+  /// 네트워크 연결 오류 팝업 표시
+  Future<void> _showNetworkErrorPopup(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    final isEventPopupActive = prefs.getBool('event_popup_active') ?? false;
+    if (isEventPopupActive) return;
+    if (_isOverlayDialogActive()) return;
+
+    // 다음 프레임에서 루트 네비게이터로 안전하게 표출
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+
+      showGeneralDialog(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        barrierColor: Colors.black45,
+        pageBuilder: (dialogCtx, anim, secondaryAnim) {
+          return Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: MediaQuery.of(dialogCtx).size.width * 0.8,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      "연결 실패",
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      "서버에 연결할 수 없습니다.\n인터넷 연결을 확인해 주세요.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.black),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context, rootNavigator: true).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFEAB349)),
+                      child: const Text("확인",
+                          style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.white)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 160),
+        transitionBuilder: (ctx, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+      );
+    });
   }
 
   Future<void> _showMaintenancePopup(BuildContext context) async {

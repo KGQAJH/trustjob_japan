@@ -15,38 +15,47 @@ class NetworkService {
     required String url,
     required dynamic context, // 에러팝업에 사용할 BuildContext
     Duration timeout = const Duration(seconds: 10),
+    bool showErrorPopup = true, // 에러 팝업 표시 여부 (기본값: true)
   }) async {
     try {
       final response = await http.get(Uri.parse(url)).timeout(timeout);
       if (response.statusCode != 200) {
-        ErrorHandler.showErrorPopup(
-          context,
-          "Error",
-          "서버 오류가 발생했습니다. 상태 코드: ${response.statusCode}",
-        );
+        if (showErrorPopup && context != null) {
+          ErrorHandler.showErrorPopup(
+            context,
+            "Error",
+            "서버 오류가 발생했습니다. 상태 코드: ${response.statusCode}",
+          );
+        }
         return null;
       }
       return response;
-    } on TimeoutException catch (e) {
-      ErrorHandler.showErrorPopup(
-        context,
-        "연결 타임아웃",
-        "서버 연결 시간이 초과되었습니다. 다시 시도해 주세요.",
-      );
+    } on TimeoutException {
+      if (showErrorPopup && context != null) {
+        ErrorHandler.showErrorPopup(
+          context,
+          "연결 타임아웃",
+          "서버 연결 시간이 초과되었습니다. 다시 시도해 주세요.",
+        );
+      }
       return null;
-    } on SocketException catch (e) {
-      ErrorHandler.showErrorPopup(
-        context,
-        "연결 실패",
-        "서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.",
-      );
+    } on SocketException {
+      if (showErrorPopup && context != null) {
+        ErrorHandler.showErrorPopup(
+          context,
+          "연결 실패",
+          "서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.",
+        );
+      }
       return null;
     } catch (e) {
-      ErrorHandler.showErrorPopup(
-        context,
-        "예외 발생",
-        "예기치 못한 오류가 발생했습니다: $e",
-      );
+      if (showErrorPopup && context != null) {
+        ErrorHandler.showErrorPopup(
+          context,
+          "예외 발생",
+          "예기치 못한 오류가 발생했습니다: $e",
+        );
+      }
       return null;
     }
   }
@@ -57,39 +66,48 @@ class NetworkService {
     required dynamic context,
     Map<String, dynamic>? body,
     Duration timeout = const Duration(seconds: 10),
+    bool showErrorPopup = true, // 에러 팝업 표시 여부 (기본값: true)
   }) async {
     try {
       final response =
           await http.post(Uri.parse(url), body: body).timeout(timeout);
       if (response.statusCode != 200) {
-        ErrorHandler.showErrorPopup(
-          context,
-          "Error",
-          "서버 오류가 발생했습니다. 상태 코드: ${response.statusCode}",
-        );
+        if (showErrorPopup && context != null) {
+          ErrorHandler.showErrorPopup(
+            context,
+            "Error",
+            "서버 오류가 발생했습니다. 상태 코드: ${response.statusCode}",
+          );
+        }
         return null;
       }
       return response;
-    } on TimeoutException catch (e) {
-      ErrorHandler.showErrorPopup(
-        context,
-        "연결 타임아웃",
-        "서버 연결 시간이 초과되었습니다. 다시 시도해 주세요.",
-      );
+    } on TimeoutException {
+      if (showErrorPopup && context != null) {
+        ErrorHandler.showErrorPopup(
+          context,
+          "연결 타임아웃",
+          "서버 연결 시간이 초과되었습니다. 다시 시도해 주세요.",
+        );
+      }
       return null;
-    } on SocketException catch (e) {
-      ErrorHandler.showErrorPopup(
-        context,
-        "연결 실패",
-        "서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.",
-      );
+    } on SocketException {
+      if (showErrorPopup && context != null) {
+        ErrorHandler.showErrorPopup(
+          context,
+          "연결 실패",
+          "서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.",
+        );
+      }
       return null;
     } catch (e) {
-      ErrorHandler.showErrorPopup(
-        context,
-        "예외 발생",
-        "예기치 못한 오류가 발생했습니다: $e",
-      );
+      if (showErrorPopup && context != null) {
+        ErrorHandler.showErrorPopup(
+          context,
+          "예외 발생",
+          "예기치 못한 오류가 발생했습니다: $e",
+        );
+      }
       return null;
     }
   }

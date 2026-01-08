@@ -76,6 +76,48 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   Timer? _bizNoDebounce; // ✅ 입력 디바운스
   bool _bizChecking = false; // ✅ 중복 조회 진행 상태
   bool _bizChecked = false;
+  bool _bizGovApiChecked = false; // ✅ 정부 API 조회 완료 여부
+  bool _bizGovApiChecking = false; // ✅ 정부 API 조회 진행 상태
+
+  /// 정부 API에서 사업자등록번호 조회
+  Future<bool> _checkBusinessRegistration(String digits) async {
+    try {
+      setState(() {
+        _bizGovApiChecking = true;
+      });
+
+      final uri = Uri.parse('${AppConfig.apiBaseUrl}/api/check-business-number');
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'businessNumber': digits}),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body) as Map<String, dynamic>;
+        final status = result['status'] as String?;
+        
+        setState(() {
+          _bizGovApiChecking = false;
+          _bizGovApiChecked = (status == 'registered');
+        });
+
+        return status == 'registered';
+      } else {
+        setState(() {
+          _bizGovApiChecking = false;
+          _bizGovApiChecked = false;
+        });
+        return false;
+      }
+    } catch (e) {
+      setState(() {
+        _bizGovApiChecking = false;
+        _bizGovApiChecked = false;
+      });
+      return false;
+    }
+  }
 
   @override
   void initState() {
@@ -112,25 +154,133 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
   }
 
-  // 기존 _bizNoHelperText 대체
+  // 기존 _bizNoHelperText 대체 (애니메이션 추가)
   Widget _bizNoHelperText(String digits) {
-    const hint = '사업자 등록 번호 숫자 10자리 (- 제외)';
     final base = TextStyle(
         fontSize: 14.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w500);
 
+    Widget textWidget;
+    String messageKey; // 애니메이션 재실행을 위한 키
+
     if (digits.isEmpty) {
-      return Text(hint, style: base.copyWith(color: Colors.grey)); // 입력 전: 회색
+      // 조건 미달성 시: 회색, (- 모양)
+      messageKey = 'empty';
+      textWidget = Row(
+        children: [
+          Icon(Icons.remove, color: Colors.grey, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '사업자 등록 번호 숫자 10자리 (- 제외)',
+            style: base.copyWith(color: Colors.grey),
+          ),
+        ],
+      );
+    } else if (digits.length < 10) {
+      // 조건 미달성 시: 회색, (- 모양)
+      messageKey = 'less_than_10';
+      textWidget = Row(
+        children: [
+          Icon(Icons.remove, color: Colors.grey, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '사업자 등록 번호 숫자 10자리 (- 제외)',
+            style: base.copyWith(color: Colors.grey),
+          ),
+        ],
+      );
+    } else if (_bizChecking) {
+      // 중복 체크 중
+      messageKey = 'checking';
+      textWidget = Text(
+        '확인 중...',
+        style: base.copyWith(color: Colors.grey),
+      );
+    } else if (_bizNoDuplicate) {
+      // 중복: 빨강
+      messageKey = 'duplicate';
+      textWidget = Text(
+        '이미 등록된 사업자 등록 번호입니다.',
+        style: base.copyWith(color: Colors.red),
+      );
+    } else if (_bizGovApiChecked) {
+      // API 조회 후 조건 달성 시: 초록색, (체크모양)
+      messageKey = 'api_checked_success';
+      textWidget = Row(
+        children: [
+          Icon(Icons.check_circle, color: Colors.green, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '사업자 등록 조회 완료!',
+            style: base.copyWith(color: Colors.green),
+          ),
+        ],
+      );
+    } else if (_bizGovApiChecking) {
+      // API 조회 중
+      messageKey = 'api_checking';
+      textWidget = Text(
+        '확인 중...',
+        style: base.copyWith(color: Colors.grey),
+      );
+    } else if (_bizChecked && !_bizNoDuplicate) {
+      // 로컬 검증 완료 (체크섬 통과, 중복 아님) → 초록색, (체크모양)
+      // 정부 API 조회 전이거나 조회 완료 후 모두 이 조건으로 표시
+      messageKey = 'valid';
+      textWidget = Row(
+        children: [
+          Icon(Icons.check_circle, color: Colors.green, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '사업자 등록 번호 숫자 10자리 (- 제외)',
+            style: base.copyWith(color: Colors.green),
+          ),
+        ],
+      );
+    } else if (_bizChecked && !_bizGovApiChecked && !_bizGovApiChecking) {
+      // 정부 API 조회 후 조건 미달성 시: 빨간색, (- 모양)
+      // 이 조건은 정부 API 조회를 시도한 후에만 표시
+      messageKey = 'api_checked_fail';
+      textWidget = Row(
+        children: [
+          Icon(Icons.remove_circle, color: Colors.red, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '조회되지 않는 사업자 등록 번호입니다',
+            style: base.copyWith(color: Colors.red),
+          ),
+        ],
+      );
+    } else {
+      // 체크섬 검증 실패 또는 아직 검증 중
+      messageKey = 'checking_or_invalid';
+      textWidget = Row(
+        children: [
+          Icon(Icons.remove_circle_outline, color: Colors.grey, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '사업자 등록 번호 숫자 10자리 (- 제외)',
+            style: base.copyWith(color: Colors.grey),
+          ),
+        ],
+      );
     }
-    if (digits.length < 10) {
-      return Text(hint, style: base.copyWith(color: Colors.red)); // 10자리 미만: 빨강
-    }
-    // 여기 오면 길이 10
-    if (_bizNoDuplicate) {
-      return Text('이미 등록된 사업자 등록 번호입니다.', // 중복: 빨강
-          style: base.copyWith(color: Colors.red));
-    }
-    // 형식 OK(10자리) 이고 중복 아님 → 초록
-    return Text(hint, style: base.copyWith(color: Colors.green));
+
+    // 왼쪽에서 오른쪽으로 나타나는 애니메이션 (메시지 변경 시마다 재실행)
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(messageKey), // 메시지 변경 시 애니메이션 재실행
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      builder: (context, value, child) {
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: value,
+            child: textWidget,
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -146,7 +296,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               TopNavigationAccount(
                 title: "업체정보",
                 highlightedStep: 3,
-                totalSteps: 6,
+                totalSteps: 5, // OCR 스텝 제거
                 showBackButton: true,
                 onBack: () => Navigator.pop(context),
               ),
@@ -351,19 +501,43 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                   if (!mounted) return;
                   setState(() => _bizChecking = true);
 
+                  // 체크섬 검증
+                  final isValidChecksum = _isValidBizNoChecksum(d);
+                  if (!isValidChecksum) {
+                    if (!mounted) return;
+                    setState(() {
+                      _bizChecking = false;
+                      _bizChecked = false;
+                      _bizNoDuplicate = false;
+                    });
+                    return;
+                  }
+
                   final query = d; // 응답 일치 여부 확인용 스냅샷
-                  final notDup = await _checkBizNoDuplicate(query);
-                  if (!mounted) return;
+                  try {
+                    final notDup = await _checkBizNoDuplicate(query);
+                    if (!mounted) return;
 
-                  // 입력이 변경되었으면(레이스) 이 응답은 무시
-                  if (corpCodeController.text.replaceAll(RegExp(r'\D'), '') !=
-                      query) return;
+                    // 입력이 변경되었으면(레이스) 이 응답은 무시
+                    if (corpCodeController.text.replaceAll(RegExp(r'\D'), '') !=
+                        query) return;
 
-                  setState(() {
-                    _bizChecking = false;
-                    _bizChecked = true; // ✅ 결과 확정
-                    // _bizNoDuplicate는 _checkBizNoDuplicate에서 이미 세팅됨
-                  });
+                    setState(() {
+                      _bizChecking = false;
+                      _bizChecked = true; // ✅ 결과 확정
+                      _bizNoDuplicate = !notDup; // 중복 여부 설정 (notDup이 false면 중복)
+                    });
+                  } catch (e) {
+                    // 중복 체크 실패 시
+                    if (!mounted) return;
+                    if (corpCodeController.text.replaceAll(RegExp(r'\D'), '') != query) return;
+                    
+                    setState(() {
+                      _bizChecking = false;
+                      _bizChecked = false;
+                      _bizNoDuplicate = false;
+                    });
+                  }
                 });
               },
               textInputAction: TextInputAction.done,
@@ -379,187 +553,41 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
             // ✅ 숫자 노출 X, 상태에 따라 문구/색상만 변경
             _bizNoHelperText(_bizDigits),
-          ],
-        );
-
-      case 5:
-        focusLabel.value = '사업자 등록증을\n첨부해주세요! 📝';
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (pickedFile != null)
-                Container(
-                  height: 300.h,
-                  width: double.infinity,
-                  padding: EdgeInsets.all(8.w),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade400),
-                    borderRadius: BorderRadius.circular(4.r),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // 왼쪽 썸네일 / 아이콘
-                      if (['jpg', 'jpeg', 'png']
-                          .contains(pickedFile!.extension?.toLowerCase()))
-                        Image.file(
-                          File(pickedFile!.path!),
-                          height: 280.h,
-                          width: 180.w,
-                          fit: BoxFit.cover,
-                        )
-                      else
-                        Icon(Icons.insert_drive_file,
-                            size: 180.w, color: Colors.grey),
-
-                      SizedBox(width: 12.w),
-
-                      // 오른쪽 텍스트
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              "${pickedFile!.name} (${(pickedFile!.size / 1024).toStringAsFixed(1)} KB)",
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                fontFamily: 'NotoSansKR',
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            SizedBox(height: 4.h),
-                            if (uploadedAt != null)
-                              Text(
-                                "업로드: ${uploadedAt!.year}-${uploadedAt!.month.toString().padLeft(2, '0')}-${uploadedAt!.day.toString().padLeft(2, '0')} "
-                                "${uploadedAt!.hour.toString().padLeft(2, '0')}:${uploadedAt!.minute.toString().padLeft(2, '0')}:${uploadedAt!.second.toString().padLeft(2, '0')}",
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.grey,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              SizedBox(height: 12.h),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _ocrPassed
-                    ? null
-                    : () async {
-                        final result = await FilePicker.platform.pickFiles(
-                          type: FileType.custom,
-                          allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-                        );
-                        if (result != null && result.files.isNotEmpty) {
-                          setState(() {
-                            pickedFile = result.files.first;
-                            uploadedAt = DateTime.now().toLocal();
-                          });
-                          await saveCertificationCache();
-
-                          // ✅ 다이얼로그 먼저 띄우고(로딩 상태)
-                          final state = ValueNotifier<OcrJudgeState>(
-                              const OcrJudgeState.loading());
-                          // 다이얼로그는 대기하지 않고 떠 있게 둔 채로 OCR 진행
-                          // (await 생략 가능하지만, Future 경고 피하려면 아래처럼 unawaited 느낌으로 실행)
-                          // ignore: unawaited_futures
-                          showOcrJudgeDialogProgressAware(context,
-                              state: state);
-
-                          // 이후 업로드+OCR 수행 → 완료되면 같은 다이얼로그에 결과 주입
-                          await _uploadAndOcrWithDialog(state);
-                        }
-                      },
-                icon: const Icon(Icons.attach_file, color: Colors.white),
-                label: Text(_attachBtnText,
-                    style: const TextStyle(color: Colors.white)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.zero),
-                  padding: EdgeInsets.symmetric(vertical: 14.h),
-                ),
-              ),
-            ),
             SizedBox(height: 8.h),
-            Text(
-              'jpg, png, pdf 파일 형식만 첨부 가능하며, 회원가입 완료 후 내부 심사를 통해 가입이 취소 될 수 있습니다.',
-              style: TextStyle(
-                  fontSize: 14.sp,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.grey),
-            ),
-            SizedBox(height: 16.h),
-            // ✅ 건너뛰기 버튼 추가
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: () async {
-                  // 경고 팝업 표시
-                  final shouldSkip = await showDialog<bool>(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: Text('⚠️ 주의',
-                          style: TextStyle(
-                              fontSize: 18.sp,
+            // ✅ 비등록 업체 경고 메시지 (애니메이션 추가)
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+              builder: (context, value, child) {
+                return ClipRect(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: value,
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline, color: Colors.red, size: 16.sp),
+                        SizedBox(width: 4.w),
+                        Expanded(
+                          child: Text(
+                            '비등록 업체의 경우 별도 안내 없이 이용 정지처리 될 수 있습니다.',
+                            style: TextStyle(
+                              fontSize: 14.sp,
                               fontFamily: 'NotoSansKR',
-                              fontWeight: FontWeight.w700)),
-                      content: Text(
-                        '사업자등록증을 등록하지 않아 서비스에 제한이 됩니다.\n\nitlab@itlab.io.kr에 사업자등록증을 첨부하여 보내주세요.',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontFamily: 'NotoSansKR'),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text('취소',
-                              style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.black)),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text('건너뛰기',
-                              style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.red)),
+                              color: Colors.red,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  );
-
-                  if (shouldSkip == true) {
-                    setState(() {
-                      _proofOk = 0; // 건너뛰기 시 proof_ok = 0
-                    });
-                    await saveCertificationCache();
-                    if (mounted) {
-                      Navigator.pushNamed(
-                          context, '/account_corp_certification');
-                    }
-                  }
-                },
-                child: Text('사업자등록증 없이 계속하기',
-                    style: TextStyle(
-                        fontSize: 14.sp,
-                        fontFamily: 'NotoSansKR',
-                        color: Colors.grey,
-                        decoration: TextDecoration.underline)),
-              ),
+                  ),
+                );
+              },
             ),
-            ],
-          ),
+          ],
         );
+
 
       default:
         return const SizedBox.shrink();
@@ -771,9 +799,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     final j = jsonDecode(res.body) as Map<String, dynamic>;
     final dup = (j['duplicate'] == true);
 
-    setState(() {
-      _bizNoDuplicate = dup; // true면 중복 문구, false면 정상/형식 결과로 표시
-    });
+    // setState는 호출하지 않고 값만 반환 (onChanged에서 한 번에 처리)
     return !dup;
   }
 
@@ -889,10 +915,18 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   }
 
   Widget _buildBottomButtons() {
-    final isLastStep = stepIndex == 5;
+    final isLastStep = stepIndex == 4; // OCR 스텝 제거로 마지막 스텝 변경
     final _bizDigits =
         corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
-    final isAuthCodeValid = _bizDigits.length == 10 && !_bizNoDuplicate;
+    
+    // 디버깅: 각 조건 확인
+    final lengthOk = _bizDigits.length == 10;
+    final checksumOk = lengthOk ? _isValidBizNoChecksum(_bizDigits) : false;
+    
+    final isAuthCodeValid = lengthOk &&
+                            checksumOk &&
+                            _bizChecked &&
+                            !_bizNoDuplicate;
 
     final isSubmitEnabled = () {
       switch (stepIndex) {
@@ -905,16 +939,17 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         case 3: // 상세 주소
           return detailaddressController.text.trim().isNotEmpty;
         case 4: // 사업자등록번호
+          // 10자리이고 중복이 아니면 버튼 활성화 (조회하기 버튼)
           return isAuthCodeValid;
-        case 5: // 파일 첨부
-          return _ocrPassed;
         default:
           return false;
       }
     }();
 
     // 🔹 버튼 텍스트
-    final buttonText = () => isLastStep ? '확인' : '다음';
+    final buttonText = isLastStep
+        ? (_bizGovApiChecked ? '확인' : '조회하기')
+        : '다음';
 
     // ✅ 키보드 포커싱 시 버튼과 키보드 간 간격 제거
     final mediaQuery = MediaQuery.of(context);
@@ -966,11 +1001,26 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               onPressed: isSubmitEnabled
                   ? () async {
                       if (isLastStep) {
-                        if (!_ocrPassed) {
-                          await _showError(
-                              'OCR 대조가 아직 완료되지 않았어요.\n파일을 첨부하고 결과 대조를 통과해 주세요.');
+                        // 정부 API 조회 전: 조회 실행
+                        if (!_bizGovApiChecked) {
+                          final ok = await _validateBizNo();
+                          if (!ok) return;
+                          
+                          final digits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                          final govApiResult = await _checkBusinessRegistration(digits);
+                          
+                          if (!govApiResult) {
+                            // 정부 API에서 조회되지 않으면 상태 메시지로 표시 (에러 팝업 제거)
+                            setState(() {
+                              // 상태 메시지는 _bizNoHelperText에서 자동으로 표시됨
+                            });
+                            return;
+                          }
+                          // 조회 성공 시 버튼이 "확인"으로 변경되고 활성화됨
                           return;
                         }
+                        
+                        // 정부 API 조회 완료 후: 다음 단계로 진행
                         await saveCertificationCache(); // ✅ 마지막에도 저장
                         Navigator.pushNamed(
                             context, '/account_corp_certification');
@@ -1008,7 +1058,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                 ),
               ),
               child: Text(
-                buttonText(),
+                buttonText,
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,

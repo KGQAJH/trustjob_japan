@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../components/top_nv_account.dart';
 import '../../components/animated_text_lines.dart';
 import '../../components/popup/popup_address.dart';
@@ -12,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import 'package:trustjob/main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
+import 'account_sns_corp_unified.dart'; // ✅ 업체 회원가입 페이지 import
 
 /// SNS 통합 회원가입 화면 (일반회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -73,6 +75,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
   @override
   void initState() {
     super.initState();
+    // 첫 번째 스텝을 회원 유형 선택으로 설정
+    stepIndex = -1;
     pwController.addListener(() => setState(() {}));
 
     idController.addListener(() {
@@ -470,8 +474,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         children: [
           TopNavigationAccount(
             title: "${_getSnsDisplayName()} 회원가입",
-            highlightedStep: stepIndex + 1,
-            totalSteps: 7,
+            highlightedStep: stepIndex == -1 ? 1 : stepIndex + 1,
+            totalSteps: stepIndex == -1 ? 1 : 7,
             showBackButton: false,
           ),
           SizedBox(height: 20.h),
@@ -510,6 +514,10 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   Widget _buildStepContent() {
     switch (stepIndex) {
+      case -1: // 회원 유형 선택
+        focusLabel.value = '회원 유형을\n선택해주세요!';
+        return _buildAccountTypeSelection();
+
       case 0: // 주소
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(addressFocusNode);
@@ -710,8 +718,120 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
     }
   }
 
+  /// 회원 유형 선택 UI (account_type.dart 재사용)
+  Widget _buildAccountTypeSelection() {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          SizedBox(height: 40.h),
+          _buildAccountTypeCard(
+            svgPath: 'assets/icon_img/account/user_type.svg',
+            title: '일반 회원',
+            description: '채용 공고를 열람하고,\n마음에 드는 업체에 지원할 수 있어요.',
+            type: 'user',
+          ),
+          SizedBox(height: 40.h),
+          _buildAccountTypeCard(
+            svgPath: 'assets/icon_img/account/corp_type.svg',
+            title: '업체 회원',
+            description: '업체 인증을 통해\n채용 공고를 등록하고 인재를 찾을 수 있어요.',
+            type: 'corp',
+          ),
+          SizedBox(height: 40.h),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountTypeCard({
+    required String svgPath,
+    required String title,
+    required String description,
+    required String type,
+  }) {
+    final paintColor = svgPath.contains('user')
+        ? const Color(0xFFD1E8D1)
+        : const Color(0xFFFBE3E3);
+
+    return GestureDetector(
+      onTap: () async {
+        if (type == 'user') {
+          // 일반 회원: 현재 페이지에서 계속 진행
+          setState(() => stepIndex = 0);
+        } else {
+          // 업체 회원: account_sns_corp_unified로 이동
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AccountSnsCorpUnified(),
+              settings: RouteSettings(arguments: args),
+            ),
+          );
+        }
+      },
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              height: 150.h,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 0.h,
+                    left: 0.w,
+                    right: 0.w,
+                    child: Center(
+                      child: SvgPicture.asset(
+                        'assets/icon_img/account/paint.svg',
+                        width: 300.w,
+                        height: 180.h,
+                        color: paintColor,
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: SvgPicture.asset(
+                      svgPath,
+                      width: 120.w,
+                      height: 120.h,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              description,
+              style: TextStyle(
+                fontSize: 16.sp,
+                color: Colors.black54,
+                height: 1.5.h,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   bool _canProceedToNextStep() {
     switch (stepIndex) {
+      case -1: // 회원 유형 선택
+        return false; // 선택만 하면 자동으로 진행
       case 0: // 주소
         return addressController.text.trim().isNotEmpty;
       case 1: // 상세주소
@@ -735,6 +855,11 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
   }
 
   Widget _buildBottomButtons() {
+    // 회원 유형 선택 단계에서는 버튼 숨김
+    if (stepIndex == -1) {
+      return const SizedBox.shrink();
+    }
+
     final isLastStep = stepIndex == 6;
     final isSubmitEnabled = _canProceedToNextStep();
     final buttonText = isLastStep ? '회원가입 완료' : '다음';
@@ -754,7 +879,9 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             child: ElevatedButton(
               onPressed: stepIndex > 0
                 ? () => setState(() => stepIndex--)
-                : () => _showLoginConfirmDialog(),
+                : stepIndex == 0
+                  ? () => setState(() => stepIndex = -1) // 주소 단계에서 뒤로가면 회원 유형 선택으로
+                  : () => _showLoginConfirmDialog(),
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
