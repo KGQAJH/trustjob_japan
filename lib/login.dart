@@ -146,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 right: 0,
                 child: IgnorePointer(
                   child: Container(
-                    height: 50,
+                    height: 50.h,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -168,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
               right: 0,
               child: TopNavigationBarNomalForm(
                 title: "로그인",
-                isScrolled: _isScrolled,
+                isScrolled: false, // 내부 그라데이션 비활성화, 페이지 레벨 그라데이션만 사용
               ),
             ),
           ],
@@ -365,18 +365,7 @@ class _LoginFormState extends State<LoginForm> {
         await checkSubscription(corpId); // ← ✅ 여기에 호출
 
         if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final hasCorpInfo = data['hasCorpinformation'] == true; // ← API 키 확인!
-
-          if (!hasCorpInfo) {
-            Navigator.of(context, rootNavigator: true).pushReplacement(
-              MaterialPageRoute(
-                  builder: (_) => CorpCareerImage(corpId: corpId)),
-            );
-            return; // ★ 더 실행하지 말고 즉시 종료
-          }
-
-          // 기업 정보가 이미 있으면 메인 컨테이너로
+          // ✅ 프로필 미입력 여부와 상관없이 항상 데일리 탭으로 이동
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => const MainContainer(
@@ -404,16 +393,7 @@ class _LoginFormState extends State<LoginForm> {
           );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final hasCareer = data['hasCareer'] == true;
-        final hasEducation = data['hasEducation'] == true;
-
-        if (!hasCareer && !hasEducation) {
-          Navigator.of(context, rootNavigator: true).pushReplacement(
-            MaterialPageRoute(builder: (_) => UserCareerImage(userId: userId)),
-          );
-          return;
-        }
+        // ✅ 프로필 미입력 여부와 상관없이 항상 데일리 탭으로 이동
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => const MainContainer(

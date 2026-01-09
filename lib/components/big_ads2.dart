@@ -58,11 +58,14 @@ class _AdSlider2State extends State<AdSlider2> {
   }
 
   Future<void> _fetch() async {
+    if (!mounted) return;
     setState(() => _loading = true);
     try {
       final res = await http
           .get(Uri.parse(widget.endpoint ?? _kEndpoint))
           .timeout(const Duration(seconds: 6));
+
+      if (!mounted) return;
 
       if (res.statusCode != 200) {
         setState(() {
@@ -82,6 +85,7 @@ class _AdSlider2State extends State<AdSlider2> {
           .where((e) => e.imageUrl.isNotEmpty)
           .toList(growable: false);
 
+      if (!mounted) return;
       setState(() {
         _ads = ads;
         _loading = false;
@@ -98,7 +102,7 @@ class _AdSlider2State extends State<AdSlider2> {
             duration: const Duration(milliseconds: 500),
             curve: Curves.easeInOut,
           );
-          setState(() => _index = next);
+          if (mounted) setState(() => _index = next);
         });
       }
 
@@ -106,6 +110,7 @@ class _AdSlider2State extends State<AdSlider2> {
         if (mounted) _pageController.jumpToPage(0);
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _loading = false;
         _ads = const [];

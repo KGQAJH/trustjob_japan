@@ -284,7 +284,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
     }
 
     return [];
@@ -338,7 +337,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
       );
 
       if (response.statusCode == 200) {
-        print("키워드 정보 저장 성공!");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
@@ -350,13 +348,11 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
         _originalWorkTimes = List<String>.from(work_times);
         _originalJobExperiences = List<String>.from(jobExperiences);
       } else {
-        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );

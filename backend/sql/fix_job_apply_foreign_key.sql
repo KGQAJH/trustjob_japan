@@ -34,3 +34,5 @@ WHERE TABLE_SCHEMA = 'trustjob_test_db'
 AND TABLE_NAME = 'job_apply'
 AND CONSTRAINT_NAME LIKE 'fk_%';
 
+
+

@@ -387,11 +387,45 @@
         <form id="pushForm" onsubmit="sendPush(event)">
           <div class="form-group">
             <label>수신 대상</label>
-            <select id="pushType" required>
+            <select id="pushType" required onchange="onPushTypeChange()">
               <option value="all">전체 (유저 + 기업)</option>
               <option value="users">유저만</option>
               <option value="companies">기업만</option>
+              <option value="selected_users">선택한 유저</option>
+              <option value="selected_companies">선택한 기업</option>
             </select>
+          </div>
+
+          <!-- 유저 선택 영역 -->
+          <div id="pushUserSelect" class="form-group" style="display: none;">
+            <label>유저 선택 <span id="selectedUserCount" style="color: #667eea; font-weight: bold;">(0명 선택됨)</span></label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+              <input type="text" id="pushUserSearch" placeholder="유저 검색 (이름, 이메일, 전화번호)" style="flex: 1;">
+              <button type="button" class="btn btn-primary" onclick="searchPushUsers()">검색</button>
+            </div>
+            <div id="pushUserList" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px;">
+              <p style="color: #999; text-align: center;">검색어를 입력하여 유저를 검색하세요</p>
+            </div>
+            <div id="selectedUsersList" style="margin-top: 10px;">
+              <label>선택된 유저:</label>
+              <div id="selectedUsersContainer" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;"></div>
+            </div>
+          </div>
+
+          <!-- 기업 선택 영역 -->
+          <div id="pushCompanySelect" class="form-group" style="display: none;">
+            <label>기업 선택 <span id="selectedCompanyCount" style="color: #667eea; font-weight: bold;">(0개 선택됨)</span></label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+              <input type="text" id="pushCompanySearch" placeholder="기업 검색 (회사명, 이메일, 전화번호)" style="flex: 1;">
+              <button type="button" class="btn btn-primary" onclick="searchPushCompanies()">검색</button>
+            </div>
+            <div id="pushCompanyList" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px;">
+              <p style="color: #999; text-align: center;">검색어를 입력하여 기업을 검색하세요</p>
+            </div>
+            <div id="selectedCompaniesList" style="margin-top: 10px;">
+              <label>선택된 기업:</label>
+              <div id="selectedCompaniesContainer" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;"></div>
+            </div>
           </div>
 
           <div class="form-group">
@@ -1216,17 +1250,36 @@
 
       <!-- 유저 관리 탭 -->
       <div id="users" class="tab-content">
-        <h2>👥 유저 관리 <button class="refresh-btn" onclick="loadUserTable()">🔄 새로고침</button></h2>
+        <h2>👥 유저 관리 <button class="refresh-btn" onclick="loadUserTable(0)">🔄 새로고침</button></h2>
         <div style="clear: both; margin-bottom: 20px;"></div>
 
         <div class="form-group">
           <label>조회할 유저 테이블 선택</label>
-          <select id="userTableSelect" onchange="loadUserTable()">
+          <select id="userTableSelect" onchange="loadUserTable(0)">
             <option value="">테이블을 선택하세요...</option>
           </select>
         </div>
 
+        <!-- 검색 UI -->
+        <div class="form-group" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <label>검색어</label>
+            <input type="text" id="userSearchInput" placeholder="검색어를 입력하세요..." onkeypress="if(event.key==='Enter') loadUserTable(0)">
+          </div>
+          <div style="min-width: 150px;">
+            <label>검색 컬럼</label>
+            <select id="userSearchColumn">
+              <option value="">전체 컬럼</option>
+            </select>
+          </div>
+          <button class="refresh-btn" onclick="loadUserTable(0)" style="height: 38px;">🔍 검색</button>
+          <button class="refresh-btn" onclick="clearUserSearch()" style="height: 38px; background: #6c757d;">✖ 초기화</button>
+        </div>
+
         <div id="userTableInfo" style="margin-bottom: 10px; color: #6c757d; font-size: 0.9em;"></div>
+
+        <!-- 페이지네이션 상단 -->
+        <div id="userPaginationTop" style="margin-bottom: 10px;"></div>
 
         <div id="userTableContainer" style="overflow-x: auto;">
           <table class="table" id="usersTable">
@@ -1238,21 +1291,43 @@
             </tbody>
           </table>
         </div>
+
+        <!-- 페이지네이션 하단 -->
+        <div id="userPaginationBottom" style="margin-top: 10px;"></div>
       </div>
 
       <!-- 기업 관리 탭 -->
       <div id="companies" class="tab-content">
-        <h2>🏢 기업 관리 <button class="refresh-btn" onclick="loadCompanyTable()">🔄 새로고침</button></h2>
+        <h2>🏢 기업 관리 <button class="refresh-btn" onclick="loadCompanyTable(0)">🔄 새로고침</button></h2>
         <div style="clear: both; margin-bottom: 20px;"></div>
 
         <div class="form-group">
           <label>조회할 기업 테이블 선택</label>
-          <select id="companyTableSelect" onchange="loadCompanyTable()">
+          <select id="companyTableSelect" onchange="loadCompanyTable(0)">
             <option value="">테이블을 선택하세요...</option>
           </select>
         </div>
 
+        <!-- 검색 UI -->
+        <div class="form-group" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <label>검색어</label>
+            <input type="text" id="companySearchInput" placeholder="검색어를 입력하세요..." onkeypress="if(event.key==='Enter') loadCompanyTable(0)">
+          </div>
+          <div style="min-width: 150px;">
+            <label>검색 컬럼</label>
+            <select id="companySearchColumn">
+              <option value="">전체 컬럼</option>
+            </select>
+          </div>
+          <button class="refresh-btn" onclick="loadCompanyTable(0)" style="height: 38px;">🔍 검색</button>
+          <button class="refresh-btn" onclick="clearCompanySearch()" style="height: 38px; background: #6c757d;">✖ 초기화</button>
+        </div>
+
         <div id="companyTableInfo" style="margin-bottom: 10px; color: #6c757d; font-size: 0.9em;"></div>
+
+        <!-- 페이지네이션 상단 -->
+        <div id="companyPaginationTop" style="margin-bottom: 10px;"></div>
 
         <div id="companyTableContainer" style="overflow-x: auto;">
           <table class="table" id="companiesTable">
@@ -1264,6 +1339,9 @@
             </tbody>
           </table>
         </div>
+
+        <!-- 페이지네이션 하단 -->
+        <div id="companyPaginationBottom" style="margin-top: 10px;"></div>
       </div>
 
       <!-- 신고 관리 탭 -->
@@ -1511,6 +1589,190 @@
       }
     }
 
+    // ========================================
+    // 푸시 알림 - 유저/기업 선택 기능
+    // ========================================
+
+    // 선택된 유저와 기업 저장
+    let selectedPushUsers = [];
+    let selectedPushCompanies = [];
+
+    // 푸시 타입 변경 시 UI 토글
+    function onPushTypeChange() {
+      const type = document.getElementById('pushType').value;
+      const userSelect = document.getElementById('pushUserSelect');
+      const companySelect = document.getElementById('pushCompanySelect');
+
+      userSelect.style.display = type === 'selected_users' ? 'block' : 'none';
+      companySelect.style.display = type === 'selected_companies' ? 'block' : 'none';
+    }
+
+    // 유저 검색
+    async function searchPushUsers() {
+      const search = document.getElementById('pushUserSearch').value.trim();
+      const listDiv = document.getElementById('pushUserList');
+
+      if (!search) {
+        listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색어를 입력하여 유저를 검색하세요</p>';
+        return;
+      }
+
+      listDiv.innerHTML = '<div class="loading">검색 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/push/search-users?search=${encodeURIComponent(search)}`);
+        const data = await response.json();
+
+        if (!data.users || data.users.length === 0) {
+          listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색 결과가 없습니다</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.users.map(user => {
+          const isSelected = selectedPushUsers.some(u => u.id === user.id);
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #e9ecef; ${isSelected ? 'background: #e8f4ff;' : ''}">
+              <div>
+                <strong>${escapeHtml(user.name || '이름없음')}</strong>
+                <span style="color: #666; font-size: 0.9em;"> (ID: ${user.id})</span>
+                <br><span style="color: #999; font-size: 0.85em;">${escapeHtml(user.username || '')} | ${escapeHtml(user.phone || '')}</span>
+                ${user.marketing_terms ? '<span style="color: green; font-size: 0.8em;"> ✓ 마케팅동의</span>' : '<span style="color: #999; font-size: 0.8em;"> ✗ 마케팅미동의</span>'}
+              </div>
+              <button type="button" class="btn ${isSelected ? 'btn-danger' : 'btn-primary'}" style="padding: 5px 15px; font-size: 0.85em;"
+                onclick="togglePushUser(${user.id}, '${escapeHtml(user.name || '이름없음')}', '${escapeHtml(user.username || '')}')">
+                ${isSelected ? '제거' : '선택'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('유저 검색 실패:', error);
+        listDiv.innerHTML = '<p style="color: red; text-align: center;">검색 실패</p>';
+      }
+    }
+
+    // 기업 검색
+    async function searchPushCompanies() {
+      const search = document.getElementById('pushCompanySearch').value.trim();
+      const listDiv = document.getElementById('pushCompanyList');
+
+      if (!search) {
+        listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색어를 입력하여 기업을 검색하세요</p>';
+        return;
+      }
+
+      listDiv.innerHTML = '<div class="loading">검색 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/push/search-companies?search=${encodeURIComponent(search)}`);
+        const data = await response.json();
+
+        if (!data.companies || data.companies.length === 0) {
+          listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색 결과가 없습니다</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.companies.map(company => {
+          const isSelected = selectedPushCompanies.some(c => c.id === company.id);
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #e9ecef; ${isSelected ? 'background: #e8f4ff;' : ''}">
+              <div>
+                <strong>${escapeHtml(company.company_name || '회사명없음')}</strong>
+                <span style="color: #666; font-size: 0.9em;"> (ID: ${company.id})</span>
+                <br><span style="color: #999; font-size: 0.85em;">${escapeHtml(company.username || '')} | ${escapeHtml(company.phone || '')}</span>
+                ${company.marketing_terms ? '<span style="color: green; font-size: 0.8em;"> ✓ 마케팅동의</span>' : '<span style="color: #999; font-size: 0.8em;"> ✗ 마케팅미동의</span>'}
+              </div>
+              <button type="button" class="btn ${isSelected ? 'btn-danger' : 'btn-primary'}" style="padding: 5px 15px; font-size: 0.85em;"
+                onclick="togglePushCompany(${company.id}, '${escapeHtml(company.company_name || '회사명없음')}', '${escapeHtml(company.username || '')}')">
+                ${isSelected ? '제거' : '선택'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('기업 검색 실패:', error);
+        listDiv.innerHTML = '<p style="color: red; text-align: center;">검색 실패</p>';
+      }
+    }
+
+    // 유저 선택/제거 토글
+    function togglePushUser(id, name, email) {
+      const index = selectedPushUsers.findIndex(u => u.id === id);
+      if (index >= 0) {
+        selectedPushUsers.splice(index, 1);
+      } else {
+        selectedPushUsers.push({ id, name, email });
+      }
+      updateSelectedUsersUI();
+      searchPushUsers(); // 리스트 갱신
+    }
+
+    // 기업 선택/제거 토글
+    function togglePushCompany(id, name, email) {
+      const index = selectedPushCompanies.findIndex(c => c.id === id);
+      if (index >= 0) {
+        selectedPushCompanies.splice(index, 1);
+      } else {
+        selectedPushCompanies.push({ id, name, email });
+      }
+      updateSelectedCompaniesUI();
+      searchPushCompanies(); // 리스트 갱신
+    }
+
+    // 선택된 유저 UI 업데이트
+    function updateSelectedUsersUI() {
+      const container = document.getElementById('selectedUsersContainer');
+      const countSpan = document.getElementById('selectedUserCount');
+
+      countSpan.textContent = `(${selectedPushUsers.length}명 선택됨)`;
+
+      if (selectedPushUsers.length === 0) {
+        container.innerHTML = '<span style="color: #999;">선택된 유저가 없습니다</span>';
+        return;
+      }
+
+      container.innerHTML = selectedPushUsers.map(user => `
+        <span style="background: #667eea; color: white; padding: 5px 10px; border-radius: 15px; font-size: 0.85em; display: inline-flex; align-items: center; gap: 5px;">
+          ${escapeHtml(user.name)} (${user.id})
+          <button type="button" onclick="removePushUser(${user.id})" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.1em; line-height: 1;">×</button>
+        </span>
+      `).join('');
+    }
+
+    // 선택된 기업 UI 업데이트
+    function updateSelectedCompaniesUI() {
+      const container = document.getElementById('selectedCompaniesContainer');
+      const countSpan = document.getElementById('selectedCompanyCount');
+
+      countSpan.textContent = `(${selectedPushCompanies.length}개 선택됨)`;
+
+      if (selectedPushCompanies.length === 0) {
+        container.innerHTML = '<span style="color: #999;">선택된 기업이 없습니다</span>';
+        return;
+      }
+
+      container.innerHTML = selectedPushCompanies.map(company => `
+        <span style="background: #667eea; color: white; padding: 5px 10px; border-radius: 15px; font-size: 0.85em; display: inline-flex; align-items: center; gap: 5px;">
+          ${escapeHtml(company.name)} (${company.id})
+          <button type="button" onclick="removePushCompany(${company.id})" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.1em; line-height: 1;">×</button>
+        </span>
+      `).join('');
+    }
+
+    // 유저 제거
+    function removePushUser(id) {
+      selectedPushUsers = selectedPushUsers.filter(u => u.id !== id);
+      updateSelectedUsersUI();
+      searchPushUsers(); // 리스트 갱신
+    }
+
+    // 기업 제거
+    function removePushCompany(id) {
+      selectedPushCompanies = selectedPushCompanies.filter(c => c.id !== id);
+      updateSelectedCompaniesUI();
+      searchPushCompanies(); // 리스트 갱신
+    }
+
     // 푸시 전송
     async function sendPush(event) {
       event.preventDefault();
@@ -1520,22 +1782,51 @@
       const body = document.getElementById('pushBody').value;
 
       const alertDiv = document.getElementById('pushAlert');
+
+      // 선택된 유저/기업 검증
+      if (type === 'selected_users' && selectedPushUsers.length === 0) {
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 최소 1명의 유저를 선택하세요</div>';
+        return;
+      }
+      if (type === 'selected_companies' && selectedPushCompanies.length === 0) {
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 최소 1개의 기업을 선택하세요</div>';
+        return;
+      }
+
       alertDiv.innerHTML = '<div class="loading">전송 중...</div>';
 
       try {
+        const requestBody = { type, title, body };
+
+        // 선택된 유저/기업 ID 추가
+        if (type === 'selected_users') {
+          requestBody.userIds = selectedPushUsers.map(u => u.id);
+        }
+        if (type === 'selected_companies') {
+          requestBody.companyIds = selectedPushCompanies.map(c => c.id);
+        }
+
         const response = await fetch(`${API_BASE}/push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type, title, body })
+          body: JSON.stringify(requestBody)
         });
 
         const result = await response.json();
 
         if (response.ok) {
-          alertDiv.innerHTML = `<div class="alert alert-success">
-            ✅ 전송 완료! (성공: ${result.successCount}, 실패: ${result.failCount})
-          </div>`;
+          let message = `✅ 전송 완료! (푸시 성공: ${result.successCount}, 실패: ${result.failCount})`;
+          if (result.inAppNotificationCount > 0) {
+            message += `<br>📱 앱 내 알림: ${result.inAppNotificationCount}명에게 저장됨`;
+          }
+          alertDiv.innerHTML = `<div class="alert alert-success">${message}</div>`;
           document.getElementById('pushForm').reset();
+          // 선택 목록 초기화
+          selectedPushUsers = [];
+          selectedPushCompanies = [];
+          updateSelectedUsersUI();
+          updateSelectedCompaniesUI();
+          onPushTypeChange();
         } else {
           alertDiv.innerHTML = `<div class="alert alert-error">❌ ${result.error}</div>`;
         }
@@ -2344,25 +2635,101 @@
       }
     }
 
+    // 유저 테이블 현재 페이지
+    let userCurrentPage = 0;
+    let userTotalPages = 0;
+    let userLastColumns = [];
+
+    // 검색 초기화
+    function clearUserSearch() {
+      document.getElementById('userSearchInput').value = '';
+      document.getElementById('userSearchColumn').value = '';
+      loadUserTable(0);
+    }
+
+    // 페이지네이션 HTML 생성
+    function createPagination(currentPage, totalPages, onClickFn, prefix) {
+      if (totalPages <= 1) return '';
+
+      let html = '<div style="display: flex; gap: 5px; align-items: center; flex-wrap: wrap;">';
+
+      // 처음으로
+      html += `<button class="refresh-btn" onclick="${onClickFn}(0)" ${currentPage === 0 ? 'disabled style="opacity:0.5"' : ''}>⏮ 처음</button>`;
+
+      // 이전
+      html += `<button class="refresh-btn" onclick="${onClickFn}(${currentPage - 1})" ${currentPage === 0 ? 'disabled style="opacity:0.5"' : ''}>◀ 이전</button>`;
+
+      // 페이지 번호들
+      const startPage = Math.max(0, currentPage - 2);
+      const endPage = Math.min(totalPages - 1, currentPage + 2);
+
+      if (startPage > 0) {
+        html += `<button class="refresh-btn" onclick="${onClickFn}(0)">1</button>`;
+        if (startPage > 1) html += '<span style="padding: 0 5px;">...</span>';
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        const isActive = i === currentPage;
+        html += `<button class="refresh-btn" onclick="${onClickFn}(${i})" style="${isActive ? 'background: #007bff; color: white;' : ''}">${i + 1}</button>`;
+      }
+
+      if (endPage < totalPages - 1) {
+        if (endPage < totalPages - 2) html += '<span style="padding: 0 5px;">...</span>';
+        html += `<button class="refresh-btn" onclick="${onClickFn}(${totalPages - 1})">${totalPages}</button>`;
+      }
+
+      // 다음
+      html += `<button class="refresh-btn" onclick="${onClickFn}(${currentPage + 1})" ${currentPage >= totalPages - 1 ? 'disabled style="opacity:0.5"' : ''}>다음 ▶</button>`;
+
+      // 마지막으로
+      html += `<button class="refresh-btn" onclick="${onClickFn}(${totalPages - 1})" ${currentPage >= totalPages - 1 ? 'disabled style="opacity:0.5"' : ''}>마지막 ⏭</button>`;
+
+      html += `<span style="margin-left: 10px; color: #6c757d;">페이지 ${currentPage + 1} / ${totalPages}</span>`;
+      html += '</div>';
+
+      return html;
+    }
+
     // 유저 테이블 데이터 로드
-    async function loadUserTable() {
+    async function loadUserTable(page = 0) {
       const select = document.getElementById('userTableSelect');
       const tableName = select.value;
+      const search = document.getElementById('userSearchInput').value.trim();
+      const searchColumn = document.getElementById('userSearchColumn').value;
 
       if (!tableName) {
         document.getElementById('usersBody').innerHTML = '<tr><td class="loading">테이블을 선택하세요</td></tr>';
         document.getElementById('usersTableHead').innerHTML = '<tr><th>테이블을 선택하세요</th></tr>';
         document.getElementById('userTableInfo').innerHTML = '';
+        document.getElementById('userPaginationTop').innerHTML = '';
+        document.getElementById('userPaginationBottom').innerHTML = '';
         return;
       }
+
+      const limit = 50;
+      const offset = page * limit;
+      userCurrentPage = page;
 
       const description = select.options[select.selectedIndex].getAttribute('data-description');
       document.getElementById('userTableInfo').innerHTML = `📋 ${description}`;
       document.getElementById('usersBody').innerHTML = '<tr><td class="loading">로딩 중...</td></tr>';
 
       try {
-        const response = await fetch(`${API_BASE}/table-data/${tableName}?limit=50`);
+        let url = `${API_BASE}/table-data/${tableName}?limit=${limit}&offset=${offset}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (searchColumn) url += `&searchColumn=${encodeURIComponent(searchColumn)}`;
+
+        const response = await fetch(url);
         const data = await response.json();
+
+        userLastColumns = data.columns;
+        userTotalPages = Math.ceil(data.total / limit);
+
+        // 검색 컬럼 옵션 업데이트
+        const searchColumnSelect = document.getElementById('userSearchColumn');
+        const currentSearchColumn = searchColumnSelect.value;
+        searchColumnSelect.innerHTML = '<option value="">전체 컬럼</option>' +
+          data.columns.map(col => `<option value="${col.name}" ${col.name === currentSearchColumn ? 'selected' : ''}>${col.name}</option>`).join('');
 
         // 테이블 헤더 생성
         const thead = document.getElementById('usersTableHead');
@@ -2375,6 +2742,9 @@
 
         if (data.rows.length === 0) {
           tbody.innerHTML = '<tr><td colspan="' + data.columns.length + '">데이터가 없습니다.</td></tr>';
+          document.getElementById('userPaginationTop').innerHTML = '';
+          document.getElementById('userPaginationBottom').innerHTML = '';
+          document.getElementById('userTableInfo').innerHTML += ` | 총 0개 레코드`;
           return;
         }
 
@@ -2413,32 +2783,75 @@
           }).join('') + '</tr>'
         ).join('');
 
-        document.getElementById('userTableInfo').innerHTML += ` | 총 ${data.total.toLocaleString()}개 레코드 (최대 50개 표시)`;
+        // 페이지 정보 표시
+        const startRecord = offset + 1;
+        const endRecord = Math.min(offset + data.rows.length, data.total);
+        let infoText = ` | 총 ${data.total.toLocaleString()}개 레코드 (${startRecord}-${endRecord} 표시)`;
+        if (search) infoText += ` | 검색: "${search}"`;
+        document.getElementById('userTableInfo').innerHTML += infoText;
+
+        // 페이지네이션 렌더링
+        const paginationHtml = createPagination(userCurrentPage, userTotalPages, 'loadUserTable', 'user');
+        document.getElementById('userPaginationTop').innerHTML = paginationHtml;
+        document.getElementById('userPaginationBottom').innerHTML = paginationHtml;
       } catch (error) {
         console.error('테이블 데이터 로드 실패:', error);
         document.getElementById('usersBody').innerHTML = '<tr><td class="alert alert-error">로드 실패: ' + error.message + '</td></tr>';
       }
     }
 
+    // 기업 테이블 현재 페이지
+    let companyCurrentPage = 0;
+    let companyTotalPages = 0;
+    let companyLastColumns = [];
+
+    // 검색 초기화
+    function clearCompanySearch() {
+      document.getElementById('companySearchInput').value = '';
+      document.getElementById('companySearchColumn').value = '';
+      loadCompanyTable(0);
+    }
+
     // 기업 테이블 데이터 로드
-    async function loadCompanyTable() {
+    async function loadCompanyTable(page = 0) {
       const select = document.getElementById('companyTableSelect');
       const tableName = select.value;
+      const search = document.getElementById('companySearchInput').value.trim();
+      const searchColumn = document.getElementById('companySearchColumn').value;
 
       if (!tableName) {
         document.getElementById('companiesBody').innerHTML = '<tr><td class="loading">테이블을 선택하세요</td></tr>';
         document.getElementById('companiesTableHead').innerHTML = '<tr><th>테이블을 선택하세요</th></tr>';
         document.getElementById('companyTableInfo').innerHTML = '';
+        document.getElementById('companyPaginationTop').innerHTML = '';
+        document.getElementById('companyPaginationBottom').innerHTML = '';
         return;
       }
+
+      const limit = 50;
+      const offset = page * limit;
+      companyCurrentPage = page;
 
       const description = select.options[select.selectedIndex].getAttribute('data-description');
       document.getElementById('companyTableInfo').innerHTML = `📋 ${description}`;
       document.getElementById('companiesBody').innerHTML = '<tr><td class="loading">로딩 중...</td></tr>';
 
       try {
-        const response = await fetch(`${API_BASE}/table-data/${tableName}?limit=50`);
+        let url = `${API_BASE}/table-data/${tableName}?limit=${limit}&offset=${offset}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (searchColumn) url += `&searchColumn=${encodeURIComponent(searchColumn)}`;
+
+        const response = await fetch(url);
         const data = await response.json();
+
+        companyLastColumns = data.columns;
+        companyTotalPages = Math.ceil(data.total / limit);
+
+        // 검색 컬럼 옵션 업데이트
+        const searchColumnSelect = document.getElementById('companySearchColumn');
+        const currentSearchColumn = searchColumnSelect.value;
+        searchColumnSelect.innerHTML = '<option value="">전체 컬럼</option>' +
+          data.columns.map(col => `<option value="${col.name}" ${col.name === currentSearchColumn ? 'selected' : ''}>${col.name}</option>`).join('');
 
         // 테이블 헤더 생성
         const thead = document.getElementById('companiesTableHead');
@@ -2451,6 +2864,9 @@
 
         if (data.rows.length === 0) {
           tbody.innerHTML = '<tr><td colspan="' + data.columns.length + '">데이터가 없습니다.</td></tr>';
+          document.getElementById('companyPaginationTop').innerHTML = '';
+          document.getElementById('companyPaginationBottom').innerHTML = '';
+          document.getElementById('companyTableInfo').innerHTML += ` | 총 0개 레코드`;
           return;
         }
 
@@ -2489,7 +2905,17 @@
           }).join('') + '</tr>'
         ).join('');
 
-        document.getElementById('companyTableInfo').innerHTML += ` | 총 ${data.total.toLocaleString()}개 레코드 (최대 50개 표시)`;
+        // 페이지 정보 표시
+        const startRecord = offset + 1;
+        const endRecord = Math.min(offset + data.rows.length, data.total);
+        let infoText = ` | 총 ${data.total.toLocaleString()}개 레코드 (${startRecord}-${endRecord} 표시)`;
+        if (search) infoText += ` | 검색: "${search}"`;
+        document.getElementById('companyTableInfo').innerHTML += infoText;
+
+        // 페이지네이션 렌더링
+        const paginationHtml = createPagination(companyCurrentPage, companyTotalPages, 'loadCompanyTable', 'company');
+        document.getElementById('companyPaginationTop').innerHTML = paginationHtml;
+        document.getElementById('companyPaginationBottom').innerHTML = paginationHtml;
       } catch (error) {
         console.error('테이블 데이터 로드 실패:', error);
         document.getElementById('companiesBody').innerHTML = '<tr><td class="alert alert-error">로드 실패: ' + error.message + '</td></tr>';

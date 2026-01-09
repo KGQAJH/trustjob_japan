@@ -220,10 +220,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     return value.toString();
   }
 
-  /// ✅ 모든 필수 데이터를 병렬로 로드
+  /// ✅ 모든 필수 데이터를 병렬로 로드 (점진적 로딩)
   Future<void> _loadAllData() async {
     try {
-      // 병렬로 모든 데이터 로드
+      // ✅ 1단계: 필수 데이터 병렬 로드
       await Future.wait([
         _fetchCorpInfo(),
         _fetchCompanyDetail(),
@@ -231,25 +231,31 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         _checkCorpLikedMe(),
       ]);
 
-      // AI 요약 로드 (캐시 MISS인 경우만)
-      final cached = SummaryCache().fetch(_cacheKey);
-      if (cached == null || cached.isEmpty) {
-        await _fetchSummaryText();
-      }
-
-      // ✅ 모든 데이터 로드 완료 후 채팅 상태 재계산 및 화면 표시
+      // ✅ 2단계: 필수 데이터 로드 완료 → 화면 즉시 표시
       if (mounted) {
         setState(() {
           isMutualChatReady = isApplied && isCorpLikedMe;
-          isLoading = false;
+          isLoading = false; // 화면 먼저 표시
         });
       }
+
+      // ✅ 3단계: AI 요약은 백그라운드로 분리 (화면 표시 후 실행)
+      _loadBackgroundData();
     } catch (e) {
       if (mounted) {
         setState(() {
           isLoading = false; // 에러 시에도 화면 표시
         });
       }
+    }
+  }
+
+  /// ✅ 백그라운드에서 무거운 데이터 로드 (AI 요약)
+  Future<void> _loadBackgroundData() async {
+    // AI 요약 로드 (캐시 MISS인 경우만)
+    final cached = SummaryCache().fetch(_cacheKey);
+    if (cached == null || cached.isEmpty) {
+      _fetchSummaryText(); // await 없이 백그라운드 실행
     }
   }
 
@@ -319,10 +325,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
       final url = Uri.parse(
           "${AppConfig.apiBaseUrl}/user_career_input0/getImages/${widget.userId}");
       final response = await http.get(url);
-      debugPrint('🔍 [_checkUserHasImage] userId: ${widget.userId}, status: ${response.statusCode}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        debugPrint('🔍 [_checkUserHasImage] response: $data');
         // data.data에 id, full, face, side 중 하나라도 있으면 이미지 있음
         final imageData = data['data'];
         if (imageData != null) {
@@ -330,12 +334,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                           imageData['full'] != null ||
                           imageData['face'] != null ||
                           imageData['side'] != null;
-          debugPrint('🔍 [_checkUserHasImage] hasImage: $hasImage');
           return hasImage;
         }
       }
     } catch (e) {
-      debugPrint('❌ 이미지 확인 오류: $e');
     }
     return false;
   }

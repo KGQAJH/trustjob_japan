@@ -266,6 +266,14 @@ class _JobPostListPageState extends State<JobPostListPage>
           });
           // 탭 전환 완료 후 데이터 갱신
           _loadInitial();
+          // 탭 변경 완료 후 다음 프레임에서 스크롤 상태 확인하여 그라데이션 초기화 보장
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_tabController.indexIsChanging) {
+              setState(() {
+                _isScrolled = false; // 탭 변경 완료 시 그라데이션 초기화
+              });
+            }
+          });
         } else {
           setState(() {});
         }
@@ -833,9 +841,12 @@ class _JobPostListPageState extends State<JobPostListPage>
                     onNotification: (ScrollNotification n) {
                       if (_isTabChanging) return false; // 탭 전환 중에는 스크롤 이벤트 무시
                       if (n is ScrollUpdateNotification) {
-                        final scrolled = n.metrics.pixels > 10;
-                        if (scrolled != _isScrolled) {
-                          setState(() => _isScrolled = scrolled);
+                        // 수직 스크롤만 감지 (axis가 vertical인 경우만)
+                        if (n.metrics.axis == Axis.vertical) {
+                          final scrolled = n.metrics.pixels > 10;
+                          if (scrolled != _isScrolled) {
+                            setState(() => _isScrolled = scrolled);
+                          }
                         }
                       }
                       return false;
@@ -854,7 +865,7 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ),
 
-          // 스크롤 그라데이션 (도와드림/함께해요/히스토리 탭에서 표시, 필터 탭 밑에 표시)
+          // 그라데이션 오버레이 (필터칩 프레임 하단에만 표시, search_main_page와 동일한 형태)
           if (_isScrolled &&
               (_tabController.index == 0 ||
                   _tabController.index == 1 ||
@@ -870,9 +881,9 @@ class _JobPostListPageState extends State<JobPostListPage>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: [0.0, 0.3, 1.0], // search_main_page와 동일한 부드러운 전환
+                      stops: [0.0, 0.3, 1.0], // 부드러운 전환을 위한 stops 추가
                       colors: [
-                        const Color(0xFFEAB349).withOpacity(0.3), // search_main_page와 동일한 스타일
+                        const Color(0xFFEAB349).withOpacity(0.3), // 노란색 그라데이션
                         const Color(0xFFEAB349).withOpacity(0.15),
                         Colors.transparent,
                       ],
