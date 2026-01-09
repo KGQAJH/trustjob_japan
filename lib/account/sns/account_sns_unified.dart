@@ -6,6 +6,7 @@ import '../../components/animated_text_lines.dart';
 import '../../components/popup/popup_address.dart';
 import '../../components/popup/popup_birthday.dart';
 import '../../components/popup/popup_combo_box.dart';
+import '../../components/popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -70,7 +71,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
   Map<String, dynamic> snsUserInfo = {};
   List<Map<String, dynamic>> termsAgreed = []; // ✅ 약관 동의 정보
 
-  final ValueNotifier<String> focusLabel = ValueNotifier('회원정보를 입력해주세요.');
+  final ValueNotifier<String> focusLabel = ValueNotifier('');
 
   @override
   void initState() {
@@ -478,20 +479,25 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             totalSteps: stepIndex == -1 ? 1 : 7,
             showBackButton: false,
           ),
-          SizedBox(height: 20.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-            child: ValueListenableBuilder<String>(
-              valueListenable: focusLabel,
-              builder: (context, value, _) => AnimatedTextLines(
-                key: ValueKey(value),
-                lines: [value],
-                fontSize: 26.sp,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                textAlign: TextAlign.left,
-              ),
-            ),
+          if (stepIndex != -1) SizedBox(height: 20.h),
+          ValueListenableBuilder<String>(
+            valueListenable: focusLabel,
+            builder: (context, value, _) {
+              if (value.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                child: AnimatedTextLines(
+                  key: ValueKey(value),
+                  lines: [value],
+                  fontSize: 26.sp,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.left,
+                ),
+              );
+            },
           ),
           Expanded(
             child: Padding(
@@ -515,7 +521,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case -1: // 회원 유형 선택
-        focusLabel.value = '회원 유형을\n선택해주세요!';
         return _buildAccountTypeSelection();
 
       case 0: // 주소
@@ -955,36 +960,20 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
   }
 
   Future<void> _showLoginConfirmDialog() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: Text('로그인 화면으로 이동', style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w700, color: Colors.black)),
-        content: Text('로그인 화면으로 이동하시겠습니까?', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.black)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-            ),
-            child: Text('취소', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.black)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-            ),
-            child: Text('확인', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.bold, color: Colors.white)),
-          ),
-        ],
-      ),
+    await msgbox(
+      context,
+      '로그인 화면으로 이동',
+      '로그인 화면으로 이동하시겠습니까?',
+      false,
+      () {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+      },
+      onNoPressed: () {
+        // 취소 시 아무 동작 없음
+      },
+      yesText: '확인',
+      noText: '취소',
     );
-
-    if (result == true) {
-      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-    }
   }
 
   Widget _buildPopup({

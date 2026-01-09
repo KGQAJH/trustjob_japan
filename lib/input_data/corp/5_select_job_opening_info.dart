@@ -502,8 +502,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             .toList();
       }
     } catch (e) {
-      print("parseList 오류: $e");
-    }
+
+        }
     return [];
   }
 
@@ -520,7 +520,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인이 필요합니다.")),
       );
-      print("유저 ID 없음 - 데이터 저장 중단");
       return;
     }
 
@@ -556,7 +555,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
       );
 
       if (response.statusCode == 200) {
-        print("근무 정보 저장 성공!");
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
@@ -569,13 +567,11 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
         _originalWorkDate = _selectedWorkDate;
         _originalWorkPay = _selectedWorkPay;
       } else {
-        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );

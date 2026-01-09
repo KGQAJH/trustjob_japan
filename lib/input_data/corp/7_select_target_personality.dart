@@ -697,7 +697,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       );
 
       if (response.statusCode == 200) {
-        print("키워드 정보 저장 성공!");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
@@ -710,13 +709,11 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         _originalPerson = List<String>.from(_selectedPerson);
         _originalSpecialty = List<String>.from(_selectedSpecialty);
       } else {
-        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );

@@ -78,6 +78,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   bool _bizChecked = false;
   bool _bizGovApiChecked = false; // ✅ 정부 API 조회 완료 여부
   bool _bizGovApiChecking = false; // ✅ 정부 API 조회 진행 상태
+  bool _bizGovApiAttempted = false; // ✅ 정부 API 조회 시도 여부 (조회하기 버튼 클릭 여부)
 
   /// 정부 API에서 사업자등록번호 조회
   Future<bool> _checkBusinessRegistration(String digits) async {
@@ -222,7 +223,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         '확인 중...',
         style: base.copyWith(color: Colors.grey),
       );
-    } else if (_bizChecked && !_bizNoDuplicate) {
+    } else if (_bizChecked && !_bizNoDuplicate && digits.length == 10) {
       // 로컬 검증 완료 (체크섬 통과, 중복 아님) → 초록색, (체크모양)
       // 정부 API 조회 전이거나 조회 완료 후 모두 이 조건으로 표시
       messageKey = 'valid';
@@ -236,7 +237,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           ),
         ],
       );
-    } else if (_bizChecked && !_bizGovApiChecked && !_bizGovApiChecking) {
+    } else if (_bizChecked && !_bizGovApiChecked && !_bizGovApiChecking && _bizGovApiAttempted) {
       // 정부 API 조회 후 조건 미달성 시: 빨간색, (- 모양)
       // 이 조건은 정부 API 조회를 시도한 후에만 표시
       messageKey = 'api_checked_fail';
@@ -250,9 +251,22 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           ),
         ],
       );
+    } else if (digits.length == 10) {
+      // 10자리 입력했지만 체크섬 검증 실패 또는 아직 검증 전
+      messageKey = 'checksum_failed_or_waiting';
+      textWidget = Row(
+        children: [
+          Icon(Icons.remove_circle_outline, color: Colors.grey, size: 16.sp),
+          SizedBox(width: 4.w),
+          Text(
+            '사업자 등록 번호 숫자 10자리 (- 제외)',
+            style: base.copyWith(color: Colors.grey),
+          ),
+        ],
+      );
     } else {
-      // 체크섬 검증 실패 또는 아직 검증 중
-      messageKey = 'checking_or_invalid';
+      // 기타 (10자리 미만이지만 위 조건에 걸리지 않은 경우)
+      messageKey = 'default';
       textWidget = Row(
         children: [
           Icon(Icons.remove_circle_outline, color: Colors.grey, size: 16.sp),
@@ -477,68 +491,78 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               inputFormatters: [BizNoFormatter()],
               decoration: const InputDecoration(labelText: '사업자 등록 번호'),
               onChanged: (_) {
-                setState(() {
-                  _bizChecked = false; // 입력이 바뀌면 무조건 미확정(버튼 비활성화)
-                });
+                // 입력이 변경되면 이전 검증 결과 무효화
+                final d = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
 
                 _bizNoDebounce?.cancel();
-                _bizNoDebounce =
-                    Timer(const Duration(milliseconds: 250), () async {
-                  final d =
-                      corpCodeController.text.replaceAll(RegExp(r'\D'), '');
 
-                  // 10자리 전엔 전부 미확정/비활성
-                  if (d.length < 10) {
+                if (d.length == 10) {
+                  // 10자리 입력 완료 → 즉시 "확인 중..." 표시
+                  setState(() {
+                    _bizChecking = true;
+                    _bizGovApiChecked = false;
+                    _bizGovApiAttempted = false;
+                  });
+
+                  // 디바운스 타이머로 중복 체크만 수행 (체크섬 검증 제거)
+                  _bizNoDebounce = Timer(const Duration(milliseconds: 300), () async {
                     if (!mounted) return;
-                    setState(() {
-                      _bizChecking = false;
-                      _bizNoDuplicate = false;
-                      _bizChecked = false;
-                    });
-                    return;
-                  }
 
-                  if (!mounted) return;
-                  setState(() => _bizChecking = true);
+                    // 타이머 실행 시점에 다시 값을 가져와서 확인
+                    final currentD = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                    if (currentD.length != 10) {
+                      // 타이머 도중에 입력이 변경되었으면 상태 초기화
+                      if (!mounted) return;
+                      setState(() {
+                        _bizChecking = false;
+                        _bizChecked = false;
+                        _bizNoDuplicate = false;
+                      });
+                      return;
+                    }
 
-                  // 체크섬 검증
-                  final isValidChecksum = _isValidBizNoChecksum(d);
-                  if (!isValidChecksum) {
-                    if (!mounted) return;
-                    setState(() {
-                      _bizChecking = false;
-                      _bizChecked = false;
-                      _bizNoDuplicate = false;
-                    });
-                    return;
-                  }
-
-                  final query = d; // 응답 일치 여부 확인용 스냅샷
+                  // 중복 체크만 수행
                   try {
-                    final notDup = await _checkBizNoDuplicate(query);
+                    final notDup = await _checkBizNoDuplicate(currentD);
                     if (!mounted) return;
 
                     // 입력이 변경되었으면(레이스) 이 응답은 무시
-                    if (corpCodeController.text.replaceAll(RegExp(r'\D'), '') !=
-                        query) return;
+                    final finalDigits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                    if (finalDigits != currentD) {
+                      return;
+                    }
+
+                    // 중복 체크 완료 → 결과 확정
+                    setState(() {
+                      _bizChecking = false;
+                      _bizChecked = true;
+                      _bizNoDuplicate = !notDup;
+                    });
+                  } catch (e) {
+                    // 중복 체크 API 오류 시 진행 허용
+                    if (!mounted) return;
+                    final finalDigits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                    if (finalDigits != currentD) {
+                      return;
+                    }
 
                     setState(() {
                       _bizChecking = false;
-                      _bizChecked = true; // ✅ 결과 확정
-                      _bizNoDuplicate = !notDup; // 중복 여부 설정 (notDup이 false면 중복)
-                    });
-                  } catch (e) {
-                    // 중복 체크 실패 시
-                    if (!mounted) return;
-                    if (corpCodeController.text.replaceAll(RegExp(r'\D'), '') != query) return;
-                    
-                    setState(() {
-                      _bizChecking = false;
-                      _bizChecked = false;
-                      _bizNoDuplicate = false;
+                      _bizChecked = true;
+                      _bizNoDuplicate = false; // 오류 시 중복 아님으로 간주
                     });
                   }
                 });
+                } else {
+                  // 10자리 미만
+                  setState(() {
+                    _bizChecking = false;
+                    _bizChecked = false;
+                    _bizNoDuplicate = false;
+                    _bizGovApiChecked = false;
+                    _bizGovApiAttempted = false;
+                  });
+                }
               },
               textInputAction: TextInputAction.done,
               onSubmitted: (_) async {
@@ -918,13 +942,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     final isLastStep = stepIndex == 4; // OCR 스텝 제거로 마지막 스텝 변경
     final _bizDigits =
         corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
-    
-    // 디버깅: 각 조건 확인
+
+    // 버튼 활성화 조건: 10자리 입력, 중복 체크 완료, 중복 아님
     final lengthOk = _bizDigits.length == 10;
-    final checksumOk = lengthOk ? _isValidBizNoChecksum(_bizDigits) : false;
-    
+
     final isAuthCodeValid = lengthOk &&
-                            checksumOk &&
                             _bizChecked &&
                             !_bizNoDuplicate;
 
@@ -939,7 +961,12 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         case 3: // 상세 주소
           return detailaddressController.text.trim().isNotEmpty;
         case 4: // 사업자등록번호
-          // 10자리이고 중복이 아니면 버튼 활성화 (조회하기 버튼)
+          // 정부 API 조회를 시도한 경우
+          if (_bizGovApiAttempted) {
+            // 정부 API 조회 성공했을 때만 활성화
+            return _bizGovApiChecked;
+          }
+          // 정부 API 조회 전: 10자리이고 중복이 아니면 "조회하기" 버튼 활성화
           return isAuthCodeValid;
         default:
           return false;
@@ -1003,20 +1030,23 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                       if (isLastStep) {
                         // 정부 API 조회 전: 조회 실행
                         if (!_bizGovApiChecked) {
-                          final ok = await _validateBizNo();
-                          if (!ok) return;
-                          
                           final digits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
-                          final govApiResult = await _checkBusinessRegistration(digits);
-                          
-                          if (!govApiResult) {
-                            // 정부 API에서 조회되지 않으면 상태 메시지로 표시 (에러 팝업 제거)
+                          if (digits.length == 10) {
                             setState(() {
-                              // 상태 메시지는 _bizNoHelperText에서 자동으로 표시됨
+                              _bizGovApiAttempted = true; // 정부 API 조회 시도 플래그 설정
                             });
+                            
+                            final govApiResult = await _checkBusinessRegistration(digits);
+                            
+                            if (!govApiResult) {
+                              // 정부 API에서 조회되지 않으면 버튼 비활성화 및 상태 메시지 표시
+                              // _bizGovApiChecked는 이미 _checkBusinessRegistration에서 false로 설정됨
+                              // 상태 메시지는 _bizNoHelperText에서 자동으로 표시됨
+                              return;
+                            }
+                            // 조회 성공 시 버튼이 "확인"으로 변경되고 활성화됨
                             return;
                           }
-                          // 조회 성공 시 버튼이 "확인"으로 변경되고 활성화됨
                           return;
                         }
                         

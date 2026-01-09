@@ -324,7 +324,6 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
       // ✅ isEditMode일 때는 이미지 저장 후 바로 이전 페이지로 돌아감
       if (widget.isEditMode) {
-        debugPrint('📍 편집 모드 - 이미지 저장 완료, 이전 페이지로 이동');
         if (mounted) {
           Navigator.of(context).pop(true); // true 반환하여 새로고침 트리거
         }
@@ -670,7 +669,6 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       final prefs = await SharedPreferences.getInstance();
       final corpId = prefs.getString('corpId') ?? widget.corpId;
 
-      debugPrint('[INFO] DB 이미지 삭제 시작 - imageUrl: $imageUrl');
 
       final response = await http.delete(
         Uri.parse('$serverUrl/deleteImage'),
@@ -682,12 +680,9 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        debugPrint('[INFO] DB 이미지 삭제 완료: $imageUrl');
       } else {
-        debugPrint('[ERROR] 이미지 삭제 실패: ${response.body}');
       }
     } catch (e) {
-      debugPrint('[ERROR] DB 이미지 삭제 중 오류: $e');
     }
   }
 

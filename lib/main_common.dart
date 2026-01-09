@@ -144,7 +144,6 @@ Future<void> initializeApp() async {
     } else {
       // QA/디버그 모드에서는 ScreenProtector 비활성화 (실기기 모니터 지원)
       if (kDebugMode) {
-        print('🔧 ScreenProtector disabled for QA/Debug mode (device monitor support)');
       }
     }
   } catch (e, stackTrace) {

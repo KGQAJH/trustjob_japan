@@ -462,7 +462,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   // ✅ 씨앗 차감
   Future<bool> _deductSeeds(int amount) async {
     try {
-      debugPrint('[SEED-DEDUCT] corp_id=${widget.corpId}, amount=$amount');
       final response = await http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/purchase/corp/use'),
         headers: {'Content-Type': 'application/json'},
@@ -472,14 +471,11 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           'use_type': 'card_shuffle',
         }),
       );
-      debugPrint(
-          '[SEED-DEDUCT] statusCode=${response.statusCode}, body=${response.body}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return data['success'] == true;
       }
     } catch (e) {
-      debugPrint('[SEED-DEDUCT] Error: $e');
     }
     return false;
   }

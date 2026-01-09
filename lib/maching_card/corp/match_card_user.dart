@@ -325,10 +325,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
       final url = Uri.parse(
           "${AppConfig.apiBaseUrl}/user_career_input0/getImages/${widget.userId}");
       final response = await http.get(url);
-      debugPrint('🔍 [_checkUserHasImage] userId: ${widget.userId}, status: ${response.statusCode}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        debugPrint('🔍 [_checkUserHasImage] response: $data');
         // data.data에 id, full, face, side 중 하나라도 있으면 이미지 있음
         final imageData = data['data'];
         if (imageData != null) {
@@ -336,12 +334,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                           imageData['full'] != null ||
                           imageData['face'] != null ||
                           imageData['side'] != null;
-          debugPrint('🔍 [_checkUserHasImage] hasImage: $hasImage');
           return hasImage;
         }
       }
     } catch (e) {
-      debugPrint('❌ 이미지 확인 오류: $e');
     }
     return false;
   }

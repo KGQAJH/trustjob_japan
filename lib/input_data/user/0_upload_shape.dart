@@ -538,14 +538,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
         // ✅ isEditMode일 때는 이미지 저장 후 바로 이전 페이지로 돌아감
         if (widget.isEditMode) {
-          debugPrint('📍 편집 모드 - 이미지 저장 완료, 이전 페이지로 이동');
           Navigator.of(context).pop(true); // true 반환하여 새로고침 트리거
           return;
         }
 
         // ✅ requireImageForApply 모드일 때는 이미지 저장 후 바로 이전 페이지로 돌아감
         if (widget.requireImageForApply) {
-          debugPrint('📍 지원하기 플로우 - 이미지 저장 완료, 이전 페이지로 이동');
           Navigator.of(context).pop(true); // true 반환하여 지원하기 계속 진행
           return;
         }
@@ -1040,26 +1038,17 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       if (userId.isNotEmpty) {
         // imageType 결정: frameIndex 0은 'main', 나머지는 'sub'
         final imageType = frameIndex == 0 ? 'main' : 'sub';
-
-        debugPrint(
-            '[INFO] DB 이미지 삭제 시작 - type: $imageType, frameIndex: $frameIndex');
-
         final deleteResponse = await http
             .delete(
               Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
             )
             .timeout(const Duration(seconds: 10));
 
-        debugPrint('[INFO] DB 이미지 삭제 응답: ${deleteResponse.statusCode}');
-
         if (deleteResponse.statusCode == 200) {
           final deleteData = jsonDecode(deleteResponse.body);
-          debugPrint('[INFO] DB 이미지 삭제 완료: ${deleteData['deleted']}개');
         }
       }
-    } catch (e) {
-      debugPrint('[ERROR] DB 이미지 삭제 중 오류: $e');
-    }
+    } catch (e) {    }
   }
 
   /// 서버에서 기존 숏폼 체크

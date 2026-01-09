@@ -28,29 +28,26 @@ class TopNavigationAccount extends StatelessWidget {
       children: [
         // 🔹 상단 네비게이션
         Padding(
-          padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
+          padding: EdgeInsets.only(left: 0, top: dynamicTopPadding, right: 10.w),
           child: Row(
             children: [
-              // ✅ 항상 공간은 차지하되, showBackButton=false면 투명 처리
+              // ✅ showBackButton에 관계없이 높이는 유지, 버튼만 조건부 표시
               SizedBox(
-                width: 40.w, // 버튼이 차지할 공간
-                child: Visibility(
-                  visible: showBackButton,
-                  maintainSize: true,
-                  maintainAnimation: true,
-                  maintainState: true,
-                  child: BackActButton(onPressed: onBack),
-                ),
+                width: showBackButton ? null : 0,
+                child: showBackButton ? BackActButton(onPressed: onBack) : SizedBox(height: 40.h),
               ),
-              SizedBox(width: 8.w),
+              SizedBox(width: showBackButton ? 8.w : 0),
               Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFEAB349),
+                child: Padding(
+                  padding: EdgeInsets.only(left: 10.w),
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFEAB349),
+                    ),
                   ),
                 ),
               ),
