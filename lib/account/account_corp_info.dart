@@ -495,8 +495,11 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
 
     final buttonText = isLastStep ? '완료' : '다음';
 
-    // ✅ 시스템 네비게이션 바 높이 고려
-    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+    // ✅ 키보드 포커싱 시 버튼과 키보드 간 간격 제거
+    final mediaQuery = MediaQuery.of(context);
+    final bottomPadding = mediaQuery.viewInsets.bottom > 0
+        ? 0.0  // 키보드가 올라왔을 때는 추가 패딩 없음
+        : mediaQuery.viewPadding.bottom.toDouble(); // 키보드가 없을 때만 시스템 패딩 적용
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomPadding),
@@ -537,6 +540,40 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
               onPressed: isSubmitEnabled
                   ? () async {
                       if (isLastStep) {
+                        // ✅ 정부 API 조회 (사업자등록번호)
+                        final prefs = await SharedPreferences.getInstance();
+                        final businessNumber = prefs.getString("business_number") ?? "";
+                        
+                        if (businessNumber.isNotEmpty) {
+                          try {
+                            final uri = Uri.parse('${AppConfig.apiBaseUrl}/api/check-business-number');
+                            final response = await http.post(
+                              uri,
+                              headers: {'Content-Type': 'application/json'},
+                              body: jsonEncode({'businessNumber': businessNumber}),
+                            );
+
+                            if (response.statusCode == 200) {
+                              final result = jsonDecode(response.body) as Map<String, dynamic>;
+                              final status = result['status'] as String?;
+                              
+                              if (status != 'registered') {
+                                // 정부 API에서 조회되지 않으면 회원가입 불가
+                                await msgbox(context, '등록 실패', '등록되지 않은 사업자등록번호입니다. 정확한 사업자등록번호를 입력해주세요.', true, () async {});
+                                return;
+                              }
+                            } else {
+                              // API 호출 실패 시에도 회원가입 불가
+                              await msgbox(context, '등록 실패', '사업자등록번호 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', true, () async {});
+                              return;
+                            }
+                          } catch (e) {
+                            // API 호출 실패 시에도 회원가입 불가
+                            await msgbox(context, '등록 실패', '사업자등록번호 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', true, () async {});
+                            return;
+                          }
+                        }
+                        
                         // 최종 제출
                         final result = await registerCorp();
                         final success = result["success"] == true;

@@ -366,6 +366,29 @@ class _OptionPageState extends State<OptionPage> {
                           titleColor: Colors.red,
                           onTap: () async {
                             final prefs = await SharedPreferences.getInstance();
+                            final userId = prefs.getString('userId');
+                            final corpId = prefs.getString('corpId');
+                            final fcmToken = prefs.getString('fcm_token');
+
+                            // ✅ FCM 토큰 해제 API 호출
+                            try {
+                              final targetType = userId != null ? 'user' : 'corp';
+                              final targetId = userId ?? corpId;
+                              if (targetId != null) {
+                                await http.post(
+                                  Uri.parse('${AppConfig.apiBaseUrl}/fcm_token/unregister'),
+                                  headers: {'Content-Type': 'application/json'},
+                                  body: jsonEncode({
+                                    'target_type': targetType,
+                                    'target_id': targetId,
+                                    'token': fcmToken,
+                                  }),
+                                );
+                              }
+                            } catch (e) {
+                              // FCM 토큰 해제 실패해도 로그아웃 진행
+                            }
+
                             await prefs.remove('userId');
                             await prefs.remove('corpId');
                             Navigator.pushReplacementNamed(context, "/login");

@@ -318,39 +318,51 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     return age;
   }
 
-  /// ✅ 모든 필수 데이터를 로드
+  /// ✅ 모든 필수 데이터를 로드 (점진적 로딩)
   Future<void> _loadAllData() async {
     try {
-      // ✅ 1단계: 서버에서 유저 데이터 먼저 가져오기 (필수)
-      // 광고 데이터에는 일부 필드가 누락될 수 있으므로 항상 서버에서 가져오기
-      await _fetchDetailFromServer();
-
-      // ✅ 2단계: 데이터 로드 완료 후 병렬 작업 실행
+      // ✅ 1단계: 서버에서 유저 데이터 + 필수 상태 병렬 로드
       await Future.wait([
-        _analyzeFace(),       // 관상 분석 (이미지 URL 필요)
-        _checkUserApplied(),  // 유저가 기업에 지원했는지 확인
-        _checkLikedStatus(),  // ✅ 기업이 유저를 찜했는지 확인
+        _fetchDetailFromServer(),
+        _checkUserApplied(),
+        _checkLikedStatus(),
       ]);
 
-      // AI 요약 로드 (캐시 MISS인 경우만)
-      final cached = SummaryCache().fetch(_cacheKey);
-      if (cached == null || cached.isEmpty) {
-        await _fetchSummaryText();
-      }
-
-      // ✅ 모든 데이터 로드 완료 후 채팅 상태 재계산 및 화면 표시
+      // ✅ 2단계: 필수 데이터 로드 완료 → 화면 즉시 표시
       if (mounted) {
         setState(() {
           isMutualChatReady = hasUserApplied && isLiked;
-          _isLoading = false;
+          _isLoading = false; // 화면 먼저 표시
         });
       }
+
+      // ✅ 3단계: 무거운 작업은 백그라운드로 분리 (화면 표시 후 실행)
+      _loadBackgroundData();
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false; // 에러 시에도 화면 표시
         });
       }
+    }
+  }
+
+  /// ✅ 백그라운드에서 무거운 데이터 로드 (관상 분석, AI 요약)
+  Future<void> _loadBackgroundData() async {
+    // ✅ 관상 분석: 지원한 유저만 분석 (이미지가 보이는 경우만)
+    if (hasUserApplied) {
+      // ✅ setState 완료 후 다음 프레임에서 분석 시작 (데이터 동기화 보장)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _analyzeFace();
+        }
+      });
+    }
+
+    // AI 요약 로드 (캐시 MISS인 경우만)
+    final cached = SummaryCache().fetch(_cacheKey);
+    if (cached == null || cached.isEmpty) {
+      _fetchSummaryText();
     }
   }
 
@@ -505,20 +517,28 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     try {
       // ✅ _user에서 이미지 URL 가져오기 (서버에서 로드된 데이터 우선)
       final imageUrl = _user['userImage1'] ?? widget.userData['userImage1'];
+      print('[관상분석] userId: ${widget.userId}, imageUrl: $imageUrl');
+
       if (imageUrl == null || imageUrl.toString().isEmpty) {
-        // 이미지가 없으면 분석 중단
+        print('[관상분석] 이미지 URL 없음 - 분석 중단');
         return;
       }
+
+      // ✅ 유저별 고유 ID + 타임스탬프로 임시 파일명 생성 (캐시 방지)
+      final uniqueId = '${widget.userId}_${DateTime.now().millisecondsSinceEpoch}';
 
       // 1) 이미지 다운로드 -> 임시 파일로 저장
       // Pre-signed URL은 헤더 없이 요청해야 서명 검증 통과
       final response = await http.get(Uri.parse(imageUrl));
+      print('[관상분석] 이미지 다운로드 상태: ${response.statusCode}, 크기: ${response.bodyBytes.length} bytes');
+
       if (response.statusCode != 200) {
+        print('[관상분석] 이미지 다운로드 실패');
         return;
       }
       final bytes = response.bodyBytes;
       final tempDir = await getTemporaryDirectory();
-      final filePath = '${tempDir.path}/temp_face_image.jpg';
+      final filePath = '${tempDir.path}/temp_face_image_$uniqueId.jpg';
       final file = File(filePath);
       await file.writeAsBytes(bytes);
 
@@ -532,8 +552,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       // 3) 이미지 분석
       final inputImage = InputImage.fromFile(file);
       final faces = await faceDetector.processImage(inputImage);
+      print('[관상분석] 감지된 얼굴 수: ${faces.length}');
 
       if (faces.isEmpty) {
+        print('[관상분석] 얼굴 감지 실패');
         setState(() {
           faceScore = null;
           faceComment = "관상을 파악 할 수 없습니다.";
@@ -542,8 +564,16 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         });
       } else {
         final face = faces.first;
+        // ✅ 얼굴 정보 디버깅
+        final box = face.boundingBox;
+        print('[관상분석] 얼굴 boundingBox: width=${box.width}, height=${box.height}, ratio=${box.height / box.width}');
+        print('[관상분석] headEulerAngleY: ${face.headEulerAngleY}, headEulerAngleZ: ${face.headEulerAngleZ}');
+        print('[관상분석] smilingProbability: ${face.smilingProbability}');
+
         // face.dart의 calculateFortuneScore() 사용
         final result = calculateFortuneScore(face);
+        print('[관상분석] 분석 결과: totalScore=${result['totalScore']}, faceShapeScore=${result['faceShapeScore']}');
+        print('[관상분석] detailAnalysis: ${result['detailAnalysis']}');
 
         setState(() {
           faceScore = result['totalScore'] as int?;
@@ -570,6 +600,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
       faceDetector.close();
     } catch (e) {
+      print('[관상분석] 오류 발생: $e');
     }
   }
 
@@ -2396,6 +2427,44 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                         // 관상 분석 내용
                                         Builder(
                       builder: (_) {
+                        // ✅ 지원하지 않은 유저는 관상 분석 불가
+                        if (!hasUserApplied) {
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.lock_outline, color: Colors.white.withOpacity(0.9), size: 20),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        "지원을 해야지만 관상 점수가 노출됩니다",
+                                        style: TextStyle(
+                                          fontSize: 13.sp,
+                                          color: Colors.white,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black.withOpacity(0.3),
+                                              blurRadius: 4,
+                                              offset: const Offset(0, 1),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }
                         if (faceScore != null && faceComment != null) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

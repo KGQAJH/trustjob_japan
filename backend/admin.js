@@ -607,11 +607,13 @@ function formatTimeLeft(seconds) {
 
 /**
  * POST /admin/push - 전체 푸시 알림 전송 (새 fcm_tokens 테이블 사용)
- * Body: { title, body, type }
- * ✅ 광고성 정보 알림(marketing_terms)이 OFF인 유저에게는 푸시를 보내지 않음
+ * Body: { title, body, type, userIds?, companyIds? }
+ * type: 'all' | 'users' | 'companies' | 'selected_users' | 'selected_companies'
+ * ✅ 광고성 정보 알림(marketing_terms)이 OFF인 유저에게는 푸시를 보내지 않음 (전체/유저만/기업만)
+ * ✅ 선택된 유저/기업에게는 마케팅 동의 여부와 관계없이 푸시 전송 가능
  */
 router.post('/push', async (req, res) => {
-  const { title, body, type = 'all' } = req.body;
+  const { title, body, type = 'all', userIds, companyIds } = req.body;
 
   if (!title || !body) {
     return res.status(400).json({ error: '제목과 내용을 입력하세요.' });
@@ -621,8 +623,48 @@ router.post('/push', async (req, res) => {
     let tokens = [];
     let skippedCount = 0; // 광고성 알림 OFF로 스킵된 유저 수
 
+    // ✅ 선택된 유저에게 푸시 전송 (마케팅 동의 여부 무관)
+    if (type === 'selected_users') {
+      if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+        return res.status(400).json({ error: '유저를 선택하세요.' });
+      }
+
+      const placeholders = userIds.map(() => '?').join(',');
+      const [userTokens] = await db.query(
+        `SELECT DISTINCT ft.token
+         FROM fcm_tokens ft
+         JOIN users u ON u.id = ft.target_id
+         WHERE ft.target_type = 'user'
+         AND ft.is_active = 1
+         AND u.deleted_at IS NULL
+         AND ft.target_id IN (${placeholders})`,
+        userIds
+      );
+      tokens = userTokens.map(row => row.token);
+
+      console.log(`[ADMIN] 선택된 유저 ${userIds.length}명에게 푸시 전송: 토큰 ${tokens.length}개`);
+
+    // ✅ 선택된 기업에게 푸시 전송 (마케팅 동의 여부 무관)
+    } else if (type === 'selected_companies') {
+      if (!companyIds || !Array.isArray(companyIds) || companyIds.length === 0) {
+        return res.status(400).json({ error: '기업을 선택하세요.' });
+      }
+
+      const placeholders = companyIds.map(() => '?').join(',');
+      const [companyTokens] = await db.query(
+        `SELECT DISTINCT ft.token
+         FROM fcm_tokens ft
+         WHERE ft.target_type = 'corp'
+         AND ft.is_active = 1
+         AND ft.target_id IN (${placeholders})`,
+        companyIds
+      );
+      tokens = companyTokens.map(row => row.token);
+
+      console.log(`[ADMIN] 선택된 기업 ${companyIds.length}개에 푸시 전송: 토큰 ${tokens.length}개`);
+
     // ✅ 광고성 정보 알림(marketing_terms)이 ON인 유저만 조회
-    if (type === 'all') {
+    } else if (type === 'all') {
       // 유저: marketing_terms = 1인 경우만
       const [userTokens] = await db.query(
         `SELECT DISTINCT ft.token
@@ -699,7 +741,8 @@ router.post('/push', async (req, res) => {
       skippedCount = totalCorps.count - companyTokens.length;
     }
 
-    if (tokens.length === 0) {
+    // 선택된 유저/기업이 아닌 경우에만 토큰 체크
+    if (tokens.length === 0 && type !== 'selected_users' && type !== 'selected_companies') {
       return res.status(404).json({
         error: '전송할 토큰이 없습니다.',
         skippedByMarketing: skippedCount,
@@ -710,37 +753,78 @@ router.post('/push', async (req, res) => {
     // 중복 제거
     tokens = [...new Set(tokens)];
 
-    console.log(`[ADMIN] 푸시 전송 시작: ${tokens.length}개 토큰 (광고성 알림 OFF로 ${skippedCount}명 제외)`);
-
     // FCM 전송 (✅ 자동 정리 활성화)
     let successCount = 0;
     let failCount = 0;
     let expiredTokens = [];
 
-    try {
-      const result = await sendMultipleFCMNotifications(
-        tokens,
-        title,
-        body,
-        {
-          type: 'admin_broadcast',
-          timestamp: new Date().toISOString()
-        },
-        true // ✅ 만료된 토큰 자동 비활성화 활성화
-      );
+    // 토큰이 있을 때만 FCM 전송
+    if (tokens.length > 0) {
+      console.log(`[ADMIN] 푸시 전송 시작: ${tokens.length}개 토큰 (광고성 알림 OFF로 ${skippedCount}명 제외)`);
 
-      successCount = result.successCount;
-      failCount = result.failCount;
-      expiredTokens = result.expiredTokens;
+      try {
+        const result = await sendMultipleFCMNotifications(
+          tokens,
+          title,
+          body,
+          {
+            type: 'admin_broadcast',
+            timestamp: new Date().toISOString()
+          },
+          true // ✅ 만료된 토큰 자동 비활성화 활성화
+        );
 
-      console.log(`[ADMIN] 푸시 전송 완료: 성공 ${successCount}개, 실패 ${failCount}개`);
+        successCount = result.successCount;
+        failCount = result.failCount;
+        expiredTokens = result.expiredTokens;
 
-      if (expiredTokens.length > 0) {
-        console.log(`[ADMIN] 만료된 토큰 ${expiredTokens.length}개 자동 비활성화됨`);
+        console.log(`[ADMIN] 푸시 전송 완료: 성공 ${successCount}개, 실패 ${failCount}개`);
+
+        if (expiredTokens.length > 0) {
+          console.log(`[ADMIN] 만료된 토큰 ${expiredTokens.length}개 자동 비활성화됨`);
+        }
+      } catch (err) {
+        console.error(`[ADMIN] 푸시 전송 실패:`, err);
+        failCount = tokens.length;
       }
-    } catch (err) {
-      console.error(`[ADMIN] 푸시 전송 실패:`, err);
-      failCount = tokens.length;
+    } else {
+      console.log(`[ADMIN] FCM 토큰 없음 - 앱 내 알림만 저장`);
+    }
+
+    // ✅ 선택된 유저/기업에게 앱 내 알림도 저장 (토큰 유무와 관계없이)
+    let inAppNotificationCount = 0;
+    const nowKST = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    if (type === 'selected_users' && userIds && userIds.length > 0) {
+      for (const userId of userIds) {
+        try {
+          await db.query(`
+            INSERT INTO notifications
+            (target_type, target_id, sender_type, sender_id, type_code, message, created_at)
+            VALUES ('user', ?, 'admin', 0, 'admin_broadcast', ?, ?)
+          `, [userId, `${title}\n${body}`, nowKST]);
+          inAppNotificationCount++;
+        } catch (err) {
+          console.error(`[ADMIN] 앱 내 알림 저장 실패 (user ${userId}):`, err.message);
+        }
+      }
+      console.log(`[ADMIN] 앱 내 알림 저장 완료: ${inAppNotificationCount}명`);
+    }
+
+    if (type === 'selected_companies' && companyIds && companyIds.length > 0) {
+      for (const corpId of companyIds) {
+        try {
+          await db.query(`
+            INSERT INTO notifications
+            (target_type, target_id, sender_type, sender_id, type_code, message, created_at)
+            VALUES ('corp', ?, 'admin', 0, 'admin_broadcast', ?, ?)
+          `, [corpId, `${title}\n${body}`, nowKST]);
+          inAppNotificationCount++;
+        } catch (err) {
+          console.error(`[ADMIN] 앱 내 알림 저장 실패 (corp ${corpId}):`, err.message);
+        }
+      }
+      console.log(`[ADMIN] 앱 내 알림 저장 완료: ${inAppNotificationCount}개 기업`);
     }
 
     res.json({
@@ -749,11 +833,71 @@ router.post('/push', async (req, res) => {
       totalTokens: tokens.length,
       successCount,
       failCount,
+      inAppNotificationCount, // ✅ 앱 내 알림 저장 수
       skippedByMarketing: skippedCount // ✅ 광고성 알림 OFF로 스킵된 유저 수
     });
   } catch (error) {
     console.error('[ADMIN] 푸시 전송 실패:', error);
     res.status(500).json({ error: '푸시 전송 실패', message: error.message });
+  }
+});
+
+/**
+ * GET /admin/push/search-users - 푸시 전송용 유저 검색
+ * Query: search (username, userid, name으로 검색)
+ */
+router.get('/push/search-users', async (req, res) => {
+  const { search } = req.query;
+
+  if (!search || search.trim().length < 1) {
+    return res.status(400).json({ error: '검색어를 입력하세요' });
+  }
+
+  try {
+    const searchTerm = `%${search.trim()}%`;
+    const [users] = await db.query(
+      `SELECT id, name, username, phone, marketing_terms
+       FROM users
+       WHERE deleted_at IS NULL
+       AND (name LIKE ? OR username LIKE ? OR id LIKE ?)
+       ORDER BY id DESC
+       LIMIT 50`,
+      [searchTerm, searchTerm, searchTerm]
+    );
+
+    res.json({ users });
+  } catch (error) {
+    console.error('[ADMIN] 유저 검색 실패:', error);
+    res.status(500).json({ error: '유저 검색 실패', message: error.message });
+  }
+});
+
+/**
+ * GET /admin/push/search-companies - 푸시 전송용 기업 검색
+ * Query: search (username, corpid, company_name으로 검색)
+ */
+router.get('/push/search-companies', async (req, res) => {
+  const { search } = req.query;
+
+  if (!search || search.trim().length < 1) {
+    return res.status(400).json({ error: '검색어를 입력하세요' });
+  }
+
+  try {
+    const searchTerm = `%${search.trim()}%`;
+    const [companies] = await db.query(
+      `SELECT id, company_name, username, phone, marketing_terms
+       FROM company
+       WHERE company_name LIKE ? OR username LIKE ? OR id LIKE ?
+       ORDER BY id DESC
+       LIMIT 50`,
+      [searchTerm, searchTerm, searchTerm]
+    );
+
+    res.json({ companies });
+  } catch (error) {
+    console.error('[ADMIN] 기업 검색 실패:', error);
+    res.status(500).json({ error: '기업 검색 실패', message: error.message });
   }
 });
 
@@ -947,6 +1091,8 @@ router.get('/table-data/:tableName', async (req, res) => {
     const { tableName } = req.params;
     const limit = parseInt(req.query.limit) || 50;
     const offset = parseInt(req.query.offset) || 0;
+    const search = req.query.search || '';
+    const searchColumn = req.query.searchColumn || '';
 
     // 화이트리스트로 허용된 테이블만 조회 가능
     const allowedTables = [
@@ -973,16 +1119,42 @@ router.get('/table-data/:tableName', async (req, res) => {
       [tableName]
     );
 
+    // 검색 조건 구성
+    let whereClause = '';
+    let queryParams = [tableName];
+
+    if (search && searchColumn) {
+      // 특정 컬럼에서 검색
+      const validColumn = columns.find(c => c.COLUMN_NAME === searchColumn);
+      if (validColumn) {
+        whereClause = ` WHERE ?? LIKE ?`;
+        queryParams.push(searchColumn, `%${search}%`);
+      }
+    } else if (search) {
+      // 모든 텍스트 컬럼에서 검색
+      const textColumns = columns.filter(c =>
+        ['varchar', 'text', 'char', 'longtext', 'mediumtext'].includes(c.DATA_TYPE)
+      );
+      if (textColumns.length > 0) {
+        const conditions = textColumns.map(c => `?? LIKE ?`).join(' OR ');
+        whereClause = ` WHERE (${conditions})`;
+        textColumns.forEach(c => {
+          queryParams.push(c.COLUMN_NAME, `%${search}%`);
+        });
+      }
+    }
+
     // 테이블 데이터 조회
     const [rows] = await db.query(
-      `SELECT * FROM ?? LIMIT ? OFFSET ?`,
-      [tableName, limit, offset]
+      `SELECT * FROM ??${whereClause} LIMIT ? OFFSET ?`,
+      [...queryParams, limit, offset]
     );
 
     // 총 레코드 수 조회
+    const countParams = search ? queryParams : [tableName];
     const [[{ total }]] = await db.query(
-      `SELECT COUNT(*) as total FROM ??`,
-      [tableName]
+      `SELECT COUNT(*) as total FROM ??${whereClause}`,
+      countParams
     );
 
     res.json({
@@ -997,7 +1169,9 @@ router.get('/table-data/:tableName', async (req, res) => {
       rows,
       total,
       limit,
-      offset
+      offset,
+      search,
+      searchColumn
     });
   } catch (error) {
     console.error('[ADMIN] 테이블 데이터 조회 실패:', error);

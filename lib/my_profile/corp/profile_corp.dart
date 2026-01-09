@@ -16,15 +16,18 @@ import '../../input_data/corp/0_upload_shape.dart';
 import '../../input_data/corp/1_select_info.dart';
 import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../../maching_card/corp/match_card_all_list_corp.dart'; // ✅ 홈 화면 import
 
 class CorpProfile extends StatefulWidget {
   final String corpId;
   final String currentUserType; // ✅ 추가
+  final bool fromPopup; // ✅ 팝업에서 왔는지 여부
 
   const CorpProfile({
     Key? key,
     required this.corpId,
     this.currentUserType = 'corp', // ✅ 기본값 추가
+    this.fromPopup = false, // ✅ 기본값 false
   }) : super(key: key);
 
   @override
@@ -410,7 +413,21 @@ class _CorpProfileState extends State<CorpProfile>
                 TopNavigationBarNomalFormInfo(
                   title: "내 정보",
                   currentUserType: 'corp',
-                  onBack: () => Navigator.pop(context),
+                  onBack: () {
+                    // ✅ 팝업에서 왔으면 홈 화면으로 이동
+                    if (widget.fromPopup) {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => MatchCardAllListCorp(
+                            corpId: widget.corpId,
+                            title: '데일리',
+                          ),
+                        ),
+                      );
+                    } else {
+                      Navigator.pop(context);
+                    }
+                  },
                 ),
                 Expanded(
                   child: isLoading
@@ -959,7 +976,7 @@ class _CorpProfileState extends State<CorpProfile>
     final displayValue =
         (value == null || value.isEmpty) ? fallbackText : value;
     final textColor =
-        (value == null || value.isEmpty) ? Colors.grey[400] : Colors.black54;
+        (value == null || value.isEmpty) ? Colors.red : Colors.black54;
 
     return Row(
       children: [

@@ -137,7 +137,7 @@ class _SearchMainPageState extends State<SearchMainPage>
     final double navHeight = dynamicTopPadding +
         40.h +
         30.h; // dynamicTopPadding + title area + tab area
-    final double searchBarHeight = 56.h; // 검색창 높이 (padding 포함)
+    final double searchBarHeight = 48.h; // 검색창 높이 (padding top 8.h + TextField 약 40.h)
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -162,7 +162,7 @@ class _SearchMainPageState extends State<SearchMainPage>
                     if (_tabController.index == 1) {
                       return Container(
                         padding:
-                            EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                            EdgeInsets.only(left: 16.w, right: 16.w, top: 8.h, bottom: 8.h),
                         color: Colors.white,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20.r),
@@ -271,7 +271,7 @@ class _SearchMainPageState extends State<SearchMainPage>
           // 그라데이션 오버레이 (필터칩 프레임 하단에만 표시)
           if (_isScrolled && _tabController.index == 1)
             Positioned(
-              top: navHeight + searchBarHeight + 44.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(56)
+              top: navHeight + searchBarHeight + 57.4.h, // navHeight + searchBarHeight + 필터칩 프레임 높이(44.h, job_post_list.dart와 동일)
               left: 0,
               right: 0,
               child: IgnorePointer(

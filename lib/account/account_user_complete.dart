@@ -7,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../input_data/user/0_upload_shape.dart'; // ✅ 추가
 import '../login.dart'; // ✅ 추가
+import '../main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
 
 class AccountUserComplete extends StatefulWidget {
   const AccountUserComplete({super.key});
@@ -22,12 +23,33 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
   @override
   void initState() {
     super.initState();
-    // 1초 간격으로 tap/tap_act 전환
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        showTapAct = !showTapAct;
-      });
-    });
+    // ✅ 회원가입 완료 시 자동으로 데일리 탭으로 이동
+    _navigateToDaily();
+  }
+
+  // ✅ 데일리 탭으로 자동 이동
+  Future<void> _navigateToDaily() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('currentUserType', 'user');
+    await prefs.setBool('isLoggedIn', true);
+
+    if (!mounted) return;
+
+    // 2초 후 자동 이동 (애니메이션 확인 시간)
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const MainContainer(
+          currentUserType: 'user',
+          initialIndex: 0, // 데일리 탭
+        ),
+      ),
+      (route) => false,
+    );
   }
 
   @override
@@ -68,118 +90,12 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                       AnimatedTextLines(
                         lines: [
                           '반가워요! 🎉',
-                          '콘텐츠 이용을 위해서',
-                          '프로필 등록이 필요합니다!',
+                          '회원가입이 완료되었습니다!',
+                          '잠시 후 메인으로 이동합니다.',
                         ],
                         fontSize: 20.sp,
                         textAlign: TextAlign.center,
                       ),
-                      SizedBox(height: 100.h), // 대략 12%
-                      Stack(
-                        alignment: Alignment.centerRight,
-                        children: [
-                          GestureDetector(
-                            onTap: () async {
-                              // ✅ userId 가져오기
-                              final prefs =
-                                  await SharedPreferences.getInstance();
-                              final userId = prefs.getString('userId') ?? '';
-
-                              if (!mounted) return;
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      UserCareerImage(userId: userId),
-                                ),
-                              );
-                            },
-                            child: DashedBorderContainer(
-                              child: Row(
-                                children: [
-                                  SvgPicture.asset(
-                                      'assets/icon_img/account/edit_profile.svg',
-                                      width: 45.w,
-                                      height: 45.h),
-                                  SizedBox(width: 10.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('프로필 등록',
-                                            style: TextStyle(
-                                                fontSize: 15.sp,
-                                                fontWeight: FontWeight.bold)),
-                                        SizedBox(height: 4),
-                                        Text('프로필 정보를 입력하고 사잇을 이용해보세요!',
-                                            style: TextStyle(
-                                                fontSize: 13.sp,
-                                                color: Colors.black54)),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: SvgPicture.asset(
-                              showTapAct
-                                  ? 'assets/icon_img/account/tap_act.svg'
-                                  : 'assets/icon_img/account/tap.svg',
-                              width: 45.w,
-                              height: 45.h,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      SizedBox(height: 20.h), // 대략 12%
-                      // ✅ 로그인 화면으로 이동 박스
-                      GestureDetector(
-                        onTap: () {
-                          // ✅ 로그인 페이지로 이동
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const LoginScreen()),
-                            (route) => false,
-                          );
-                        },
-                        child: DashedBorderContainer(
-                          color: const Color(0xFF7851A9),
-                          child: Row(
-                            children: [
-                              SvgPicture.asset(
-                                  'assets/icon_img/account/edit_profile.svg',
-                                  width: 45.w,
-                                  height: 45.h),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('로그인 화면으로',
-                                        style: TextStyle(
-                                            fontSize: 15.sp,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black)),
-                                    SizedBox(height: 4),
-                                    Text('로그인 화면으로 이동합니다.',
-                                        style: TextStyle(
-                                            fontSize: 13.sp,
-                                            color: Colors.black54)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
                       SizedBox(height: 10.h), // 마지막 여백
                     ],
                   ),

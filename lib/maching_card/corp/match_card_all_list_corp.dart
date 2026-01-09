@@ -32,6 +32,8 @@ import '../../widgets/skeleton_loading.dart'; // ✅ 스켈레톤 UI import
 import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
 import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../../widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
+import '../../input_data/corp/0_upload_shape.dart'; // ✅ 기업 프로필 등록 페이지
 
 const Duration kCacheDuration = Duration(hours: 12);
 const Duration kCycleResetDuration = Duration(days: 3); // 3일 후 전체 리셋
@@ -84,6 +86,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   List<Map<String, dynamic>> _jobPosts = [];
   String _corpCity = '';
 
+  // ✅ 프로필 입력 여부 상태
+  bool _hasProfile = false; // 기본값 false (프로필 체크 완료 전까지 잠금 표시)
+
   @override
   void initState() {
     super.initState();
@@ -105,6 +110,75 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     _initialize();
     _fetchDataFromServer();
     _fetchJobPosts(); // ✅ 직잡 데이터 로드
+    _checkCorpProfile(); // ✅ 프로필 입력 여부 체크
+  }
+
+  /// ✅ 기업 프로필 입력 여부 체크 (매칭에 필요한 필수 정보 기준)
+  Future<void> _checkCorpProfile() async {
+    try {
+      // ✅ /corp-data/all API를 사용하여 필수 필드 직접 체크
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=${widget.corpId}'),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        if (result['ok'] == true && result['data'] != null) {
+          final data = result['data'];
+
+          // ✅ 필수 필드 직접 체크 (corp_target: jobs, locations / corp_keywords: mbti, appeal_status)
+          final jobs = data['jobs'];
+          final locations = data['locations'];
+          final mbti = data['mbti'];
+          final appealStatus = data['appeal_status'];
+
+          // ✅ 배열인 경우 length 체크, 문자열인 경우 빈 문자열/[] 체크
+          bool isValidField(dynamic value) {
+            if (value == null) return false;
+            if (value is List) return value.isNotEmpty;
+            if (value is String) {
+              final trimmed = value.trim();
+              return trimmed.isNotEmpty && trimmed != '[]' && trimmed != 'null';
+            }
+            return false;
+          }
+
+          final hasJobs = isValidField(jobs);
+          final hasLocations = isValidField(locations);
+          final hasMbti = isValidField(mbti);
+          final hasAppealStatus = isValidField(appealStatus);
+
+          final isProfileComplete = hasJobs && hasLocations && hasMbti && hasAppealStatus;
+
+          if (mounted) {
+            setState(() {
+              _hasProfile = isProfileComplete;
+            });
+          }
+        } else {
+          // ✅ ok가 false이거나 data가 없으면 프로필 미완료
+          if (mounted) {
+            setState(() {
+              _hasProfile = false;
+            });
+          }
+        }
+      } else {
+        // ✅ API 실패 시 프로필 미완료로 처리
+        if (mounted) {
+          setState(() {
+            _hasProfile = false;
+          });
+        }
+      }
+    } catch (e) {
+      // ✅ 오류 시 프로필 미완료로 처리 (안전하게)
+      if (mounted) {
+        setState(() {
+          _hasProfile = false;
+        });
+      }
+    }
   }
 
   void _handleScroll() {
@@ -398,7 +472,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           'use_type': 'card_shuffle',
         }),
       );
-      debugPrint('[SEED-DEDUCT] statusCode=${response.statusCode}, body=${response.body}');
+      debugPrint(
+          '[SEED-DEDUCT] statusCode=${response.statusCode}, body=${response.body}');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return data['success'] == true;
@@ -848,7 +923,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 );
               },
               tabs: const [
-                Tab(text: '오늘의 추천!'),
+                Tab(text: 'AI 추천!'),
                 Tab(text: '지원 리스트'),
                 Tab(text: '찜 목록'),
               ],
@@ -863,6 +938,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
   Widget _buildSection(List<Map<String, dynamic>> list, String emptyMessage) {
     if (list.isEmpty) {
+      // ✅ 프로필 미완료 시 프로필 등록 안내 메시지 표시
+      final bool isRecommendTab = emptyMessage == '추천할 항목이 없습니다';
+      final String displayMessage = (isRecommendTab && !_hasProfile)
+          ? '프로필을 등록하면\n맞춤 인재를 추천받을 수 있어요!'
+          : emptyMessage;
+
       // 빈 상태일 때도 하단 광고 컴포넌트 표시
       return CustomScrollView(
         controller: _scrollController,
@@ -871,13 +952,68 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             child: SizedBox(
               height: 400.h,
               child: Center(
-                child: Text(
-                  emptyMessage,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    color: Colors.grey,
-                    fontFamily: 'NotoSansKR',
-                  ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (isRecommendTab && !_hasProfile) ...[
+                      Icon(
+                        Icons.person_add_alt_1,
+                        size: 48.sp,
+                        color: const Color(0xFFEAB349),
+                      ),
+                      SizedBox(height: 16.h),
+                    ],
+                    Text(
+                      displayMessage,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        color: (isRecommendTab && !_hasProfile)
+                            ? Colors.black87
+                            : Colors.grey,
+                        fontFamily: 'NotoSansKR',
+                        fontWeight: (isRecommendTab && !_hasProfile)
+                            ? FontWeight.w500
+                            : FontWeight.normal,
+                      ),
+                    ),
+                    if (isRecommendTab && !_hasProfile) ...[
+                      SizedBox(height: 20.h),
+                      ElevatedButton(
+                        onPressed: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CorpCareerImage(corpId: widget.corpId),
+                            ),
+                          );
+                          // ✅ 프로필 등록 후 돌아오면 상태 재확인
+                          if (mounted) {
+                            await _checkCorpProfile();
+                            if (_hasProfile) {
+                              _fetchDataFromServer();
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFEAB349),
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                        ),
+                        child: Text(
+                          '프로필 등록하기',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -1610,6 +1746,24 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   ) {
     return GestureDetector(
       onTap: () async {
+        // ✅ 프로필 미입력 시 프로필 등록 팝업 표시
+        if (!_hasProfile) {
+          await ProfileRequiredPopup.show(
+            context: context,
+            userType: 'corp',
+            corpId: widget.corpId,
+          );
+          // ✅ 팝업에서 돌아온 후 프로필 상태 재확인
+          if (mounted) {
+            await _checkCorpProfile();
+            // 프로필 완료 시 데이터도 새로고침
+            if (_hasProfile) {
+              _fetchDataFromServer();
+            }
+          }
+          return;
+        }
+
         // 신고 모드일 경우 신고 다이얼로그 표시
         if (_isReportMode) {
           _showReportDialog(item);
@@ -1644,17 +1798,46 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           _fetchDataFromServer();
         }
       },
-      child: ColorFiltered(
-        colorFilter: _isReportMode
-            ? ColorFilter.mode(
-                Colors.orange.withOpacity(0.3),
-                BlendMode.srcATop,
-              )
-            : const ColorFilter.mode(
-                Colors.transparent,
-                BlendMode.dst,
+      child: Stack(
+        children: [
+          ColorFiltered(
+            colorFilter: _isReportMode
+                ? ColorFilter.mode(
+                    Colors.orange.withOpacity(0.3),
+                    BlendMode.srcATop,
+                  )
+                : const ColorFilter.mode(
+                    Colors.transparent,
+                    BlendMode.dst,
+                  ),
+            child: _buildActualCard(item),
+          ),
+          // ✅ 프로필 미입력 시 자물쇠 오버레이 표시
+          if (!_hasProfile)
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[800]!.withOpacity(0.85),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 80.w,
+                    height: 80.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 40.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-        child: _buildActualCard(item),
+            ),
+        ],
       ),
     );
   }
@@ -1821,8 +2004,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                             Expanded(
                               child: _PrimaryActionChip(
                                 icon: Icons.work_outline,
-                                label:
-                                    userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
+                                label: userJobs.trim().isNotEmpty
+                                    ? userJobs
+                                    : '정보 없음',
                               ),
                             ),
                             SizedBox(width: 20.w),
@@ -1873,8 +2057,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                             Expanded(
                               child: _PrimaryActionChip(
                                 icon: Icons.work_outline,
-                                label:
-                                    userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
+                                label: userJobs.trim().isNotEmpty
+                                    ? userJobs
+                                    : '정보 없음',
                               ),
                             ),
                             SizedBox(width: 20.w),

@@ -30,6 +30,7 @@ import '../../widgets/skeleton_loading.dart'; // ✅ 스켈레톤 UI import
 import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
 import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../../widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
 
 const Duration kCacheDuration = Duration(hours: 12);
 const Duration kCycleResetDuration = Duration(days: 3); // 3일 후 전체 리셋
@@ -75,6 +76,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   List<Map<String, dynamic>> _jobPosts = [];
   String _userCity = '';
 
+  // ✅ 프로필 입력 여부 상태
+  bool _hasProfile = true; // 기본값 true (프로필 있음으로 가정)
+
   @override
   void initState() {
     super.initState();
@@ -98,6 +102,31 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     _fetchDataFromServer();
     _fetchJobPosts(); // ✅ 직잡 데이터 로드
+    _checkUserProfile(); // ✅ 프로필 입력 여부 체크
+  }
+
+  /// ✅ 유저 프로필 입력 여부 체크 (매칭에 필요한 필수 정보 기준)
+  Future<void> _checkUserProfile() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=${widget.userId}'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        // ✅ isProfileComplete: 매칭에 필요한 필수 정보가 모두 입력되었는지 확인
+        // (job_preferences: jobs, locations / user_keywords: job_experience, mbti, appeal_status)
+        final isProfileComplete = data['isProfileComplete'] == true;
+
+        if (mounted) {
+          setState(() {
+            _hasProfile = isProfileComplete;
+          });
+        }
+      }
+    } catch (e) {
+      // 오류 시 기본값(프로필 있음)으로 유지
+    }
   }
 
   void _handleScroll() {
@@ -154,7 +183,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   /// 4. 보여줄 기업이 없으면 즉시 리셋 후 1번부터 진행
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
-
     final now = DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;
 
@@ -197,7 +225,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       return !shownCards.containsKey(corpId);
     }).toList();
 
-
     // ✅ 조건4: 보여줄 기업이 6개 미만이면 전체 리셋
     if (availableCards.length < 6 && !shouldFullReset) {
       shouldFullReset = true;
@@ -221,7 +248,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       final scoreB = _getMatchScoreTotal(b);
       return scoreB.compareTo(scoreA); // 내림차순
     });
-
 
     // ✅ 조건1: 상위 3개 + 하위 3개 선택
     List<Map<String, dynamic>> selectedCards = [];
@@ -357,8 +383,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           'is_manual_reset': isManualReset,
         }),
       );
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   int _extractTotalScore(dynamic matchScore) {
@@ -403,8 +428,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         final balance = int.tryParse(data['balance'].toString()) ?? 0;
         return balance;
       }
-    } catch (e) {
-    }
+    } catch (e) {}
     return 0;
   }
 
@@ -424,8 +448,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         final data = jsonDecode(response.body);
         return data['success'] == true;
       }
-    } catch (e) {
-    }
+    } catch (e) {}
     return false;
   }
 
@@ -612,7 +635,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     _cachedRecommendedList.clear();
     await _prefs.remove('cache_time_${widget.userId}');
     await _prefs.remove('cache_list_${widget.userId}');
-
 
     // 잠시 대기 (애니메이션 효과)
     await Future.delayed(const Duration(milliseconds: 800));
@@ -855,7 +877,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 );
               },
               tabs: const [
-                Tab(text: "오늘의 추천!"),
+                Tab(text: "AI 추천!"),
                 Tab(text: "지원 리스트"),
               ],
               tabController: _tabController,
@@ -1064,7 +1086,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       final addressParts = userAddress.split(' ');
       _userCity = addressParts.isNotEmpty ? addressParts[0] : '';
 
-
       // 12시간 이내 보여진 직잡 ID 목록 가져오기
       final shownJobPostsJson = prefs.getString('shown_jobposts_$userId');
       Map<String, int> shownJobPosts = {};
@@ -1092,7 +1113,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       final helpResponse = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/job_posts?post_mode=도와드림&size=50'),
       );
-
 
       List<Map<String, dynamic>> togetherPosts = [];
       List<Map<String, dynamic>> helpPosts = [];
@@ -1180,11 +1200,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         setState(() {
           _jobPosts = selectedPosts;
         });
-        if (_jobPosts.isNotEmpty) {
-        }
+        if (_jobPosts.isNotEmpty) {}
       }
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// ✅ 직잡 카드 섹션 위젯
@@ -1676,6 +1694,16 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     return GestureDetector(
       onTap: () async {
+        // ✅ 프로필 미입력 시 프로필 등록 팝업 표시
+        if (!_hasProfile) {
+          ProfileRequiredPopup.show(
+            context: context,
+            userType: 'user',
+            userId: widget.userId,
+          );
+          return;
+        }
+
         // 신고 모드일 경우 신고 다이얼로그 표시
         if (_isReportMode) {
           _showReportDialog(item);
@@ -1700,17 +1728,46 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _fetchDataFromServer();
         }
       },
-      child: ColorFiltered(
-        colorFilter: _isReportMode
-            ? ColorFilter.mode(
-                Colors.orange.withOpacity(0.3),
-                BlendMode.srcATop,
-              )
-            : const ColorFilter.mode(
-                Colors.transparent,
-                BlendMode.dst,
+      child: Stack(
+        children: [
+          ColorFiltered(
+            colorFilter: _isReportMode
+                ? ColorFilter.mode(
+                    Colors.orange.withOpacity(0.3),
+                    BlendMode.srcATop,
+                  )
+                : const ColorFilter.mode(
+                    Colors.transparent,
+                    BlendMode.dst,
+                  ),
+            child: _buildActualCard(item),
+          ),
+          // ✅ 프로필 미입력 시 자물쇠 오버레이 표시
+          if (!_hasProfile)
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[800]!.withOpacity(0.85),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 80.w,
+                    height: 80.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 40.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-        child: _buildActualCard(item),
+            ),
+        ],
       ),
     );
   }

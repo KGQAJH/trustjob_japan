@@ -387,11 +387,45 @@
         <form id="pushForm" onsubmit="sendPush(event)">
           <div class="form-group">
             <label>수신 대상</label>
-            <select id="pushType" required>
+            <select id="pushType" required onchange="onPushTypeChange()">
               <option value="all">전체 (유저 + 기업)</option>
               <option value="users">유저만</option>
               <option value="companies">기업만</option>
+              <option value="selected_users">선택한 유저</option>
+              <option value="selected_companies">선택한 기업</option>
             </select>
+          </div>
+
+          <!-- 유저 선택 영역 -->
+          <div id="pushUserSelect" class="form-group" style="display: none;">
+            <label>유저 선택 <span id="selectedUserCount" style="color: #667eea; font-weight: bold;">(0명 선택됨)</span></label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+              <input type="text" id="pushUserSearch" placeholder="유저 검색 (이름, 이메일, 전화번호)" style="flex: 1;">
+              <button type="button" class="btn btn-primary" onclick="searchPushUsers()">검색</button>
+            </div>
+            <div id="pushUserList" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px;">
+              <p style="color: #999; text-align: center;">검색어를 입력하여 유저를 검색하세요</p>
+            </div>
+            <div id="selectedUsersList" style="margin-top: 10px;">
+              <label>선택된 유저:</label>
+              <div id="selectedUsersContainer" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;"></div>
+            </div>
+          </div>
+
+          <!-- 기업 선택 영역 -->
+          <div id="pushCompanySelect" class="form-group" style="display: none;">
+            <label>기업 선택 <span id="selectedCompanyCount" style="color: #667eea; font-weight: bold;">(0개 선택됨)</span></label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+              <input type="text" id="pushCompanySearch" placeholder="기업 검색 (회사명, 이메일, 전화번호)" style="flex: 1;">
+              <button type="button" class="btn btn-primary" onclick="searchPushCompanies()">검색</button>
+            </div>
+            <div id="pushCompanyList" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px;">
+              <p style="color: #999; text-align: center;">검색어를 입력하여 기업을 검색하세요</p>
+            </div>
+            <div id="selectedCompaniesList" style="margin-top: 10px;">
+              <label>선택된 기업:</label>
+              <div id="selectedCompaniesContainer" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;"></div>
+            </div>
           </div>
 
           <div class="form-group">
@@ -1511,6 +1545,190 @@
       }
     }
 
+    // ========================================
+    // 푸시 알림 - 유저/기업 선택 기능
+    // ========================================
+
+    // 선택된 유저와 기업 저장
+    let selectedPushUsers = [];
+    let selectedPushCompanies = [];
+
+    // 푸시 타입 변경 시 UI 토글
+    function onPushTypeChange() {
+      const type = document.getElementById('pushType').value;
+      const userSelect = document.getElementById('pushUserSelect');
+      const companySelect = document.getElementById('pushCompanySelect');
+
+      userSelect.style.display = type === 'selected_users' ? 'block' : 'none';
+      companySelect.style.display = type === 'selected_companies' ? 'block' : 'none';
+    }
+
+    // 유저 검색
+    async function searchPushUsers() {
+      const search = document.getElementById('pushUserSearch').value.trim();
+      const listDiv = document.getElementById('pushUserList');
+
+      if (!search) {
+        listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색어를 입력하여 유저를 검색하세요</p>';
+        return;
+      }
+
+      listDiv.innerHTML = '<div class="loading">검색 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/push/search-users?search=${encodeURIComponent(search)}`);
+        const data = await response.json();
+
+        if (!data.users || data.users.length === 0) {
+          listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색 결과가 없습니다</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.users.map(user => {
+          const isSelected = selectedPushUsers.some(u => u.id === user.id);
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #e9ecef; ${isSelected ? 'background: #e8f4ff;' : ''}">
+              <div>
+                <strong>${escapeHtml(user.name || '이름없음')}</strong>
+                <span style="color: #666; font-size: 0.9em;"> (ID: ${user.id})</span>
+                <br><span style="color: #999; font-size: 0.85em;">${escapeHtml(user.username || '')} | ${escapeHtml(user.phone || '')}</span>
+                ${user.marketing_terms ? '<span style="color: green; font-size: 0.8em;"> ✓ 마케팅동의</span>' : '<span style="color: #999; font-size: 0.8em;"> ✗ 마케팅미동의</span>'}
+              </div>
+              <button type="button" class="btn ${isSelected ? 'btn-danger' : 'btn-primary'}" style="padding: 5px 15px; font-size: 0.85em;"
+                onclick="togglePushUser(${user.id}, '${escapeHtml(user.name || '이름없음')}', '${escapeHtml(user.username || '')}')">
+                ${isSelected ? '제거' : '선택'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('유저 검색 실패:', error);
+        listDiv.innerHTML = '<p style="color: red; text-align: center;">검색 실패</p>';
+      }
+    }
+
+    // 기업 검색
+    async function searchPushCompanies() {
+      const search = document.getElementById('pushCompanySearch').value.trim();
+      const listDiv = document.getElementById('pushCompanyList');
+
+      if (!search) {
+        listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색어를 입력하여 기업을 검색하세요</p>';
+        return;
+      }
+
+      listDiv.innerHTML = '<div class="loading">검색 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/push/search-companies?search=${encodeURIComponent(search)}`);
+        const data = await response.json();
+
+        if (!data.companies || data.companies.length === 0) {
+          listDiv.innerHTML = '<p style="color: #999; text-align: center;">검색 결과가 없습니다</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.companies.map(company => {
+          const isSelected = selectedPushCompanies.some(c => c.id === company.id);
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #e9ecef; ${isSelected ? 'background: #e8f4ff;' : ''}">
+              <div>
+                <strong>${escapeHtml(company.company_name || '회사명없음')}</strong>
+                <span style="color: #666; font-size: 0.9em;"> (ID: ${company.id})</span>
+                <br><span style="color: #999; font-size: 0.85em;">${escapeHtml(company.username || '')} | ${escapeHtml(company.phone || '')}</span>
+                ${company.marketing_terms ? '<span style="color: green; font-size: 0.8em;"> ✓ 마케팅동의</span>' : '<span style="color: #999; font-size: 0.8em;"> ✗ 마케팅미동의</span>'}
+              </div>
+              <button type="button" class="btn ${isSelected ? 'btn-danger' : 'btn-primary'}" style="padding: 5px 15px; font-size: 0.85em;"
+                onclick="togglePushCompany(${company.id}, '${escapeHtml(company.company_name || '회사명없음')}', '${escapeHtml(company.username || '')}')">
+                ${isSelected ? '제거' : '선택'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('기업 검색 실패:', error);
+        listDiv.innerHTML = '<p style="color: red; text-align: center;">검색 실패</p>';
+      }
+    }
+
+    // 유저 선택/제거 토글
+    function togglePushUser(id, name, email) {
+      const index = selectedPushUsers.findIndex(u => u.id === id);
+      if (index >= 0) {
+        selectedPushUsers.splice(index, 1);
+      } else {
+        selectedPushUsers.push({ id, name, email });
+      }
+      updateSelectedUsersUI();
+      searchPushUsers(); // 리스트 갱신
+    }
+
+    // 기업 선택/제거 토글
+    function togglePushCompany(id, name, email) {
+      const index = selectedPushCompanies.findIndex(c => c.id === id);
+      if (index >= 0) {
+        selectedPushCompanies.splice(index, 1);
+      } else {
+        selectedPushCompanies.push({ id, name, email });
+      }
+      updateSelectedCompaniesUI();
+      searchPushCompanies(); // 리스트 갱신
+    }
+
+    // 선택된 유저 UI 업데이트
+    function updateSelectedUsersUI() {
+      const container = document.getElementById('selectedUsersContainer');
+      const countSpan = document.getElementById('selectedUserCount');
+
+      countSpan.textContent = `(${selectedPushUsers.length}명 선택됨)`;
+
+      if (selectedPushUsers.length === 0) {
+        container.innerHTML = '<span style="color: #999;">선택된 유저가 없습니다</span>';
+        return;
+      }
+
+      container.innerHTML = selectedPushUsers.map(user => `
+        <span style="background: #667eea; color: white; padding: 5px 10px; border-radius: 15px; font-size: 0.85em; display: inline-flex; align-items: center; gap: 5px;">
+          ${escapeHtml(user.name)} (${user.id})
+          <button type="button" onclick="removePushUser(${user.id})" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.1em; line-height: 1;">×</button>
+        </span>
+      `).join('');
+    }
+
+    // 선택된 기업 UI 업데이트
+    function updateSelectedCompaniesUI() {
+      const container = document.getElementById('selectedCompaniesContainer');
+      const countSpan = document.getElementById('selectedCompanyCount');
+
+      countSpan.textContent = `(${selectedPushCompanies.length}개 선택됨)`;
+
+      if (selectedPushCompanies.length === 0) {
+        container.innerHTML = '<span style="color: #999;">선택된 기업이 없습니다</span>';
+        return;
+      }
+
+      container.innerHTML = selectedPushCompanies.map(company => `
+        <span style="background: #667eea; color: white; padding: 5px 10px; border-radius: 15px; font-size: 0.85em; display: inline-flex; align-items: center; gap: 5px;">
+          ${escapeHtml(company.name)} (${company.id})
+          <button type="button" onclick="removePushCompany(${company.id})" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.1em; line-height: 1;">×</button>
+        </span>
+      `).join('');
+    }
+
+    // 유저 제거
+    function removePushUser(id) {
+      selectedPushUsers = selectedPushUsers.filter(u => u.id !== id);
+      updateSelectedUsersUI();
+      searchPushUsers(); // 리스트 갱신
+    }
+
+    // 기업 제거
+    function removePushCompany(id) {
+      selectedPushCompanies = selectedPushCompanies.filter(c => c.id !== id);
+      updateSelectedCompaniesUI();
+      searchPushCompanies(); // 리스트 갱신
+    }
+
     // 푸시 전송
     async function sendPush(event) {
       event.preventDefault();
@@ -1520,22 +1738,51 @@
       const body = document.getElementById('pushBody').value;
 
       const alertDiv = document.getElementById('pushAlert');
+
+      // 선택된 유저/기업 검증
+      if (type === 'selected_users' && selectedPushUsers.length === 0) {
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 최소 1명의 유저를 선택하세요</div>';
+        return;
+      }
+      if (type === 'selected_companies' && selectedPushCompanies.length === 0) {
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 최소 1개의 기업을 선택하세요</div>';
+        return;
+      }
+
       alertDiv.innerHTML = '<div class="loading">전송 중...</div>';
 
       try {
+        const requestBody = { type, title, body };
+
+        // 선택된 유저/기업 ID 추가
+        if (type === 'selected_users') {
+          requestBody.userIds = selectedPushUsers.map(u => u.id);
+        }
+        if (type === 'selected_companies') {
+          requestBody.companyIds = selectedPushCompanies.map(c => c.id);
+        }
+
         const response = await fetch(`${API_BASE}/push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type, title, body })
+          body: JSON.stringify(requestBody)
         });
 
         const result = await response.json();
 
         if (response.ok) {
-          alertDiv.innerHTML = `<div class="alert alert-success">
-            ✅ 전송 완료! (성공: ${result.successCount}, 실패: ${result.failCount})
-          </div>`;
+          let message = `✅ 전송 완료! (푸시 성공: ${result.successCount}, 실패: ${result.failCount})`;
+          if (result.inAppNotificationCount > 0) {
+            message += `<br>📱 앱 내 알림: ${result.inAppNotificationCount}명에게 저장됨`;
+          }
+          alertDiv.innerHTML = `<div class="alert alert-success">${message}</div>`;
           document.getElementById('pushForm').reset();
+          // 선택 목록 초기화
+          selectedPushUsers = [];
+          selectedPushCompanies = [];
+          updateSelectedUsersUI();
+          updateSelectedCompaniesUI();
+          onPushTypeChange();
         } else {
           alertDiv.innerHTML = `<div class="alert alert-error">❌ ${result.error}</div>`;
         }
