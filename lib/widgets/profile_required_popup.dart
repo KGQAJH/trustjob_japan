@@ -89,18 +89,14 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
   /// 유저 프로필 상태 로드
   Future<void> _loadUserProfileStatus() async {
     try {
-      debugPrint('🔍 [ProfilePopup] userId: ${widget.userId}');
 
       // 1. user_career_input2/getJobData API 호출 (희망 직종, 희망 지역)
       final jobPrefUrl = '${AppConfig.apiBaseUrl}/user_career_input2/getJobData/${widget.userId}';
-      debugPrint('🔍 [ProfilePopup] getJobData URL: $jobPrefUrl');
 
       final jobPrefResponse = await http.get(
         Uri.parse(jobPrefUrl),
       ).timeout(const Duration(seconds: 5));
 
-      debugPrint('🔍 [ProfilePopup] getJobData status: ${jobPrefResponse.statusCode}');
-      debugPrint('🔍 [ProfilePopup] getJobData body: ${jobPrefResponse.body}');
 
       if (!mounted) return;
 
@@ -114,14 +110,12 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
           _hasJob = jobs != null &&
               ((jobs is List && jobs.isNotEmpty) ||
                (jobs is String && jobs.isNotEmpty && jobs != '[]'));
-          debugPrint('🔍 [ProfilePopup] jobs: $jobs, _hasJob: $_hasJob');
 
           // 희망 지역 체크
           final locations = data['locations'];
           _hasLocation = locations != null &&
               ((locations is List && locations.isNotEmpty) ||
                (locations is String && locations.isNotEmpty && locations != '[]'));
-          debugPrint('🔍 [ProfilePopup] locations: $locations, _hasLocation: $_hasLocation');
         }
       }
 
@@ -129,20 +123,16 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
 
       // 2. user_career_input3/getKeywordData API 호출 (경력, MBTI, 성격/어필)
       final keywordsUrl = '${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/${widget.userId}';
-      debugPrint('🔍 [ProfilePopup] getKeywordData URL: $keywordsUrl');
 
       final keywordsResponse = await http.get(
         Uri.parse(keywordsUrl),
       ).timeout(const Duration(seconds: 5));
 
-      debugPrint('🔍 [ProfilePopup] getKeywordData status: ${keywordsResponse.statusCode}');
-      debugPrint('🔍 [ProfilePopup] getKeywordData body: ${keywordsResponse.body}');
 
       if (!mounted) return;
 
       if (keywordsResponse.statusCode == 200) {
         final result = jsonDecode(keywordsResponse.body);
-        debugPrint('🔍 [ProfilePopup] result ok: ${result['ok']}, data: ${result['data']}');
 
         if (result['ok'] == true && result['data'] != null) {
           final data = result['data'];
@@ -152,28 +142,23 @@ class _ProfileRequiredPopupContentState extends State<_ProfileRequiredPopupConte
           _hasCareer = jobExp != null &&
               ((jobExp is List && jobExp.isNotEmpty) ||
                (jobExp is String && jobExp.isNotEmpty && jobExp != '[]'));
-          debugPrint('🔍 [ProfilePopup] job_experience: $jobExp, _hasCareer: $_hasCareer');
 
           // MBTI 체크
           final mbti = data['mbti'];
           _hasMbti = mbti != null &&
               ((mbti is List && mbti.isNotEmpty) ||
                (mbti is String && mbti.toString().trim().isNotEmpty && mbti != '[]'));
-          debugPrint('🔍 [ProfilePopup] mbti: $mbti, _hasMbti: $_hasMbti');
 
           // 성격/어필 (appeal_status) 체크
           final appealStatus = data['appeal_status'];
           _hasAppeal = appealStatus != null &&
               ((appealStatus is List && appealStatus.isNotEmpty) ||
                (appealStatus is String && appealStatus.isNotEmpty && appealStatus != '[]'));
-          debugPrint('🔍 [ProfilePopup] appeal_status: $appealStatus, _hasAppeal: $_hasAppeal');
         }
       }
 
-      debugPrint('🔍 [ProfilePopup] 최종 결과 - hasJob: $_hasJob, hasLocation: $_hasLocation, hasCareer: $_hasCareer, hasMbti: $_hasMbti, hasAppeal: $_hasAppeal');
     } catch (e) {
       // 오류 발생 시 모두 미입력 상태로 유지
-      debugPrint('❌ [ProfilePopup] 프로필 상태 로드 오류: $e');
     }
   }
 

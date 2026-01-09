@@ -326,7 +326,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   Future<void> _loadCorpIdAndFetch() async {
     final prefs = await SharedPreferences.getInstance();
     _corpId = prefs.getString('corpId') ?? '';
-    print('🔍 [category_user_page] Loaded corpId: $_corpId');
     await _fetchCompanies();
     await _checkCorpProfile(); // ✅ 프로필 체크
   }
@@ -359,11 +358,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   Future<void> _fetchCompanies() async {
     try {
       // ✅ corpId를 쿼리 파라미터로 전달 (hasApplied 조회용)
-      print('🔍 [category_user_page] Fetching with corpId: $_corpId');
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/alluser?corpId=$_corpId'),
       );
-      print('🔍 [category_user_page] Response status: ${response.statusCode}');
 
       if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
 
@@ -372,7 +369,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         final List<dynamic> data = jsonResponse['data'];
         // 🔍 디버깅: hasApplied 값 확인
         for (var user in data.take(5)) {
-          print('🔍 User ${user['id']} (${user['name']}): hasApplied = ${user['hasApplied']}');
         }
         setState(() {
           _userList = data.cast<Map<String, dynamic>>();

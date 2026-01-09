@@ -517,10 +517,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     try {
       // ✅ _user에서 이미지 URL 가져오기 (서버에서 로드된 데이터 우선)
       final imageUrl = _user['userImage1'] ?? widget.userData['userImage1'];
-      print('[관상분석] userId: ${widget.userId}, imageUrl: $imageUrl');
 
       if (imageUrl == null || imageUrl.toString().isEmpty) {
-        print('[관상분석] 이미지 URL 없음 - 분석 중단');
         return;
       }
 
@@ -530,10 +528,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       // 1) 이미지 다운로드 -> 임시 파일로 저장
       // Pre-signed URL은 헤더 없이 요청해야 서명 검증 통과
       final response = await http.get(Uri.parse(imageUrl));
-      print('[관상분석] 이미지 다운로드 상태: ${response.statusCode}, 크기: ${response.bodyBytes.length} bytes');
 
       if (response.statusCode != 200) {
-        print('[관상분석] 이미지 다운로드 실패');
         return;
       }
       final bytes = response.bodyBytes;
@@ -552,10 +548,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       // 3) 이미지 분석
       final inputImage = InputImage.fromFile(file);
       final faces = await faceDetector.processImage(inputImage);
-      print('[관상분석] 감지된 얼굴 수: ${faces.length}');
 
       if (faces.isEmpty) {
-        print('[관상분석] 얼굴 감지 실패');
         setState(() {
           faceScore = null;
           faceComment = "관상을 파악 할 수 없습니다.";
@@ -566,14 +560,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         final face = faces.first;
         // ✅ 얼굴 정보 디버깅
         final box = face.boundingBox;
-        print('[관상분석] 얼굴 boundingBox: width=${box.width}, height=${box.height}, ratio=${box.height / box.width}');
-        print('[관상분석] headEulerAngleY: ${face.headEulerAngleY}, headEulerAngleZ: ${face.headEulerAngleZ}');
-        print('[관상분석] smilingProbability: ${face.smilingProbability}');
-
         // face.dart의 calculateFortuneScore() 사용
         final result = calculateFortuneScore(face);
-        print('[관상분석] 분석 결과: totalScore=${result['totalScore']}, faceShapeScore=${result['faceShapeScore']}');
-        print('[관상분석] detailAnalysis: ${result['detailAnalysis']}');
+
 
         setState(() {
           faceScore = result['totalScore'] as int?;
@@ -600,7 +589,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
       faceDetector.close();
     } catch (e) {
-      print('[관상분석] 오류 발생: $e');
     }
   }
 

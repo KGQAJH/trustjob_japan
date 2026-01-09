@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/function/back_act_btn.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart';
 import 'package:trustjob/input_data/corp/0_upload_shape.dart';
-import 'package:trustjob/account/sns/account_sns_unified.dart';
 
 class TopNavigationBarNomalFormMain extends StatefulWidget {
   final String title;
@@ -107,25 +106,6 @@ class _TopNavigationBarNomalFormState
                 ),
                 Row(
                   children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AccountSnsUnified(),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        '임시',
-                        style: TextStyle(
-                          fontFamily: 'NotoSansKR',
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFEAB349),
-                        ),
-                      ),
-                    ),
                     if (widget.onReportModeChanged != null)
                       IconButton(
                         icon: SvgPicture.asset(
