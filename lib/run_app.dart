@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'dart:io';
@@ -975,19 +974,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               ),
             ),
 
-            // ② Lottie 로딩 애니메이션 (화면 중앙)
-            Center(
-              child: SizedBox(
-                width: 100,
-                height: 100,
-                child: Lottie.asset(
-                  'assets/lottie/loading_ui.json',
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-
-            // ③ 동영상 (화면 하단)
+            // ② 동영상 (화면 하단)
             if (_isVideoInitialized && _videoController != null)
               Positioned(
                 bottom: 0,
