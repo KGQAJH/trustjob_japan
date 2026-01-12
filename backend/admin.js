@@ -885,13 +885,14 @@ router.get('/push/search-companies', async (req, res) => {
 
   try {
     const searchTerm = `%${search.trim()}%`;
+    const searchId = parseInt(search.trim(), 10);
     const [companies] = await db.query(
-      `SELECT id, company_name, username, phone, marketing_terms
+      `SELECT id, business_name AS company_name, username, companyphonenumber AS phone, marketing_terms
        FROM company
-       WHERE company_name LIKE ? OR username LIKE ? OR id LIKE ?
+       WHERE business_name LIKE ? OR username LIKE ? OR companyphonenumber LIKE ? OR id = ?
        ORDER BY id DESC
        LIMIT 50`,
-      [searchTerm, searchTerm, searchTerm]
+      [searchTerm, searchTerm, searchTerm, isNaN(searchId) ? -1 : searchId]
     );
 
     res.json({ companies });
