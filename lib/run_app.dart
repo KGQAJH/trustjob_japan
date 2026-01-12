@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:video_player/video_player.dart'; // ✅ 동영상 플레이어 추가
 import 'ads/full_overlay_ads.dart';
 import 'login.dart';
 import 'main.dart' as main_file;
@@ -52,6 +53,10 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
   // 앱 버전 정보
   String _appVersion = '';
+
+  // ✅ 동영상 플레이어 컨트롤러
+  VideoPlayerController? _videoController;
+  bool _isVideoInitialized = false;
 
   // 사전 로드된 네비게이션 정보
   Widget? _targetPage;
@@ -911,12 +916,43 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       parent: _controller,
       curve: Curves.easeInOut,
     );
+
+    // ✅ 동영상 초기화
+    _initializeVideo();
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _videoController?.dispose(); // ✅ 동영상 컨트롤러 해제
     super.dispose();
+  }
+
+  // ✅ 동영상 초기화 및 재생
+  Future<void> _initializeVideo() async {
+    try {
+      // assets에서 동영상 로드
+      _videoController = VideoPlayerController.asset('assets/videos/splash_video.mp4')
+        ..setLooping(true) // 루프 재생
+        ..setVolume(0.0); // 음소거
+
+      await _videoController!.initialize();
+
+      if (mounted) {
+        setState(() {
+          _isVideoInitialized = true;
+        });
+        // 동영상 재생 시작
+        _videoController!.play();
+      }
+    } catch (e) {
+      // 동영상 로드 실패 시 무시 (이미지만 표시)
+      if (mounted) {
+        setState(() {
+          _isVideoInitialized = false;
+        });
+      }
+    }
   }
 
   final Color mainColor = Colors.black;
@@ -951,11 +987,55 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               ),
             ),
 
-            // ③ 앱 버전 정보 (좌측 상단)
+            // ③ 동영상 (화면 하단)
+            if (_isVideoInitialized && _videoController != null)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: MediaQuery.of(context).size.height * 0.3, // 화면 높이의 30%
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    alignment: Alignment.bottomCenter,
+                    child: SizedBox(
+                      width: _videoController!.value.size.width,
+                      height: _videoController!.value.size.height,
+                      child: VideoPlayer(_videoController!),
+                    ),
+                  ),
+                ),
+              ),
+
+            // ④ 동영상 상단 경계에서 위로 올라가는 검은색 그라데이션
+            if (_isVideoInitialized && _videoController != null)
+              Positioned(
+                bottom: MediaQuery.of(context).size.height * 0.3, // 동영상 상단 경계
+                left: 0,
+                right: 0,
+                child: Container(
+                  height: 30.h, // 그라데이션 높이
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter, // 위쪽 (이미지 쪽)
+                      end: Alignment.bottomCenter, // 아래쪽 (동영상 상단 경계)
+                      colors: [
+                        Colors.black.withOpacity(0.0), // 상단: 완전 투명 (이미지 보임)
+                        Colors.black.withOpacity(0.15), // 중간: 약간 어둡게 (더 연하게)
+                        Colors.black.withOpacity(0.3), // 하단: 더 어둡게 (더 연하게)
+                      ],
+                      stops: const [0.0, 0.5, 1.0], // 그라데이션 위치
+                    ),
+                  ),
+                ),
+              ),
+
+            // ④ 앱 버전 정보 (좌측 상단)
             if (_appVersion.isNotEmpty)
               Positioned(
-                top: 50,
-                left: 20,
+                top: 50.h,
+                left: 20.w,
                 child: Text(
                   'v$_appVersion',
                   style: TextStyle(

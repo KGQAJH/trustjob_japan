@@ -558,67 +558,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   }
 
   Widget _buildAutoFilledInfo() {
-    List<Widget> autoFields = [];
-
-    // 대표자명 자동 입력 표시
-    if (ownerNameAutoFilled && ownerNameController.text.isNotEmpty) {
-      autoFields.add(
-        Container(
-          padding: EdgeInsets.all(12.w),
-          margin: EdgeInsets.only(bottom: 8.h),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(color: Colors.blue.shade200),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.blue, size: 20.sp),
-              SizedBox(width: 8.w),
-              Text('${_getSnsDisplayName()}에서 가져온 대표자명: ${ownerNameController.text}',
-                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.blue.shade700)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (phoneAutoFilled && phoneController.text.isNotEmpty) {
-      autoFields.add(
-        Container(
-          padding: EdgeInsets.all(12.w),
-          margin: EdgeInsets.only(bottom: 8.h),
-          decoration: BoxDecoration(
-            color: Colors.green.shade50,
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(color: Colors.green.shade200),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.green, size: 20.sp),
-              SizedBox(width: 8.w),
-              Text('${_getSnsDisplayName()}에서 가져온 휴대폰: ${phoneController.text}',
-                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.green.shade700)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // 생년월일, 성별, 국적은 SNS 업체 회원가입에서 불필요하므로 제거
-
-    if (autoFields.isNotEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('자동 입력된 정보', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.bold)),
-          SizedBox(height: 8.h),
-          ...autoFields,
-          SizedBox(height: 16.h),
-        ],
-      );
-    }
-
+    // ✅ SNS에서 가져온 정보는 백엔드로 전송되지만 UI에는 노출하지 않음
     return const SizedBox.shrink();
   }
 

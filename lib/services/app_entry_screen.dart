@@ -31,6 +31,9 @@ import '../my_profile/user/profile_user.dart'; // ✅ 유저 프로필 페이지
 import '../my_profile/corp/profile_corp.dart'; // ✅ 기업 프로필 페이지
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import '../services/server_monitor.dart';
+// ✅ 추가: 정보 누락 체크 및 팝업
+import '../services/input_data_checker.dart';
+import '../components/popup/input_data_missing_popup.dart';
 // import '../components/popup/popup_login.dart'; // 사용 안 함
 import '../ads/ads_repository.dart';
 import 'proposal_notification_service.dart';
@@ -89,6 +92,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       await _prepareTargetScreen();
 
       if (!mounted) return;
+
+      // ✅ 자동 로그인 시 정보 누락 체크 및 팝업 표시
+      await _checkInputDataMissing();
 
       // ✅ 로딩 완료 후 광고 표시
       if (widget.showAdOnEnter && await OverlayFullAdsHelper.shouldShow()) {
@@ -1134,6 +1140,155 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// 입력 데이터 누락 체크 및 팝업 표시
+  Future<void> _checkInputDataMissing() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
+    final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    // 자동 로그인 상태가 아니면 체크하지 않음
+    if (!isLoggedIn) return;
+
+    InputDataCheckResult? checkResult;
+
+    if (userId != null && userId != "-1") {
+      // User 계정 체크
+      checkResult = await InputDataChecker.checkUserData(userId);
+    } else if (corpId != null && corpId != "-1") {
+      // Corp 계정 체크
+      checkResult = await InputDataChecker.checkCorpData(corpId);
+    }
+
+    if (checkResult == null) return;
+
+    // 우선순위에 따라 팝업 타입 결정
+    final popupType = checkResult.popupType;
+    if (popupType == null) return; // 팝업 표시 불필요
+
+    if (!mounted) return;
+
+    // 화면 이동 후 팝업 표시를 위해 약간의 지연
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    if (!mounted) return;
+
+    // 팝업 타입에 따라 표시
+    InputDataMissingPopupType popupTypeEnum;
+    switch (popupType) {
+      case 1:
+        popupTypeEnum = InputDataMissingPopupType.popup1;
+        break;
+      case 2:
+        popupTypeEnum = InputDataMissingPopupType.popup2;
+        break;
+      case 3:
+        popupTypeEnum = InputDataMissingPopupType.popup3;
+        break;
+      default:
+        return;
+    }
+
+    final userType = userId != null ? 'user' : 'corp';
+
+    // 입력 페이지로 이동하는 함수
+    void navigateToInputPage() {
+      if (checkResult?.targetRoute == null) return;
+
+      final route = checkResult!.targetRoute!;
+      
+      // User 경로 매핑
+      if (userType == 'user') {
+        switch (route) {
+          case '/career_user_input_0':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => UserCareerImage(userId: userId!),
+              ),
+            );
+            break;
+          case '/career_user_input_1':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => UserEducationInput(userId: userId!),
+              ),
+            );
+            break;
+          case '/career_user_input_1_2':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => UserCareerInput(userId: userId!),
+              ),
+            );
+            break;
+          case '/career_user_input_2':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserCareerInputJob(),
+              ),
+            );
+            break;
+          case '/career_user_input_2_2':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserCareerInputJobType(),
+              ),
+            );
+            break;
+          case '/career_user_input_3':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserCareerInputKeyWord(),
+              ),
+            );
+            break;
+        }
+      } else {
+        // Corp 경로 매핑
+        switch (route) {
+          case '/career_corp_input_0':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CorpCareerImage(corpId: corpId!),
+              ),
+            );
+            break;
+          case '/career_corp_input_1':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CorpCareerInput(corpId: corpId!),
+              ),
+            );
+            break;
+          case '/career_corp_input_3':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CorpCareerInputTarget(),
+              ),
+            );
+            break;
+        }
+      }
+    }
+
+    // 팝업 표시
+    await showInputDataMissingPopup(
+      context: context,
+      popupType: popupTypeEnum,
+      userType: userType,
+      onInputPressed: navigateToInputPage,
     );
   }
 }
