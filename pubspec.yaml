@@ -117,6 +117,7 @@ flutter:
     - assets/badges/shortform.svg
     - assets/app_splash.png
     - assets/app_splash2.png
+    - assets/videos/splash_video.mp4  # ✅ 스플래시 동영상 (8초)
     - assets/icon_img/fallback_logo.svg
     - assets/icon_img/match/no_img_user.png
     - assets/icon_img/match/no_img_corp.png

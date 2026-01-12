@@ -81,6 +81,11 @@ android {
             minifyEnabled false
             shrinkResources false
             // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+
+            // 네이티브 디버그 심볼 제거 비활성화
+            ndk {
+                debugSymbolLevel 'NONE'
+            }
         }
 
         debug {
