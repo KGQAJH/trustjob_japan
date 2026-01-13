@@ -25,6 +25,7 @@ class UserEducationInput extends StatefulWidget {
   final bool fileUploadOnly; // 파일 업로드 전용 모드
   final int? fileUploadStep; // 파일 업로드 스텝 (4: 졸업 증명서)
   final int? initialStep; // 초기 스텝 설정
+  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const UserEducationInput({
     Key? key,
@@ -34,6 +35,7 @@ class UserEducationInput extends StatefulWidget {
     this.fileUploadOnly = false,
     this.fileUploadStep,
     this.initialStep,
+    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override
@@ -1373,6 +1375,20 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   }
 
 
+  // ✅ 팝업 모드에서 필요한 정보만 입력했는지 체크
+  bool get _hasPopupRequiredData {
+    if (widget.popupType == 3) {
+      // 팝업3: 필수 정보 누락 - education 정보 필요 (최소한 최종학력)
+      return selectedLevel != null && selectedLevel!.isNotEmpty;
+    }
+    return false;
+  }
+
+  // ✅ 팝업 모드에서 완료 버튼 표시 여부
+  bool get _shouldShowCompleteButton {
+    return widget.popupType == 3 && stepIndex == 0 && _hasPopupRequiredData;
+  }
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -1425,6 +1441,12 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   // 다음 스텝으로 이동
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
+
+    // ✅ 팝업 모드일 때는 stepIndex를 증가시키지 않음 (완료 버튼 유지)
+    if (widget.popupType == 3 && stepIndex == 0 && _hasPopupRequiredData) {
+      // 팝업 모드에서 필요한 정보가 입력되었으면 완료 버튼이 표시되므로 여기서는 아무것도 하지 않음
+      return;
+    }
 
     // stepIndex 0 (최종학력)에서 미선택 시 건너뛰기 팝업 표시
     if (stepIndex == 0 && selectedLevel == null) {
@@ -1657,7 +1679,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     child: ElevatedButton(
                       onPressed: _isSaving || !_isNextButtonEnabled || _isOcrProcessing
                           ? null
-                          : (isLastStep
+                          : (_shouldShowCompleteButton || isLastStep
                               ? () async {
                               // 졸업증명서 DB 저장 (중복 방지)
                           if (!_isEducationFileSavedToDB && _certificateFile != null) {
@@ -1708,6 +1730,15 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                                 ),
                               );
                               Navigator.pop(context, true);
+                            }
+                            return;
+                          }
+
+                          // ✅ 팝업 모드일 때는 데일리 페이지로 돌아감 (education 정보만 필요하므로)
+                          if (widget.popupType == 3) {
+                            if (mounted) {
+                              // 팝업에서 이동한 경우 데일리 페이지로 돌아감
+                              Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/match_card_all_list');
                             }
                             return;
                           }
@@ -1787,9 +1818,11 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     }),
                   ),
                       child: Text(
-                        isLastStep
-                            ? "저장"
-                            : (_canSkipCurrentStep ? "생략하기" : "다음"),
+                        _shouldShowCompleteButton
+                            ? "완료"
+                            : (isLastStep
+                                ? "저장"
+                                : (_canSkipCurrentStep ? "생략하기" : "다음")),
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,

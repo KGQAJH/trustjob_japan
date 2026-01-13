@@ -32,11 +32,13 @@ class _PreviewItem {
 class CorpCareerImage extends StatefulWidget {
   final String corpId; // ✅ 이 줄 추가
   final bool isEditMode; // 프로필 편집 모드 (저장 후 이전 페이지로 돌아감)
+  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const CorpCareerImage({
     Key? key,
     required this.corpId,
     this.isEditMode = false,
+    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override

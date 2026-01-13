@@ -12,11 +12,13 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 class UserCareerInputJob extends StatefulWidget {
   final bool isEditMode;
   final Map<String, dynamic>? existingData;
+  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const UserCareerInputJob({
     Key? key,
     this.isEditMode = false,
     this.existingData,
+    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override
@@ -1144,6 +1146,20 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     );
   }
 
+  // ✅ 팝업 모드에서 필요한 정보만 입력했는지 체크
+  bool get _hasPopupRequiredData {
+    if (widget.popupType == 3) {
+      // 팝업3: 필수 정보 누락 - jobs, locations 정보 필요
+      return selectedLocations.isNotEmpty && selectedJobs.isNotEmpty;
+    }
+    return false;
+  }
+
+  // ✅ 팝업 모드에서 완료 버튼 표시 여부
+  bool get _shouldShowCompleteButton {
+    return widget.popupType == 3 && stepIndex == 1 && _hasPopupRequiredData;
+  }
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -1173,6 +1189,12 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
   // 다음 스텝으로 이동
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
+
+    // ✅ 팝업 모드일 때는 stepIndex를 증가시키지 않음 (완료 버튼 유지)
+    if (widget.popupType == 3 && stepIndex == 1 && _hasPopupRequiredData) {
+      // 팝업 모드에서 필요한 정보가 입력되었으면 완료 버튼이 표시되므로 여기서는 아무것도 하지 않음
+      return;
+    }
 
     // 소분류 선택 중이면 대분류 초기화하고 다음 스텝으로
     if (stepIndex == 0 && selectedMainLocation != null) {
@@ -1346,11 +1368,53 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                                 _isSaving = false;
                               });
 
+                              // ✅ 팝업 모드일 때는 데일리 페이지로 돌아감 (jobs, locations 정보만 필요하므로)
+                              if (widget.popupType == 3) {
+                                if (mounted) {
+                                  // 팝업에서 이동한 경우 데일리 페이지로 돌아감
+                                  Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/match_card_all_list');
+                                }
+                                return;
+                              }
+
                               if (mounted) {
                                 Navigator.of(context).push(_createCardRoute());
                               }
                             }
-                          : _nextStep),
+                          : (_shouldShowCompleteButton
+                              ? () async {
+                                  // ✅ 팝업 모드에서 완료 버튼 클릭 시
+                                  setState(() {
+                                    _isSaving = true;
+                                  });
+
+                                  try {
+                                    await _saveJobData();
+
+                                    setState(() {
+                                      _isSaving = false;
+                                    });
+
+                                    if (mounted) {
+                                      // 팝업에서 이동한 경우 데일리 페이지로 돌아감
+                                      Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/match_card_all_list');
+                                    }
+                                  } catch (e) {
+                                    setState(() {
+                                      _isSaving = false;
+                                    });
+
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                "저장 중 오류가 발생했습니다: $e")),
+                                      );
+                                    }
+                                  }
+                                }
+                              : _nextStep)),
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
                     shape: MaterialStateProperty.all(
@@ -1376,7 +1440,9 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                           ),
                         )
                       : Text(
-                          isLastStep ? "저장" : "다음",
+                          _shouldShowCompleteButton
+                              ? "완료"
+                              : (isLastStep ? "저장" : "다음"),
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

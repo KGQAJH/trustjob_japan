@@ -145,78 +145,229 @@ class InputDataChecker {
       }
 
       // 2. 전체 데이터 체크
-      final allDataResponse = await http.get(
-        Uri.parse('${AppConfig.apiBaseUrl}/user-data/all?userId=$userId'),
-      ).timeout(const Duration(seconds: 5));
+      // 주의: user-data/all 엔드포인트가 없을 수 있으므로, 개별 API를 사용합니다.
+      Map<String, dynamic> userData = {};
+      
+      // education 데이터 체크 (졸업 증명서 파일은 체크하지 않음)
+      try {
+        final eduResponse = await http.get(
+          Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/getEducation/$userId'),
+        ).timeout(const Duration(seconds: 3));
+        
+        if (eduResponse.statusCode == 200) {
+          final eduData = jsonDecode(eduResponse.body);
+          if (eduData['ok'] == true && eduData['data'] != null) {
+            userData['education'] = eduData['data'];
+            userData['user_education'] = eduData['data'];
+          }
+        }
+      } catch (e) {
+        // education 조회 실패 시 무시
+      }
+      
+      // jobs, locations 데이터 체크
+      try {
+        final jobPrefResponse = await http.get(
+          Uri.parse('${AppConfig.apiBaseUrl}/user_career_input2/getJobData/$userId'),
+        ).timeout(const Duration(seconds: 3));
+        
+        if (jobPrefResponse.statusCode == 200) {
+          final jobData = jsonDecode(jobPrefResponse.body);
+          if (jobData['ok'] == true && jobData['data'] != null) {
+            final jobPrefData = jobData['data'] as Map<String, dynamic>;
+            // API 응답 형식: { workTypes: [...], locations: [...], jobs: [...] }
+            userData['jobs'] = jobPrefData['jobs'];
+            userData['locations'] = jobPrefData['locations'];
+            userData['work_types'] = jobPrefData['workTypes']; // workTypes도 저장
+          }
+        }
+      } catch (e) {
+        // jobs, locations 조회 실패 시 무시
+      }
+      
+      // work_type 데이터 체크
+      try {
+        final keywordResponse = await http.get(
+          Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData?userId=$userId'),
+        ).timeout(const Duration(seconds: 3));
+        
+        if (keywordResponse.statusCode == 200) {
+          final keywordData = jsonDecode(keywordResponse.body);
+          if (keywordData['ok'] == true && keywordData['data'] != null) {
+            final kwData = keywordData['data'] as Map<String, dynamic>;
+            userData['work_type'] = kwData['work_type'];
+            userData['work_types'] = kwData['work_types'];
+            userData['mbti'] = kwData['mbti'];
+            userData['self_intro'] = kwData['self_intro'];
+            userData['additional_data'] = kwData['additional_data'];
+          }
+        }
+      } catch (e) {
+        // work_type 조회 실패 시 무시
+      }
 
       bool hasMatchingInfo = false; // 1,2,3,4 페이지 정보 (필수)
       bool hasIntroInfo = false; // 5,6,7 페이지 정보 (소개)
-      Map<String, dynamic>? userData; // 데이터 저장용
 
-      if (allDataResponse.statusCode == 200) {
-        final allData = jsonDecode(allDataResponse.body);
-        if (allData['ok'] == true && allData['data'] != null) {
-          userData = allData['data'] as Map<String, dynamic>;
-          final data = userData!;
-
-          // 필수 매칭 정보 체크 (1,2,3,4 페이지)
-          // user_information: education, career
-          // user_target: jobs, locations
-          // user_keywords: work_type
-          final hasEducation = data['education'] != null && data['education'].toString().trim().isNotEmpty;
-          final hasCareer = data['career'] != null && data['career'].toString().trim().isNotEmpty;
-          final hasJobs = data['jobs'] != null && 
-                         data['jobs'].toString().isNotEmpty && 
-                         data['jobs'].toString() != '[]';
-          final hasLocations = data['locations'] != null && 
-                              data['locations'].toString().isNotEmpty && 
-                              data['locations'].toString() != '[]';
-          final hasWorkType = data['work_type'] != null && 
-                             data['work_type'].toString().trim().isNotEmpty;
-
-          // 모든 필수 매칭 정보가 있어야 true
-          hasMatchingInfo = hasEducation && hasCareer && 
-                          hasJobs && hasLocations && hasWorkType;
-
-          // 소개 정보 체크 (5,6,7 페이지)
-          // user_keywords: mbti, self_intro
-          // user_additional: additional_data
-          final hasMbti = data['mbti'] != null && 
-                         data['mbti'].toString().trim().isNotEmpty;
-          final hasSelfIntro = data['self_intro'] != null && 
-                              data['self_intro'].toString().trim().isNotEmpty;
-          final hasAdditionalData = data['additional_data'] != null && 
-                                   data['additional_data'].toString().trim().isNotEmpty;
-
-          // 소개 정보는 하나라도 있으면 true
-          hasIntroInfo = hasMbti || hasSelfIntro || hasAdditionalData;
+      // 필수 매칭 정보 체크 (1,2,3,4 페이지)
+      // user_information: education (career는 선택사항 - 신입일 수 있음)
+      // user_target: jobs, locations
+      // user_keywords: work_type (또는 work_types)
+      // 주의: education 데이터만 체크하며, 졸업 증명서 파일 업로드는 선택사항이므로 체크하지 않음
+      
+      // education 체크 (배열 또는 객체일 수 있음)
+      bool hasEducation = false;
+      if (userData['education'] != null) {
+        if (userData['education'] is List) {
+          hasEducation = (userData['education'] as List).isNotEmpty;
+        } else if (userData['education'] is Map) {
+          hasEducation = (userData['education'] as Map).isNotEmpty;
+        } else {
+          final eduStr = userData['education'].toString().trim();
+          hasEducation = eduStr.isNotEmpty && eduStr != '[]' && eduStr != '{}' && eduStr != 'null';
+        }
+      }
+      // user_education 키도 체크 (배열)
+      if (!hasEducation && userData['user_education'] != null) {
+        if (userData['user_education'] is List) {
+          hasEducation = (userData['user_education'] as List).isNotEmpty;
+        }
+      }
+      
+      // jobs 체크 (배열 또는 문자열)
+      bool hasJobs = false;
+      if (userData['jobs'] != null) {
+        if (userData['jobs'] is List) {
+          final jobsList = userData['jobs'] as List;
+          hasJobs = jobsList.isNotEmpty && jobsList.any((item) => item != null && item.toString().trim().isNotEmpty);
+        } else {
+          final jobsStr = userData['jobs'].toString().trim();
+          hasJobs = jobsStr.isNotEmpty && jobsStr != '[]' && jobsStr != 'null' && jobsStr != '""';
+        }
+      }
+      
+      // locations 체크 (배열 또는 문자열)
+      bool hasLocations = false;
+      if (userData['locations'] != null) {
+        if (userData['locations'] is List) {
+          final locList = userData['locations'] as List;
+          hasLocations = locList.isNotEmpty && locList.any((item) => item != null && item.toString().trim().isNotEmpty);
+        } else {
+          final locStr = userData['locations'].toString().trim();
+          hasLocations = locStr.isNotEmpty && locStr != '[]' && locStr != 'null' && locStr != '""';
+        }
+      }
+      
+      // work_type 또는 work_types 체크
+      bool hasWorkType = false;
+      if (userData['work_type'] != null) {
+        if (userData['work_type'] is List) {
+          hasWorkType = (userData['work_type'] as List).isNotEmpty;
+        } else {
+          final workTypeStr = userData['work_type'].toString().trim();
+          hasWorkType = workTypeStr.isNotEmpty && workTypeStr != '[]' && workTypeStr != 'null';
+        }
+      }
+      // work_types 키도 체크
+      if (!hasWorkType && userData['work_types'] != null) {
+        if (userData['work_types'] is List) {
+          hasWorkType = (userData['work_types'] as List).isNotEmpty;
+        } else {
+          final workTypesStr = userData['work_types'].toString().trim();
+          hasWorkType = workTypesStr.isNotEmpty && workTypesStr != '[]' && workTypesStr != 'null';
         }
       }
 
+      // 모든 필수 매칭 정보가 있어야 true (경력은 선택사항이므로 제외)
+      hasMatchingInfo = hasEducation && 
+                      hasJobs && hasLocations && hasWorkType;
+
+      // 소개 정보 체크 (5,6,7 페이지)
+      // user_keywords: mbti, self_intro
+      // user_additional: additional_data
+      final hasMbti = userData['mbti'] != null && 
+                     userData['mbti'].toString().trim().isNotEmpty;
+      final hasSelfIntro = userData['self_intro'] != null && 
+                          userData['self_intro'].toString().trim().isNotEmpty;
+      final hasAdditionalData = userData['additional_data'] != null && 
+                               userData['additional_data'].toString().trim().isNotEmpty;
+
+      // 소개 정보는 하나라도 있으면 true
+      hasIntroInfo = hasMbti || hasSelfIntro || hasAdditionalData;
+
       // 우선순위에 따라 팝업 타입 결정
       String? targetRoute;
-      if (!hasMatchingInfo && userData != null) {
+      if (!hasMatchingInfo) {
         // 팝업3: 필수 매칭 정보 누락 (1,2,3,4 페이지)
-        // 가장 먼저 입력해야 할 페이지로 이동
-        final data = userData;
-        final hasEducation = data['education'] != null && data['education'].toString().trim().isNotEmpty;
-        final hasCareer = data['career'] != null && data['career'].toString().trim().isNotEmpty;
-        final hasJobs = data['jobs'] != null && 
-                       data['jobs'].toString().isNotEmpty && 
-                       data['jobs'].toString() != '[]';
-        final hasLocations = data['locations'] != null && 
-                            data['locations'].toString().isNotEmpty && 
-                            data['locations'].toString() != '[]';
-        final hasWorkType = data['work_type'] != null && 
-                           data['work_type'].toString().trim().isNotEmpty;
+        // 가장 먼저 입력해야 할 페이지로 이동 (경력은 선택사항이므로 제외)
+        // education 체크
+        bool hasEducationForRoute = false;
+        if (userData['education'] != null) {
+          if (userData['education'] is List) {
+            hasEducationForRoute = (userData['education'] as List).isNotEmpty;
+          } else if (userData['education'] is Map) {
+            hasEducationForRoute = (userData['education'] as Map).isNotEmpty;
+          } else {
+            final eduStr = userData['education'].toString().trim();
+            hasEducationForRoute = eduStr.isNotEmpty && eduStr != '[]' && eduStr != '{}' && eduStr != 'null';
+          }
+        }
+        if (!hasEducationForRoute && userData['user_education'] != null) {
+          if (userData['user_education'] is List) {
+            hasEducationForRoute = (userData['user_education'] as List).isNotEmpty;
+          }
+        }
+        
+        // jobs 체크
+        bool hasJobsForRoute = false;
+        if (userData['jobs'] != null) {
+          if (userData['jobs'] is List) {
+            final jobsList = userData['jobs'] as List;
+            hasJobsForRoute = jobsList.isNotEmpty && jobsList.any((item) => item != null && item.toString().trim().isNotEmpty);
+          } else {
+            final jobsStr = userData['jobs'].toString().trim();
+            hasJobsForRoute = jobsStr.isNotEmpty && jobsStr != '[]' && jobsStr != 'null' && jobsStr != '""';
+          }
+        }
+        
+        // locations 체크
+        bool hasLocationsForRoute = false;
+        if (userData['locations'] != null) {
+          if (userData['locations'] is List) {
+            final locList = userData['locations'] as List;
+            hasLocationsForRoute = locList.isNotEmpty && locList.any((item) => item != null && item.toString().trim().isNotEmpty);
+          } else {
+            final locStr = userData['locations'].toString().trim();
+            hasLocationsForRoute = locStr.isNotEmpty && locStr != '[]' && locStr != 'null' && locStr != '""';
+          }
+        }
+        
+        // work_type 또는 work_types 체크
+        bool hasWorkTypeForRoute = false;
+        if (userData['work_type'] != null) {
+          if (userData['work_type'] is List) {
+            hasWorkTypeForRoute = (userData['work_type'] as List).isNotEmpty;
+          } else {
+            final workTypeStr = userData['work_type'].toString().trim();
+            hasWorkTypeForRoute = workTypeStr.isNotEmpty && workTypeStr != '[]' && workTypeStr != 'null';
+          }
+        }
+        if (!hasWorkTypeForRoute && userData['work_types'] != null) {
+          if (userData['work_types'] is List) {
+            hasWorkTypeForRoute = (userData['work_types'] as List).isNotEmpty;
+          } else {
+            final workTypesStr = userData['work_types'].toString().trim();
+            hasWorkTypeForRoute = workTypesStr.isNotEmpty && workTypesStr != '[]' && workTypesStr != 'null';
+          }
+        }
 
-        if (!hasEducation) {
+        if (!hasEducationForRoute) {
           targetRoute = '/career_user_input_1'; // 1_input_school
-        } else if (!hasCareer) {
-          targetRoute = '/career_user_input_1_2'; // 2_input_career
-        } else if (!hasJobs || !hasLocations) {
-          targetRoute = '/career_user_input_2'; // 3_select_job_category
-        } else if (!hasWorkType) {
+        } else if (!hasJobsForRoute) {
+          targetRoute = '/career_user_input_2'; // 3_select_job_category (jobs 입력)
+        } else if (!hasLocationsForRoute) {
+          targetRoute = '/career_user_input_2'; // 3_select_job_category (locations 입력)
+        } else if (!hasWorkTypeForRoute) {
           targetRoute = '/career_user_input_2_2'; // 4_select_work_type
         } else {
           targetRoute = '/career_user_input_1'; // 기본값
@@ -245,4 +396,3 @@ class InputDataChecker {
     }
   }
 }
-

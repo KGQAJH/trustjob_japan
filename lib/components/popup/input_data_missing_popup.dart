@@ -14,17 +14,14 @@ Future<void> showInputDataMissingPopup({
   required InputDataMissingPopupType popupType,
   required String userType, // 'user' or 'corp'
   required VoidCallback onInputPressed,
-  VoidCallback? onClosePressed,
 }) {
   String title;
   String content;
-  bool showCloseButton;
 
   switch (popupType) {
     case InputDataMissingPopupType.popup1:
       title = '정보가 부족해요!';
       content = '매칭이 이루어지기 위한 정보가 부족한 상태에요! 😅\n아래 페이지에 이동하여 정보를 입력해주세요!';
-      showCloseButton = true;
       break;
     case InputDataMissingPopupType.popup2:
       if (userType == 'user') {
@@ -34,12 +31,10 @@ Future<void> showInputDataMissingPopup({
         title = '우리 업체를 소개해봐요!';
         content = '아직! 우리 회사에 대한 정보가 입력되지 않았어요!\n우리 회사에 대해 자세히 소개해주시면, 매칭 확률이 약 60% 증가합니다! 🤗';
       }
-      showCloseButton = true;
       break;
     case InputDataMissingPopupType.popup3:
       title = '필수 정보 누락';
       content = '매칭에 필요한 필수 정보가 입력되지 않았어요! 😥\n매칭 정보를 입력해야 일일 AI 매칭 콘텐츠를 이용가능합니다!';
-      showCloseButton = false; // 팝업3은 닫기 버튼 없음
       break;
   }
 
@@ -52,9 +47,7 @@ Future<void> showInputDataMissingPopup({
     builder: (context) => _InputDataMissingPopupContent(
       title: title,
       content: content,
-      showCloseButton: showCloseButton,
       onInputPressed: onInputPressed,
-      onClosePressed: onClosePressed ?? () => Navigator.pop(context),
     ),
   );
 }
@@ -62,16 +55,12 @@ Future<void> showInputDataMissingPopup({
 class _InputDataMissingPopupContent extends StatelessWidget {
   final String title;
   final String content;
-  final bool showCloseButton;
   final VoidCallback onInputPressed;
-  final VoidCallback onClosePressed;
 
   const _InputDataMissingPopupContent({
     required this.title,
     required this.content,
-    required this.showCloseButton,
     required this.onInputPressed,
-    required this.onClosePressed,
   });
 
   @override
@@ -114,91 +103,65 @@ class _InputDataMissingPopupContent extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 32.h),
-              // 버튼 영역
-              if (showCloseButton)
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 52.h,
-                        child: ElevatedButton(
-                          onPressed: onClosePressed,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey.shade200,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                          ),
-                          child: Text(
-                            '닫기',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'NotoSansKR',
-                              color: Colors.black87,
-                            ),
+              // 버튼 영역 (모든 팝업에 닫기 버튼 표시)
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 52.h,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(context); // 팝업 닫기
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.grey.shade200,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
                         ),
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: SizedBox(
-                        height: 52.h,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context); // 팝업 닫기
-                            onInputPressed(); // 입력 페이지로 이동
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEAB349),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                          ),
-                          child: Text(
-                            '입력하기',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'NotoSansKR',
-                              color: Colors.white,
-                            ),
+                        child: Text(
+                          '닫기',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.black87,
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                )
-              else
-                SizedBox(
-                  width: double.infinity,
-                  height: 52.h,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context); // 팝업 닫기
-                      onInputPressed(); // 입력 페이지로 이동
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEAB349),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                    ),
-                    child: Text(
-                      '입력하기',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'NotoSansKR',
-                        color: Colors.white,
                       ),
                     ),
                   ),
-                ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: SizedBox(
+                      height: 52.h,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(context); // 팝업 닫기
+                          onInputPressed(); // 입력 페이지로 이동
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFEAB349),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: Text(
+                          '입력하기',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
