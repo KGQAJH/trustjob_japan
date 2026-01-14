@@ -16,14 +16,12 @@ class CorpCareerInput extends StatefulWidget {
   final String corpId; // ✅ corpId 필드 추가
   final bool isEditMode; // 수정 모드 여부
   final Map<String, dynamic>? existingData; // 기존 데이터
-  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const CorpCareerInput({
     Key? key,
     required this.corpId,
     this.isEditMode = false,
     this.existingData,
-    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override

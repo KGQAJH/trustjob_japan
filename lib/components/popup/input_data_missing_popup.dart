@@ -20,20 +20,20 @@ Future<void> showInputDataMissingPopup({
 
   switch (popupType) {
     case InputDataMissingPopupType.popup1:
-      title = '정보가 부족해요!';
-      content = '매칭이 이루어지기 위한 정보가 부족한 상태에요! 😅\n아래 페이지에 이동하여 정보를 입력해주세요!';
+      title = '관심을 받지 못하고 있어요!';
+      content = '사진을 등록해서 이목을 끌어봐요! 😎';
       break;
     case InputDataMissingPopupType.popup2:
       if (userType == 'user') {
-        title = '나에 대해 소개해봐요!';
-        content = '아직! 회원님에 대한 정보가 입력되지 않았어요!\n회원님에 대해 자세히 소개해주시면, 매칭 확률이 약 60% 증가합니다! 🤗';
+        title = '매칭 피드백!';
+        content = '아직! 회원님에 대한 추가 정보가 입력되지 않았어요!\n회원님에 대해 자세히 소개해주시면, 매칭 확률이 약 60% 증가합니다! 🤗';
       } else {
-        title = '우리 업체를 소개해봐요!';
-        content = '아직! 우리 회사에 대한 정보가 입력되지 않았어요!\n우리 회사에 대해 자세히 소개해주시면, 매칭 확률이 약 60% 증가합니다! 🤗';
+        title = '매칭 피드백!';
+        content = '아직! 우리 회사에 대한 추가 정보가 입력되지 않았어요!\n우리 회사에 대해 자세히 소개해주시면, 매칭 확률이 약 60% 증가합니다! 🤗';
       }
       break;
     case InputDataMissingPopupType.popup3:
-      title = '필수 정보 누락';
+      title = '필수 정보 누락!';
       content = '매칭에 필요한 필수 정보가 입력되지 않았어요! 😥\n매칭 정보를 입력해야 일일 AI 매칭 콘텐츠를 이용가능합니다!';
       break;
   }
@@ -52,7 +52,7 @@ Future<void> showInputDataMissingPopup({
   );
 }
 
-class _InputDataMissingPopupContent extends StatelessWidget {
+class _InputDataMissingPopupContent extends StatefulWidget {
   final String title;
   final String content;
   final VoidCallback onInputPressed;
@@ -62,6 +62,38 @@ class _InputDataMissingPopupContent extends StatelessWidget {
     required this.content,
     required this.onInputPressed,
   });
+
+  @override
+  State<_InputDataMissingPopupContent> createState() => _InputDataMissingPopupContentState();
+}
+
+class _InputDataMissingPopupContentState extends State<_InputDataMissingPopupContent>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animationController;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.15,
+    ).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeInOut,
+    ));
+    _animationController.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,20 +113,28 @@ class _InputDataMissingPopupContent extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 타이틀
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.black,
-                ),
+              // 타이틀 (애니메이션 적용)
+              AnimatedBuilder(
+                animation: _scaleAnimation,
+                builder: (context, child) {
+                  return Transform.scale(
+                    scale: _scaleAnimation.value,
+                    child: Text(
+                      widget.title,
+                      style: TextStyle(
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.black,
+                      ),
+                    ),
+                  );
+                },
               ),
               SizedBox(height: 16.h),
               // 내용
               Text(
-                content,
+                widget.content,
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontFamily: 'NotoSansKR',
@@ -139,7 +179,7 @@ class _InputDataMissingPopupContent extends StatelessWidget {
                       child: ElevatedButton(
                         onPressed: () {
                           Navigator.pop(context); // 팝업 닫기
-                          onInputPressed(); // 입력 페이지로 이동
+                          widget.onInputPressed(); // MY 페이지로 이동
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFEAB349),

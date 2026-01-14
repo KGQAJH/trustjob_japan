@@ -731,7 +731,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 ),
               ),
 
-            // ④ 동영상 상단 경계에서 위로 올라가는 검은색 그라데이션
+            // ④ 동영상 상단 경계에서 위로 올라가는 노란색 그라데이션 (연하다가 강하게)
             if (_isVideoInitialized && _videoController != null)
               Positioned(
                 bottom: MediaQuery.of(context).size.height * 0.3, // 동영상 상단 경계
@@ -741,14 +741,15 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                   height: 30.h, // 그라데이션 높이
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter, // 위쪽 (이미지 쪽)
-                      end: Alignment.bottomCenter, // 아래쪽 (동영상 상단 경계)
+                      begin: Alignment.topCenter, // 위쪽 (이미지 쪽) - 연하게 시작
+                      end: Alignment.bottomCenter, // 아래쪽 (동영상 상단 경계) - 강하게 끝
                       colors: [
-                        Colors.black.withOpacity(0.0), // 상단: 완전 투명 (이미지 보임)
-                        Colors.black.withOpacity(0.15), // 중간: 약간 어둡게 (더 연하게)
-                        Colors.black.withOpacity(0.3), // 하단: 더 어둡게 (더 연하게)
+                        Color(0xFFEAB349).withOpacity(0.0), // 상단: 완전 투명 (연함)
+                        Color(0xFFEAB349).withOpacity(0.1), // 중간 상단: 약간 노란색
+                        Color(0xFFEAB349).withOpacity(0.25), // 중간 하단: 중간 노란색
+                        Color(0xFFEAB349).withOpacity(0.4), // 하단: 더 진한 노란색 (강함)
                       ],
-                      stops: const [0.0, 0.5, 1.0], // 그라데이션 위치
+                      stops: const [0.0, 0.3, 0.7, 1.0], // 그라데이션 위치 (더 부드럽게)
                     ),
                   ),
                 ),

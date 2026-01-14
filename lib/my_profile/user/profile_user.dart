@@ -45,6 +45,10 @@ class _UserProfileState extends State<UserProfile>
   late String currentUserType;
   bool isNavigatingToHrm = false;
   
+  // 스크롤 관련 상태
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+  
   // 스켈레톤 UI 애니메이션 컨트롤러
   late AnimationController _shimmerController;
   late Animation<double> _shimmerAnimation;
@@ -151,6 +155,8 @@ class _UserProfileState extends State<UserProfile>
         curve: Curves.easeInOut,
       ),
     );
+    
+    _scrollController.addListener(_handleScroll);
     
     fetchUserData(widget.userId);
 
@@ -436,8 +442,20 @@ class _UserProfileState extends State<UserProfile>
     }
   }
 
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _scrollController.dispose();
     _shimmerController.dispose();
     super.dispose();
   }
@@ -564,47 +582,84 @@ class _UserProfileState extends State<UserProfile>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 50; // dynamicTopPadding + title area
+    final double gradientTop = navHeight - 2; // 네비게이션 바와 약간 겹치도록 조정
+
     return Scaffold(
         bottomNavigationBar: BottomNavigationBarWidget(
           selectedMenu: 'MY',
           currentUserType: 'user',
         ),
         backgroundColor: Colors.white,
-        body: Column(children: [
-          TopNavigationBarNomalFormInfo(
-            title: "내 정보",
-            currentUserType: 'user',
-            onBack: () {
-              // ✅ 팝업에서 왔으면 홈 화면으로 이동
-              if (widget.fromPopup) {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => MatchCardAllList(
-                      userId: widget.userId,
-                      title: '데일리',
-                      currentUserType: 'user',
+        body: Stack(
+          children: [
+            // 스크롤 컨텐츠
+            Column(children: [
+              TopNavigationBarNomalFormInfo(
+                title: "내 정보",
+                currentUserType: 'user',
+                isScrolled: _isScrolled,
+                onBack: () {
+                  // ✅ 팝업에서 왔으면 홈 화면으로 이동
+                  if (widget.fromPopup) {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => MatchCardAllList(
+                          userId: widget.userId,
+                          title: '데일리',
+                          currentUserType: 'user',
+                        ),
+                      ),
+                    );
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+              Expanded(
+                child: isLoading
+                    ? _buildSkeletonUI(context)
+                    : SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          children: [
+                            _buildUserImage(context),
+                            const SizedBox(height: 20),
+                            _buildUserDetails(context),
+                          ],
+                        ),
+                      ),
+              ),
+            ]),
+            // 그라데이션 오버레이 (스크롤 시에만 표시, 네비게이션 바 바로 아래)
+            if (_isScrolled)
+              Positioned(
+                top: gradientTop,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFEAB349).withOpacity(0.15),
+                          Colors.white.withOpacity(0.0),
+                        ],
+                      ),
                     ),
                   ),
-                );
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          Expanded(
-            child: isLoading
-                ? _buildSkeletonUI(context)
-                : SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        _buildUserImage(context),
-                        const SizedBox(height: 20),
-                        _buildUserDetails(context),
-                      ],
-                    ),
-                  ),
-          ),
-        ]));
+                ),
+              ),
+          ],
+        ));
   }
 
   Widget _buildUserImage(BuildContext context) {

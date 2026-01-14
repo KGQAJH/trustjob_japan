@@ -13,13 +13,11 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 class UserCareerInputJobType extends StatefulWidget {
   final bool isEditMode;
   final Map<String, dynamic>? existingData;
-  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const UserCareerInputJobType({
     Key? key,
     this.isEditMode = false,
     this.existingData,
-    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override
@@ -171,12 +169,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
         // 수정 모드면 Navigator 이동 생략 (호출부에서 처리)
         if (widget.isEditMode) return;
 
-        // ✅ 팝업 모드일 때는 데일리 페이지로 돌아감 (work_type만 필요하므로)
-        if (widget.popupType == 3) {
-          // 팝업에서 이동한 경우 데일리 페이지로 돌아감
-          Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/match_card_all_list');
-          return;
-        }
 
         Navigator.pushReplacement(
           context,
@@ -529,19 +521,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
     );
   }
 
-  // ✅ 팝업 모드에서 필요한 정보만 입력했는지 체크
-  bool get _hasPopupRequiredData {
-    if (widget.popupType == 3) {
-      // 팝업3: 필수 정보 누락 - work_type만 필요
-      return _selectedWorkTypes.isNotEmpty;
-    }
-    return false;
-  }
-
-  // ✅ 팝업 모드에서 완료 버튼 표시 여부
-  bool get _shouldShowCompleteButton {
-    return widget.popupType == 3 && stepIndex == 0 && _hasPopupRequiredData;
-  }
 
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
@@ -563,11 +542,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
 
-    // ✅ 팝업 모드일 때는 stepIndex를 증가시키지 않음 (완료 버튼 유지)
-    if (widget.popupType == 3 && stepIndex == 0 && _hasPopupRequiredData) {
-      // 팝업 모드에서 필요한 정보가 입력되었으면 완료 버튼이 표시되므로 여기서는 아무것도 하지 않음
-      return;
-    }
 
     // stepIndex 0 (근무형태)에서 미선택 시 건너뛰기 팝업 표시
     if (stepIndex == 0 && _selectedWorkTypes.isEmpty) {
@@ -744,7 +718,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
                         child: ElevatedButton(
                           onPressed: _isSaving || !_isNextButtonEnabled
                               ? null
-                              : (_shouldShowCompleteButton || isLastStep
+                              : (isLastStep
                                   ? () async {
                                       if (_isSaving) return;
                                       setState(() {
@@ -764,17 +738,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
                                 return;
                               }
 
-                              // ✅ 팝업 모드일 때는 필요한 정보만 입력했으면 데일리 페이지로 돌아감
-                              if (widget.popupType == 3 && _hasPopupRequiredData) {
-                                setState(() {
-                                  _isSaving = false;
-                                });
-                                if (mounted) {
-                                  // 팝업에서 이동한 경우 데일리 페이지로 돌아감
-                                  Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/match_card_all_list');
-                                }
-                                return;
-                              }
 
                               setState(() {
                                 _isSaving = false;
@@ -810,11 +773,9 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
                           ),
                         )
                           : Text(
-                              _shouldShowCompleteButton
-                                  ? "완료"
-                                  : (isLastStep
-                                      ? "저장"
-                                      : (_canSkipCurrentStep ? "생략하기" : "다음")),
+                              (isLastStep
+                                  ? "저장"
+                                  : (_canSkipCurrentStep ? "생략하기" : "다음")),
                               style: TextStyle(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w700,

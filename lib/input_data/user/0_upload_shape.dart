@@ -42,7 +42,6 @@ class UserCareerImage extends StatefulWidget {
   final bool fileUploadOnly; // 파일 업로드 전용 모드
   final bool isEditMode; // 프로필 편집 모드 (저장 후 이전 페이지로 돌아감)
   final bool requireImageForApply; // ✅ 지원하기 플로우: 최소 1장 필수
-  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const UserCareerImage({
     Key? key,
@@ -51,7 +50,6 @@ class UserCareerImage extends StatefulWidget {
     this.fileUploadOnly = false,
     this.isEditMode = false,
     this.requireImageForApply = false, // ✅ 기본값 false (일반 모드)
-    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override
@@ -373,6 +371,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         return;
       }
 
+
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
@@ -527,19 +526,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     }
   }
 
-  // ✅ 팝업 모드에서 필요한 정보만 입력했는지 체크
-  bool get _hasPopupRequiredData {
-    if (widget.popupType == 1) {
-      // 팝업1: 이미지 정보만 필요 (id_photo 필수)
-      return idPhotoPath != null && idPhotoPath!.isNotEmpty;
-    }
-    return false;
-  }
-
-  // ✅ 팝업 모드에서 완료 버튼 표시 여부
-  bool get _shouldShowCompleteButton {
-    return widget.popupType != null && _hasPopupRequiredData;
-  }
 
   // 외부에서 호출할 수 있는 public 메서드
   Future<void> saveDataToServer() async {
@@ -564,12 +550,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           return;
         }
 
-        // ✅ 팝업 모드일 때는 필요한 정보만 입력했으면 데일리 페이지로 돌아감
-        if (widget.popupType != null && _hasPopupRequiredData) {
-          // 팝업에서 이동한 경우 데일리 페이지로 돌아감
-          Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/match_card_all_list');
-          return;
-        }
 
         setState(() {
           _currentStep = CareerInputStep.shortform;
@@ -1212,11 +1192,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   /// 저장된 진행 상태 확인 및 해당 페이지로 이동
   Future<void> _checkAndNavigateToSavedProgress() async {
     // fileUploadOnly 모드거나 initialStep이 지정된 경우 또는 requireImageForApply 모드인 경우 체크하지 않음
-    if (widget.fileUploadOnly ||
-        widget.initialStep != null ||
-        widget.requireImageForApply) {
-      return;
-    }
+      if (widget.fileUploadOnly ||
+          widget.initialStep != null ||
+          widget.requireImageForApply) {
+        return;
+      }
 
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId') ?? widget.userId;
@@ -1625,14 +1605,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                     }),
                   ),
                   child: Text(
-                    _shouldShowCompleteButton
-                        ? "완료"
-                        : (widget.fileUploadOnly &&
-                                _currentStep == CareerInputStep.shortform
-                            ? "저장"
-                            : (_currentStep == CareerInputStep.images
-                                ? (_hasAnyPreviewImage ? "다음" : "생략하기")
-                                : (_hasShortform ? "다음" : "생략하기"))),
+                    widget.fileUploadOnly &&
+                            _currentStep == CareerInputStep.shortform
+                        ? "저장"
+                        : (_currentStep == CareerInputStep.images
+                            ? (_hasAnyPreviewImage ? "다음" : "생략하기")
+                            : (_hasShortform ? "다음" : "생략하기")),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,

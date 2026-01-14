@@ -23,7 +23,6 @@ class UserCareerInput extends StatefulWidget {
   final bool isEditMode;
   final Map<String, dynamic>? existingData;
   final bool fileUploadOnly; // 파일 업로드 전용 모드
-  final int? popupType; // ✅ 팝업 타입 (1: 이미지, 2: 소개, 3: 필수)
 
   const UserCareerInput({
     Key? key,
@@ -32,7 +31,6 @@ class UserCareerInput extends StatefulWidget {
     this.isEditMode = false,
     this.existingData,
     this.fileUploadOnly = false,
-    this.popupType, // ✅ 팝업 타입 추가
   }) : super(key: key);
 
   @override
@@ -2743,18 +2741,6 @@ class UserCareerInputState extends State<UserCareerInput>
   }
 
   // ✅ 팝업 모드에서 필요한 정보만 입력했는지 체크
-  bool get _hasPopupRequiredData {
-    if (widget.popupType == 3) {
-      // 팝업3: 필수 정보 누락 - career 정보 필요 (최소한 회사명)
-      return companyNameController.text.trim().isNotEmpty;
-    }
-    return false;
-  }
-
-  // ✅ 팝업 모드에서 완료 버튼 표시 여부
-  bool get _shouldShowCompleteButton {
-    return widget.popupType == 3 && stepIndex == 0 && _hasPopupRequiredData;
-  }
 
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
@@ -2784,10 +2770,6 @@ class UserCareerInputState extends State<UserCareerInput>
     }
 
     // ✅ 팝업 모드일 때는 stepIndex를 증가시키지 않음 (완료 버튼 유지)
-    if (widget.popupType == 3 && stepIndex == 0 && _hasPopupRequiredData) {
-      // 팝업 모드에서 필요한 정보가 입력되었으면 완료 버튼이 표시되므로 여기서는 아무것도 하지 않음
-      return;
-    }
 
     // 현재 스텝의 데이터 저장
 
@@ -3171,14 +3153,12 @@ class UserCareerInputState extends State<UserCareerInput>
                     }),
                   ),
                   child: Text(
-                    _shouldShowCompleteButton
-                        ? "완료"
-                        : ((isLastStep ||
-                                stepIndex == 4 ||
-                                (widget.fileUploadOnly &&
-                                    (stepIndex == 4 || stepIndex == 5)))
-                            ? "저장"
-                            : "다음"),
+                    ((isLastStep ||
+                            stepIndex == 4 ||
+                            (widget.fileUploadOnly &&
+                                (stepIndex == 4 || stepIndex == 5)))
+                        ? "저장"
+                        : "다음"),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
