@@ -15,6 +15,7 @@ import '../api/services/ocr_service.dart';
 import '../api/services/ocr_result.dart';
 import 'package:trustjob/components/popup/msgbox_ocr.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'account_fold_scope.dart';
 
 class AccountCorpProof extends StatefulWidget {
   const AccountCorpProof({super.key});
@@ -299,36 +300,37 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          // 본문
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TopNavigationAccount(
-                title: "업체정보",
-                highlightedStep: 3,
-                totalSteps: 5, // OCR 스텝 제거
-                showBackButton: true,
-                onBack: () => Navigator.pop(context),
-              ),
-              SizedBox(height: 20.h),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-                child: ValueListenableBuilder<String>(
-                  valueListenable: focusLabel,
-                  builder: (context, value, _) => AnimatedTextLines(
-                    key: ValueKey(value),
-                    lines: [value],
-                    fontSize: 26.sp,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                    textAlign: TextAlign.left,
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
+          children: [
+            // 본문
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TopNavigationAccount(
+                  title: "업체정보",
+                  highlightedStep: 3,
+                  totalSteps: 5, // OCR 스텝 제거
+                  showBackButton: true,
+                  onBack: () => Navigator.pop(context),
+                ),
+                SizedBox(height: 20.h),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: focusLabel,
+                    builder: (context, value, _) => AnimatedTextLines(
+                      key: ValueKey(value),
+                      lines: [value],
+                      fontSize: 26.sp,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                      textAlign: TextAlign.left,
+                    ),
                   ),
                 ),
-              ),
               SizedBox(height: 20.h),
               Expanded(
                 child: Padding(
@@ -341,7 +343,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildStepContent() {

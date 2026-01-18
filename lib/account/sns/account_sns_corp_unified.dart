@@ -14,6 +14,7 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import '../../api/services/ocr_service.dart';
 import '../../api/services/ocr_result.dart';
 import '../../components/popup/msgbox_ocr.dart';
+import '../account_fold_scope.dart';
 
 /// SNS 통합 회원가입 화면 (기업회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -564,52 +565,54 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TopNavigationAccount(
-            title: "${_getSnsDisplayName()} 업체 회원가입",
-            highlightedStep: stepIndex + 1,
-            totalSteps: 4, // 업체명, 대표자명, 휴대폰, 사업자등록번호 (OCR 스텝 제거)
-            showBackButton: false,
-          ),
-          SizedBox(height: 20.h),
-          ValueListenableBuilder<String>(
-            valueListenable: focusLabel,
-            builder: (context, value, _) {
-              if (value.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-                child: AnimatedTextLines(
-                  key: ValueKey(value),
-                  lines: [value],
-                  fontSize: 26.sp,
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                  textAlign: TextAlign.left,
-                ),
-              );
-            },
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildAutoFilledInfo(),
-                    _buildStepContent(),
-                  ],
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TopNavigationAccount(
+              title: "${_getSnsDisplayName()} 업체 회원가입",
+              highlightedStep: stepIndex + 1,
+              totalSteps: 4, // 업체명, 대표자명, 휴대폰, 사업자등록번호 (OCR 스텝 제거)
+              showBackButton: false,
+            ),
+            SizedBox(height: 20.h),
+            ValueListenableBuilder<String>(
+              valueListenable: focusLabel,
+              builder: (context, value, _) {
+                if (value.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                  child: AnimatedTextLines(
+                    key: ValueKey(value),
+                    lines: [value],
+                    fontSize: 26.sp,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                    textAlign: TextAlign.left,
+                  ),
+                );
+              },
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildAutoFilledInfo(),
+                      _buildStepContent(),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          _buildBottomButtons(),
-        ],
+            _buildBottomButtons(),
+          ],
+        ),
       ),
     );
   }

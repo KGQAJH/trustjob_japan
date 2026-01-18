@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'account_fold_scope.dart';
 
 class AccountCorpCertification extends StatefulWidget {
   const AccountCorpCertification({super.key});
@@ -93,20 +94,21 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
-        children: [
-          TopNavigationAccount(
-            title: "담당자 본인인증",
-            highlightedStep: 4, // 현재 2단계 (0~totalSteps)
-            totalSteps: 6, // 전체 5단계
-            showBackButton: true, // 백 버튼 보이게
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
+          children: [
+            TopNavigationAccount(
+              title: "담당자 본인인증",
+              highlightedStep: 4, // 현재 2단계 (0~totalSteps)
+              totalSteps: 6, // 전체 5단계
+              showBackButton: true, // 백 버튼 보이게
+              onBack: () {
+                Navigator.pop(context);
+              },
+            ),
           SizedBox(height: 20.h),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
@@ -132,7 +134,8 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           _buildBottomButtons(),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildStepContent() {

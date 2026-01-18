@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'dart:ui'; // ✅ ImageFilter 사용을 위해 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:video_player/video_player.dart'; // ✅ 동영상 플레이어 추가
@@ -690,7 +691,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     }
   }
 
-  final Color mainColor = Colors.black;
+  final Color mainColor = const Color(0xFFF9BC0E); // ✅ 폴드 디바이스 빈 공간 배경색
   final Color textColor = Colors.white;
 
   @override
@@ -702,15 +703,25 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // ① 전체 화면을 이미지로 채움
+            // ① 전체 화면을 이미지로 채움 (폴드 디바이스 대응)
             Positioned.fill(
-              child: Image.asset(
-                'assets/app_splash2.png',
-                fit: BoxFit.cover, // 화면 가득 채우기 (잘림 허용)
+              child: Builder(
+                builder: (context) {
+                  final size = MediaQuery.of(context).size;
+                  final aspectRatio = size.width / size.height;
+                  // 폴드 디바이스 (가로가 넓은 경우): 세로 기준 스케일링
+                  // 일반 디바이스: 기존 cover 유지
+                  final isFoldDevice = aspectRatio > 0.6; // 일반폰은 약 0.46~0.56
+                  return Image.asset(
+                    'assets/app_splash2.png',
+                    fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  );
+                },
               ),
             ),
 
-            // ② 동영상 (화면 하단)
+            // ② 동영상 (화면 하단) - 블러 배경 + 원본 비율 동영상
             if (_isVideoInitialized && _videoController != null)
               Positioned(
                 bottom: 0,
@@ -718,15 +729,38 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 right: 0,
                 child: SizedBox(
                   width: double.infinity,
-                  height: MediaQuery.of(context).size.height * 0.3, // 화면 높이의 30%
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    alignment: Alignment.bottomCenter,
-                    child: SizedBox(
-                      width: _videoController!.value.size.width,
-                      height: _videoController!.value.size.height,
-                      child: VideoPlayer(_videoController!),
-                    ),
+                  height: MediaQuery.of(context).size.height * 0.3,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // ① 블러 처리된 배경 동영상 (가로 끝까지 채움)
+                      ClipRect(
+                        child: ImageFiltered(
+                          imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                          child: FittedBox(
+                            fit: BoxFit.fitWidth,
+                            alignment: Alignment.bottomCenter,
+                            clipBehavior: Clip.hardEdge,
+                            child: SizedBox(
+                              width: _videoController!.value.size.width,
+                              height: _videoController!.value.size.height,
+                              child: VideoPlayer(_videoController!),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // ② 원본 비율 동영상 (중앙 배치)
+                      Center(
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          child: SizedBox(
+                            width: _videoController!.value.size.width,
+                            height: _videoController!.value.size.height,
+                            child: VideoPlayer(_videoController!),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

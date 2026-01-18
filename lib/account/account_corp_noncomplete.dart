@@ -5,6 +5,7 @@ import '../components/top_nv_account.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'account_fold_scope.dart';
 
 class AccountCorpNonComplete extends StatefulWidget {
   const AccountCorpNonComplete({super.key});
@@ -45,28 +46,29 @@ class _AccountCorpNonCompleteState extends State<AccountCorpNonComplete> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          TopNavigationAccount(
-            title: "",
-            highlightedStep: 6,   // 현재 6단계
-            totalSteps: 6,        // 전체 6단계
-            showBackButton: false, // 백 버튼 숨김
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: Column(
-                    children: [
-                      SizedBox(height: 100.h),
-                      SvgPicture.asset(
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            TopNavigationAccount(
+              title: "",
+              highlightedStep: 6,   // 현재 6단계
+              totalSteps: 6,        // 전체 6단계
+              showBackButton: false, // 백 버튼 숨김
+              onBack: () {
+                Navigator.pop(context);
+              },
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: Column(
+                      children: [
+                        SizedBox(height: 100.h),
+                        SvgPicture.asset(
                         'assets/icon_img/account/complete.svg',
                         width: 180.w,
                         height: 180.h,
@@ -149,7 +151,8 @@ class _AccountCorpNonCompleteState extends State<AccountCorpNonComplete> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 }
 

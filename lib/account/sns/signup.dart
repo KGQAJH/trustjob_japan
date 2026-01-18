@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../account/sns/account_sns.dart';
+import '../account_fold_scope.dart';
 
 void main() {
   runApp(MyApp());
@@ -25,46 +26,48 @@ class SignUpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: AppBar(
-          title: const Text('가입 완료'),
-        ),
-        body: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text(
-            '가입이 완료되었습니다!',
-            style: TextStyle(fontSize: 20),
+    return AccountFoldScope(
+      child: Scaffold(
+          appBar: AppBar(
+            title: const Text('가입 완료'),
           ),
-          const SizedBox(height: 20),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _buildButton(
-                context: context,
-                text: '홈으로 이동',
-                color: Colors.white,
-                textColor: Colors.black,
-                onPressed: () {
-                  //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
-                  //Navigator.pushNamed(context, '/home_data_corp');
-                  //} else {
-                  Navigator.pushNamed(context, '/home_belogin');
-                }
-                //},
-                ),
-            _buildButton(
-                context: context,
-                text: '로그인 하기',
-                color: Color.fromARGB(255, 0, 0, 0),
-                textColor: Colors.white,
-                onPressed: () {
-                  //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
-                  //Navigator.pushNamed(context, '/home_data_corp');
-                  //} else {
-                  Navigator.pushNamed(context, '/login');
-                }
-                //},
-                ),
-          ])
-        ])));
+          body: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+              '가입이 완료되었습니다!',
+              style: TextStyle(fontSize: 20),
+            ),
+            const SizedBox(height: 20),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              _buildButton(
+                  context: context,
+                  text: '홈으로 이동',
+                  color: Colors.white,
+                  textColor: Colors.black,
+                  onPressed: () {
+                    //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
+                    //Navigator.pushNamed(context, '/home_data_corp');
+                    //} else {
+                    Navigator.pushNamed(context, '/home_belogin');
+                  }
+                  //},
+                  ),
+              _buildButton(
+                  context: context,
+                  text: '로그인 하기',
+                  color: Color.fromARGB(255, 0, 0, 0),
+                  textColor: Colors.white,
+                  onPressed: () {
+                    //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
+                    //Navigator.pushNamed(context, '/home_data_corp');
+                    //} else {
+                    Navigator.pushNamed(context, '/login');
+                  }
+                  //},
+                  ),
+            ])
+          ]))),
+    );
   }
 
   // 버튼 위젯

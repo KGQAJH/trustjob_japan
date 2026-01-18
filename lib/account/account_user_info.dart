@@ -10,6 +10,7 @@ import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
 import '../components/popup/msgbox.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'account_fold_scope.dart';
 
 class AccountUserInfo extends StatefulWidget {
   const AccountUserInfo({super.key});
@@ -243,40 +244,42 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TopNavigationAccount(
-            title: '필수 정보',
-            highlightedStep: 4,
-            onBack: () => Navigator.pop(context),
-          ),
-          SizedBox(height: 20.h), // ✅ 이렇게만 쓰면 됩니다
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 22.h),
-            child: ValueListenableBuilder<String>(
-              valueListenable: focusLabel,
-              builder: (context, value, _) => AnimatedTextLines(
-                key: ValueKey(value),
-                lines: [value],
-                fontSize: 26.sp,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                textAlign: TextAlign.left,
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TopNavigationAccount(
+              title: '필수 정보',
+              highlightedStep: 4,
+              onBack: () => Navigator.pop(context),
+            ),
+            SizedBox(height: 20.h), // ✅ 이렇게만 쓰면 됩니다
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 22.h),
+              child: ValueListenableBuilder<String>(
+                valueListenable: focusLabel,
+                builder: (context, value, _) => AnimatedTextLines(
+                  key: ValueKey(value),
+                  lines: [value],
+                  fontSize: 26.sp,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.left,
+                ),
               ),
             ),
-          ),
-          SizedBox(height: 20.h),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: _buildStepContent(),
+            SizedBox(height: 20.h),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: _buildStepContent(),
+              ),
             ),
-          ),
-          _buildBottomButtons(),
-        ],
+            _buildBottomButtons(),
+          ],
+        ),
       ),
     );
   }
