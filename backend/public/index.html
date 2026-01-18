@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="itLAB - 사잇과 인포메디 서비스">
-    <title>itLAB - 서비스 선택</title>
+    <meta name="description" content="itLAB - IT 기술로 더 나은 세상을 만듭니다. 사잇과 인포메디 서비스 제공">
+    <title>itLAB - IT 솔루션 전문 기업</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -12,140 +15,748 @@
             box-sizing: border-box;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Malgun Gothic', sans-serif;
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            padding: 15px 0;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-size: 28px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #555;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #667eea;
+        }
+
+        /* Hero Section */
+        .hero {
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
         }
 
-        .container {
+        .hero::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            top: -200px;
+            right: -100px;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+            bottom: -100px;
+            left: -100px;
+        }
+
+        .hero-content {
             text-align: center;
-            padding: 40px;
-        }
-
-        .logo {
-            font-size: 48px;
-            font-weight: bold;
             color: white;
+            z-index: 1;
+            padding: 20px;
+        }
+
+        .hero-logo {
+            font-size: 80px;
+            font-weight: 900;
             margin-bottom: 20px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.2);
+            animation: fadeInUp 1s ease;
         }
 
-        .subtitle {
-            color: rgba(255,255,255,0.9);
+        .hero-tagline {
+            font-size: 28px;
+            font-weight: 300;
+            margin-bottom: 15px;
+            opacity: 0.95;
+            animation: fadeInUp 1s ease 0.2s both;
+        }
+
+        .hero-description {
             font-size: 18px;
+            max-width: 600px;
+            margin: 0 auto 40px;
+            opacity: 0.9;
+            line-height: 1.8;
+            animation: fadeInUp 1s ease 0.4s both;
+        }
+
+        .hero-cta {
+            display: inline-block;
+            padding: 15px 40px;
+            background: white;
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 16px;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeInUp 1s ease 0.6s both;
+        }
+
+        .hero-cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+        }
+
+        .scroll-indicator span {
+            display: block;
+            width: 30px;
+            height: 50px;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 25px;
+            position: relative;
+        }
+
+        .scroll-indicator span::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 10px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 3px;
+            animation: scroll 2s infinite;
+        }
+
+        /* About Section */
+        .about {
+            padding: 120px 20px;
+            background: #fff;
+        }
+
+        .section-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            font-size: 18px;
+            color: #666;
             margin-bottom: 60px;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
         }
 
-        .buttons {
-            display: flex;
-            justify-content: center;
+        .about-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             gap: 40px;
-            flex-wrap: wrap;
         }
 
-        .service-btn {
+        .about-card {
+            text-align: center;
+            padding: 40px 30px;
+            border-radius: 20px;
+            background: #f8f9ff;
+            transition: all 0.3s;
+        }
+
+        .about-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 50px rgba(102, 126, 234, 0.15);
+        }
+
+        .about-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+        }
+
+        .about-card h3 {
+            font-size: 22px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .about-card p {
+            color: #666;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        /* Services Section */
+        .services {
+            padding: 120px 20px;
+            background: linear-gradient(180deg, #f8f9ff 0%, #fff 100%);
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .service-card {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            width: 220px;
-            height: 220px;
+            padding: 50px 40px;
             border-radius: 24px;
             text-decoration: none;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            transition: all 0.4s;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
         }
 
-        .service-btn:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.1);
+            opacity: 0;
+            transition: opacity 0.3s;
         }
 
-        .saet-btn {
+        .service-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.2);
+        }
+
+        .service-card:hover::before {
+            opacity: 1;
+        }
+
+        .saeet-card {
             background: linear-gradient(135deg, #EAB349 0%, #D89A3A 100%);
         }
 
-        .infomedi-btn {
+        .infomedi-card {
             background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
         }
 
         .service-icon {
-            font-size: 64px;
-            margin-bottom: 15px;
+            font-size: 72px;
+            margin-bottom: 20px;
         }
 
         .service-name {
-            font-size: 28px;
-            font-weight: bold;
+            font-size: 32px;
+            font-weight: 700;
             color: white;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            margin-bottom: 10px;
         }
 
         .service-desc {
-            font-size: 14px;
+            font-size: 16px;
             color: rgba(255,255,255,0.9);
-            margin-top: 8px;
+            margin-bottom: 20px;
         }
 
-        .footer {
-            position: fixed;
-            bottom: 20px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: rgba(255,255,255,0.7);
+        .service-features {
+            list-style: none;
+            text-align: left;
+            width: 100%;
+        }
+
+        .service-features li {
+            color: rgba(255,255,255,0.95);
             font-size: 14px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .service-features li:last-child {
+            border-bottom: none;
+        }
+
+        .service-features li::before {
+            content: '✓';
+            font-weight: bold;
+        }
+
+        .service-btn {
+            margin-top: 25px;
+            padding: 12px 30px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .service-card:hover .service-btn {
+            background: white;
+            color: #333;
+        }
+
+        /* Vision Section */
+        .vision {
+            padding: 120px 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+        }
+
+        .vision .section-title {
+            color: white;
+        }
+
+        .vision .section-subtitle {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .vision-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .vision-text h3 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .vision-text p {
+            font-size: 16px;
+            line-height: 1.9;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 15px;
+        }
+
+        .vision-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 30px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-number {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: rgba(255,255,255,0.7);
+            margin-top: 10px;
+        }
+
+        /* Contact Section */
+        .contact {
+            padding: 100px 20px;
+            background: #fff;
+        }
+
+        .contact-info {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            flex-wrap: wrap;
+        }
+
+        .contact-item {
+            text-align: center;
+        }
+
+        .contact-item .icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .contact-item h4 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .contact-item p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Footer */
+        .footer {
+            padding: 40px 20px;
+            background: #1a1a2e;
+            color: rgba(255,255,255,0.7);
+            text-align: center;
+        }
+
+        .footer-logo {
+            font-size: 24px;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .footer p {
+            font-size: 14px;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            40% {
+                transform: translateX(-50%) translateY(-10px);
+            }
+            60% {
+                transform: translateX(-50%) translateY(-5px);
+            }
+        }
+
+        @keyframes scroll {
+            0% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(15px);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero-logo {
+                font-size: 56px;
+            }
+
+            .hero-tagline {
+                font-size: 22px;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .vision-content {
+                grid-template-columns: 1fr;
+            }
+
+            .vision-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
 
         @media (max-width: 600px) {
-            .buttons {
-                flex-direction: column;
-                align-items: center;
-                gap: 30px;
+            .hero-logo {
+                font-size: 42px;
             }
 
-            .service-btn {
-                width: 200px;
-                height: 200px;
+            .hero-tagline {
+                font-size: 18px;
             }
 
-            .logo {
+            .hero-description {
+                font-size: 15px;
+            }
+
+            .section-title {
+                font-size: 28px;
+            }
+
+            .contact-info {
+                gap: 40px;
+            }
+
+            .stat-number {
                 font-size: 36px;
-            }
-
-            .subtitle {
-                font-size: 16px;
-                margin-bottom: 40px;
             }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="logo">itLAB</div>
-        <p class="subtitle">서비스를 선택해주세요</p>
-
-        <div class="buttons">
-            <a href="/saeet/main/" class="service-btn saet-btn">
-                <span class="service-icon">👔</span>
-                <span class="service-name">사잇</span>
-                <span class="service-desc">AI 매칭 채용 플랫폼</span>
-            </a>
-
-            <a href="/infomedi/main/" class="service-btn infomedi-btn">
-                <span class="service-icon">🏥</span>
-                <span class="service-name">인포메디</span>
-                <span class="service-desc">의료 정보 서비스</span>
-            </a>
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-container">
+            <div class="nav-logo">itLAB</div>
+            <ul class="nav-links">
+                <li><a href="#about">회사소개</a></li>
+                <li><a href="#services">서비스</a></li>
+                <li><a href="#vision">비전</a></li>
+                <li><a href="#contact">문의</a></li>
+            </ul>
         </div>
-    </div>
+    </nav>
 
-    <div class="footer">
-        &copy; 2025 itLAB. All rights reserved.
-    </div>
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-logo">itLAB</h1>
+            <p class="hero-tagline">IT 기술로 더 나은 세상을 만듭니다</p>
+            <p class="hero-description">
+                혁신적인 IT 솔루션으로 사람과 기업을 연결하고,<br>
+                건강한 삶을 위한 의료 정보 서비스를 제공합니다.
+            </p>
+            <a href="#services" class="hero-cta">서비스 둘러보기</a>
+        </div>
+        <div class="scroll-indicator">
+            <span></span>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about" id="about">
+        <div class="section-container">
+            <h2 class="section-title">About itLAB</h2>
+            <p class="section-subtitle">
+                itLAB은 최신 IT 기술을 활용하여 실생활에 도움이 되는 서비스를 개발하는 기업입니다.
+            </p>
+            <div class="about-grid">
+                <div class="about-card">
+                    <div class="about-icon">💡</div>
+                    <h3>혁신적인 기술</h3>
+                    <p>AI, 빅데이터, 클라우드 등 최신 기술을 활용하여 사용자 중심의 혁신적인 서비스를 개발합니다.</p>
+                </div>
+                <div class="about-card">
+                    <div class="about-icon">🤝</div>
+                    <h3>신뢰와 연결</h3>
+                    <p>기업과 구직자, 환자와 의료 정보를 신뢰할 수 있는 플랫폼으로 연결하여 가치를 창출합니다.</p>
+                </div>
+                <div class="about-card">
+                    <div class="about-icon">🚀</div>
+                    <h3>지속적인 성장</h3>
+                    <p>끊임없는 연구와 개발을 통해 서비스를 발전시키고 사용자 경험을 향상시킵니다.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section class="services" id="services">
+        <div class="section-container">
+            <h2 class="section-title">Our Services</h2>
+            <p class="section-subtitle">
+                itLAB이 제공하는 핵심 서비스를 만나보세요.
+            </p>
+            <div class="services-grid">
+                <a href="/saeet/main/" class="service-card saeet-card">
+                    <span class="service-icon">👔</span>
+                    <span class="service-name">사잇</span>
+                    <span class="service-desc">AI 매칭 채용 플랫폼</span>
+                    <ul class="service-features">
+                        <li>AI 기반 맞춤형 채용 매칭</li>
+                        <li>기업-구직자 양방향 연결</li>
+                        <li>실시간 채용 정보 알림</li>
+                        <li>간편한 지원서 관리</li>
+                    </ul>
+                    <span class="service-btn">서비스 바로가기</span>
+                </a>
+
+                <a href="/infomedi/main/" class="service-card infomedi-card">
+                    <span class="service-icon">🏥</span>
+                    <span class="service-name">인포메디</span>
+                    <span class="service-desc">의료 정보 서비스</span>
+                    <ul class="service-features">
+                        <li>신뢰할 수 있는 의료 정보</li>
+                        <li>전문의 검수 콘텐츠</li>
+                        <li>건강 관리 가이드</li>
+                        <li>병원/약국 정보 제공</li>
+                    </ul>
+                    <span class="service-btn">서비스 바로가기</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Vision Section -->
+    <section class="vision" id="vision">
+        <div class="section-container">
+            <h2 class="section-title">Our Vision</h2>
+            <p class="section-subtitle">
+                itLAB이 그리는 미래를 함께합니다.
+            </p>
+            <div class="vision-content">
+                <div class="vision-text">
+                    <h3>기술로 세상을 연결하다</h3>
+                    <p>
+                        itLAB은 단순한 서비스 제공을 넘어, 기술을 통해 사람들의 삶을 더욱 풍요롭게 만들고자 합니다.
+                    </p>
+                    <p>
+                        채용 시장에서는 사잇을 통해 기업과 인재가 최적의 만남을 이룰 수 있도록 돕고,
+                        의료 분야에서는 인포메디를 통해 누구나 쉽게 신뢰할 수 있는 건강 정보에 접근할 수 있도록 합니다.
+                    </p>
+                    <p>
+                        앞으로도 itLAB은 사용자 중심의 혁신적인 서비스로 더 나은 세상을 만들어 나가겠습니다.
+                    </p>
+                </div>
+                <div class="vision-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">2+</div>
+                        <div class="stat-label">서비스 운영</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">24/7</div>
+                        <div class="stat-label">서비스 지원</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">100%</div>
+                        <div class="stat-label">고객 만족 추구</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">∞</div>
+                        <div class="stat-label">무한한 가능성</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact" id="contact">
+        <div class="section-container">
+            <h2 class="section-title">Contact Us</h2>
+            <p class="section-subtitle">
+                itLAB과 함께 성장하고 싶으시다면 언제든 연락주세요.
+            </p>
+            <div class="contact-info">
+                <div class="contact-item">
+                    <div class="icon">📧</div>
+                    <h4>이메일</h4>
+                    <p>itlab@itlab.io.kr</p>
+                </div>
+                <div class="contact-item">
+                    <div class="icon">📍</div>
+                    <h4>주소</h4>
+                    <p>대한민국</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-logo">itLAB</div>
+        <p>&copy; 2025 itLAB. All rights reserved.</p>
+    </footer>
 </body>
 </html>
