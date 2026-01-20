@@ -95,32 +95,30 @@ class _UserProfileState extends State<UserProfile>
 
     // 경력 배지
     final careerBadge = [
-      'assets/badges/newbi.svg', // 0
-      'assets/badges/career1.svg', // 1
-      'assets/badges/career2.svg', // 2
-      'assets/badges/career3.svg', // 3+
+      'assets/badges/newbi.webp', // 0
+      'assets/badges/career1.webp', // 1
+      'assets/badges/career2.webp', // 2
+      'assets/badges/career3.webp', // 3+
     ][cnt.clamp(0, 3)];
 
     final List<String> result = [careerBadge];
 
     // 증빙 / 포트폴리오 (순서: 졸업증 → 자격증 → 포트폴리오)
-    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
-    if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
-    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.webp');
+    if (b['hasCert'] == true) result.add('assets/badges/tax.webp'); // employment.webp 없음
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.webp');
 
     // 📷 업로드 이미지 갯수 배지 (0 = 없음)
     final photoBadge = [
       null, // 0장
-      'assets/badges/photo1.svg', // 1장
-      'assets/badges/photo2.svg', // 2장
-      'assets/badges/photo3.svg', // 3장 이상
-      'assets/badges/photo4.svg', // 3장 이상
-      'assets/badges/photo5.svg', // 3장 이상
+      'assets/badges/photo1.webp', // 1장
+      'assets/badges/photo2.webp', // 2장
+      'assets/badges/photo3.webp', // 3장 이상
     ][imageCount.clamp(0, 3)];
     if (photoBadge != null) result.add(photoBadge);
 
     // 🎞 숏폼 등록 배지
-    if (hasShortform) result.add('assets/badges/shortform.svg');
+    if (hasShortform) result.add('assets/badges/shortform.webp');
 
     // ─── 추가 정보 1 / 2 배지 (배지 파일 미존재로 비활성화) ───
     // final kw = (b['user_keywords'] ?? {}) as Map<String, dynamic>;
@@ -134,7 +132,7 @@ class _UserProfileState extends State<UserProfile>
     return result.take(8).toList(); // 안전 ‑ 최대 5개
   }
 
-  /// SVG/PNG 구분 렌더
+  /// SVG/WebP 구분 렌더
   Widget _buildBadge(String path) => path.toLowerCase().endsWith('.svg')
       ? SvgPicture.asset(path, width: 72)
       : Image.asset(path, width: 72);

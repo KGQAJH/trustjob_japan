@@ -497,8 +497,8 @@ class _CommunityPostsState extends State<CommunityPosts>
                         ],
                       ),
                       child: Center(
-                        child: SvgPicture.asset(
-                          'assets/daily/teach.svg',
+                        child: Image.asset(
+                          'assets/daily/teach.webp',
                           width: circleSize * 0.6,
                           height: circleSize * 0.6,
                           fit: BoxFit.contain,

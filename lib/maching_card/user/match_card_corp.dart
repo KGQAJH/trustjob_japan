@@ -616,29 +616,27 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     }
 
     final careerBadge = [
-      'assets/badges/newbi.svg', // 0
-      'assets/badges/career1.svg', // 1
-      'assets/badges/career2.svg', // 2
-      'assets/badges/career3.svg', // 3+
+      'assets/badges/newbi.webp', // 0
+      'assets/badges/career1.webp', // 1
+      'assets/badges/career2.webp', // 2
+      'assets/badges/career3.webp', // 3+
     ][cnt.clamp(0, 3)];
 
     final List<String> result = [careerBadge];
-    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
-    if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
-    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.webp');
+    if (b['hasCert'] == true) result.add('assets/badges/tax.webp'); // employment.webp 없음
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.webp');
     // 📷 업로드 이미지 갯수 배지 (0 = 없음)
     final photoBadge = [
       null, // 0장
-      'assets/badges/photo1.svg', // 1장
-      'assets/badges/photo2.svg', // 2장
-      'assets/badges/photo3.svg', // 3장 이상
-      'assets/badges/photo4.svg', // 3장 이상
-      'assets/badges/photo5.svg', // 3장 이상
+      'assets/badges/photo1.webp', // 1장
+      'assets/badges/photo2.webp', // 2장
+      'assets/badges/photo3.webp', // 3장 이상
     ][imageCount.clamp(0, 3)];
     if (photoBadge != null) result.add(photoBadge);
 
     // 🎞 숏폼 등록 배지
-    if (hasShortform) result.add('assets/badges/shortform.svg');
+    if (hasShortform) result.add('assets/badges/shortform.webp');
 
     // ─── 추가 정보 1 / 2 배지 (배지 파일 미존재로 비활성화) ───
     // final kwRaw = b['user_keywords'] ?? {};
@@ -2847,7 +2845,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
           color: Colors.grey[300],
           alignment: Alignment.center,
           child: Image.asset(
-            'assets/icon_img/match/no_img_user.png',
+            'assets/icon_img/match/no_img_user.webp',
             fit: BoxFit.cover,
           ),
         ),
@@ -2877,7 +2875,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                 color: Colors.grey[300],
                 alignment: Alignment.center,
                 child: Image.asset(
-                  'assets/icon_img/match/no_img_user.png',
+                  'assets/icon_img/match/no_img_user.webp',
                   fit: BoxFit.cover,
                 ),
               ),
@@ -3300,7 +3298,7 @@ Widget _buildImage(String? imageUrl) => SizedBox(
                 color: Colors.grey[300],
                 alignment: Alignment.center,
                 child: Image.asset(
-                  'assets/icon_img/match/no_img_user.png',
+                  'assets/icon_img/match/no_img_user.webp',
                   fit: BoxFit.cover,
                 ),
               ),
@@ -3309,7 +3307,7 @@ Widget _buildImage(String? imageUrl) => SizedBox(
               color: Colors.grey[300],
               alignment: Alignment.center,
               child: Image.asset(
-                'assets/icon_img/match/no_img_user.png',
+                'assets/icon_img/match/no_img_user.webp',
                 fit: BoxFit.cover,
               ),
             ),

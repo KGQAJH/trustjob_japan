@@ -165,10 +165,10 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
               children: [
                 // 공지사항 탭
                 _buildListView(notices, '등록된 공지사항이 없습니다.',
-                    'assets/daily/notice.svg'),
+                    'assets/daily/notice.webp'),
                 // 이벤트 탭
                 _buildListView(events, '등록된 이벤트가 없습니다.',
-                    'assets/daily/event.svg'),
+                    'assets/daily/event.webp'),
               ],
             ),
           ),
@@ -281,12 +281,19 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.all(Radius.circular(12.r)),
-                child: SvgPicture.asset(
-                  svgAssetPath,
-                  width: 48.w,
-                  height: 48.h,
-                  fit: BoxFit.cover,
-                ),
+                child: svgAssetPath.toLowerCase().endsWith('.svg')
+                    ? SvgPicture.asset(
+                        svgAssetPath,
+                        width: 48.w,
+                        height: 48.h,
+                        fit: BoxFit.cover,
+                      )
+                    : Image.asset(
+                        svgAssetPath,
+                        width: 48.w,
+                        height: 48.h,
+                        fit: BoxFit.cover,
+                      ),
               ),
             ),
             SizedBox(width: 16.w),

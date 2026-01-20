@@ -1051,7 +1051,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                       const Color(0xFF4CAF50), // 초록색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/daily/near_map.png',
+                    icon: Image.asset('assets/daily/near_map.webp',
                         fit: BoxFit.contain),
                     label: '주변 업체 검색',
                   ),
@@ -1073,7 +1073,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                       const Color(0xFF9C27B0), // 보라색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/icon_img/gicjob/with.png',
+                    icon: Image.asset('assets/icon_img/gicjob/with.webp',
                         fit: BoxFit.contain),
                     label: '직잡 검색',
                   ),
@@ -2093,13 +2093,13 @@ class _CardBackground extends StatelessWidget {
         fit: BoxFit.cover,
         placeholder: Container(color: Colors.black12),
         errorWidget: Image.asset(
-          'assets/icon_img/match/no_img_corp.png',
+          'assets/icon_img/match/no_img_corp.webp',
           fit: BoxFit.cover,
         ),
       );
     }
     return Image.asset(
-      'assets/icon_img/match/no_img_corp.png',
+      'assets/icon_img/match/no_img_corp.webp',
       fit: BoxFit.cover,
     );
   }

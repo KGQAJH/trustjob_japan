@@ -302,8 +302,8 @@ class _PhotoUploadCardState extends State<PhotoUploadCard> {
                     )
                   else
                     Center(
-                      child: SvgPicture.asset(
-                        'assets/icon_img/input/camera.svg',
+                      child: Image.asset(
+                        'assets/icon_img/input/camera.webp',
                         width: widget.isSmall ? 30.w : 50.w,
                         height: widget.isSmall ? 30.h : 50.h,
                       ),
