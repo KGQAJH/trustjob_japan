@@ -501,7 +501,10 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
       case 2: // 이름
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(nameFocusNode);
+          if (mounted) {
+            FocusScope.of(context).unfocus(); // 이전 포커스 해제
+            FocusScope.of(context).requestFocus(nameFocusNode);
+          }
         });
         focusLabel.value = '이름을\n입력해주세요!';
 
@@ -509,6 +512,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           controller: nameController,
           focusNode: nameFocusNode,
           autofocus: true,
+          keyboardType: TextInputType.text, // ✅ 텍스트 키보드 명시적 설정
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '이름'),
           onChanged: (value) {

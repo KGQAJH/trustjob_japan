@@ -241,7 +241,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _PreviewItem(
           isRequired: true, // ✅ 정면 사진은 빨간색 라벨
           label: '정면',
-          defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user.webp',
           imagePath: idPhotoPath,
           onRemove: () => _removeImageForFrame(0),
         ),
@@ -253,7 +253,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _PreviewItem(
           isRequired: false,
           label: '선택',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
           imagePath: optionalPhoto1Path,
           onRemove: () => _removeImageForFrame(1),
         ),
@@ -265,7 +265,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _PreviewItem(
           isRequired: false,
           label: '선택',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
           imagePath: optionalPhoto2Path,
           onRemove: () => _removeImageForFrame(2),
         ),
@@ -698,8 +698,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    SvgPicture.asset(
-                      'assets/icon_img/input/camera.svg',
+                    Image.asset(
+                      'assets/icon_img/input/camera.webp',
                       width: 80.w,
                       height: 80.w,
                       fit: BoxFit.contain,
@@ -1409,7 +1409,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   _buildPreviewCard(
                     isRequired: true, // ✅ 정면은 빨간색 라벨
                     label: '정면',
-                    defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+                    defaultAsset: 'assets/icon_img/input/id_pic_user.webp',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,
@@ -1419,7 +1419,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   _buildPreviewCard(
                     isRequired: false,
                     label: '선택',
-                    defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+                    defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,

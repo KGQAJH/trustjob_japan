@@ -1085,7 +1085,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                                     child: Transform.rotate(
                                       angle: _certificateRotationAnimation!.value,
                                       child: Image.asset(
-                                        'assets/icon_img/input/graduation.png',
+                                        'assets/icon_img/input/graduation.webp',
                                         width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                         height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                         fit: BoxFit.contain,
@@ -1095,7 +1095,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                                 },
                               )
                             : Image.asset(
-                                'assets/icon_img/input/graduation.png',
+                                'assets/icon_img/input/graduation.webp',
                                 width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                 height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                 fit: BoxFit.contain,

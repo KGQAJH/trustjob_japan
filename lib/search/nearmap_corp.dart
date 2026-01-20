@@ -720,7 +720,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       // 배경 이미지
                       Positioned.fill(
                         child: Image.asset(
-                          'assets/nearmap.png',
+                          'assets/nearmap.webp',
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             // 이미지 로드 실패 시 대체 배경
@@ -825,7 +825,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       // 배경 이미지
                       Positioned.fill(
                         child: Image.asset(
-                          'assets/nearmap.png',
+                          'assets/nearmap.webp',
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(

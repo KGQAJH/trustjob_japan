@@ -458,7 +458,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                                         child: Transform.rotate(
                                           angle: _rotationAnimation!.value,
                                           child: Image.asset(
-                                            'assets/icon_img/input/short_form.png',
+                                            'assets/icon_img/input/short_form.webp',
                                             width: frameSize * 0.4,
                                             height: frameSize * 0.4,
                                             fit: BoxFit.contain,
@@ -468,7 +468,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                                     },
                                   )
                                 : Image.asset(
-                                    'assets/icon_img/input/short_form.png',
+                                    'assets/icon_img/input/short_form.webp',
                                     width: frameSize * 0.4,
                                     height: frameSize * 0.4,
                                     fit: BoxFit.contain,

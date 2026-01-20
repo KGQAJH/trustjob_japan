@@ -1999,7 +1999,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                                     _certificateRotationAnimation!
                                                         .value,
                                                 child: Image.asset(
-                                                  'assets/icon_img/input/license.png',
+                                                  'assets/icon_img/input/license.webp',
                                                   width: (MediaQuery.of(context)
                                                               .size
                                                               .width *
@@ -2020,7 +2020,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                           },
                                         )
                                       : Image.asset(
-                                          'assets/icon_img/input/license.png',
+                                          'assets/icon_img/input/license.webp',
                                           width: (MediaQuery.of(context)
                                                       .size
                                                       .width *
@@ -2224,7 +2224,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                     child: Transform.rotate(
                                       angle: _portfolioRotationAnimation!.value,
                                       child: Image.asset(
-                                        'assets/icon_img/input/portfolio.png',
+                                        'assets/icon_img/input/portfolio.webp',
                                         width:
                                             (MediaQuery.of(context).size.width *
                                                     0.85 *
@@ -2242,7 +2242,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                 },
                               )
                             : Image.asset(
-                                'assets/icon_img/input/portfolio.png',
+                                'assets/icon_img/input/portfolio.webp',
                                 width: (MediaQuery.of(context).size.width *
                                         0.85 *
                                         0.4)

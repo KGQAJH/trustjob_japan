@@ -11,7 +11,7 @@ class SearchNearbyButtonCorp extends StatelessWidget {
   const SearchNearbyButtonCorp({Key? key}) : super(key: key);
 
   /// 아이콘 경로 (프로젝트에 복사한 PNG 혹은 SVG)
-  static const _iconAsset = 'assets/daily/near_map.png';
+  static const _iconAsset = 'assets/daily/near_map.webp';
 
   /// 광고 카드와 동일한 계산식:
   ///   crossAxisCount = 2,  mainAxisSpacing = 10,  childAspectRatio = 0.50

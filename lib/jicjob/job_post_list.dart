@@ -942,7 +942,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ),
                   child: Center(
                     child: Image.asset(
-                      'assets/icon_img/gicjob/write.png',
+                      'assets/icon_img/gicjob/write.webp',
                       width: 24.w,
                       height: 24.w,
                       fit: BoxFit.contain,
@@ -1052,7 +1052,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                       ),
                       child: Center(
                         child: Image.asset(
-                          'assets/icon_img/gicjob/me.png',
+                          'assets/icon_img/gicjob/me.webp',
                           width: 24.w,
                           height: 24.w,
                           fit: BoxFit.contain,
@@ -1138,7 +1138,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                       ),
                       child: Center(
                         child: Image.asset(
-                          'assets/icon_img/gicjob/with.png',
+                          'assets/icon_img/gicjob/with.webp',
                           width: 24.w,
                           height: 24.w,
                           fit: BoxFit.contain,
@@ -1359,7 +1359,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                               color: Colors.transparent,
                             ),
                             child: Image.asset(
-                              'assets/icon_img/gicjob/no_list.png',
+                              'assets/icon_img/gicjob/no_list.webp',
                               width: 200.w,
                               fit: BoxFit.contain,
                               filterQuality: FilterQuality.high,

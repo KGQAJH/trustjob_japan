@@ -654,6 +654,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         return TextField(
           controller: ownerNameController,
           focusNode: ownerNameFocusNode,
+          keyboardType: TextInputType.text, // ✅ 텍스트 키보드 명시적 설정
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '대표자 성함'),
           onChanged: (value) {

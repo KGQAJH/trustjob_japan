@@ -760,7 +760,7 @@ class _AdComponentState extends State<AdComponent> {
                                         ),
                                         child: Center(
                                           child: Image.asset(
-                                            'assets/icon_img/match/no_img_corp.png',
+                                            'assets/icon_img/match/no_img_corp.webp',
                                             width: 200,
                                             height: 200,
                                           ),
@@ -801,7 +801,7 @@ class _AdComponentState extends State<AdComponent> {
                                             ),
                                             child: Center(
                                               child: Image.asset(
-                                                'assets/icon_img/match/no_img_corp.png',
+                                                'assets/icon_img/match/no_img_corp.webp',
                                                 width: 200,
                                                 height: 200,
                                               ),
@@ -824,7 +824,7 @@ class _AdComponentState extends State<AdComponent> {
                                     ),
                                     child: Center(
                                       child: Image.asset(
-                                        'assets/icon_img/match/no_img_corp.png',
+                                        'assets/icon_img/match/no_img_corp.webp',
                                         width: 200,
                                         height: 200,
                                       ),
@@ -884,7 +884,7 @@ class _AdComponentState extends State<AdComponent> {
                                         ),
                                         child: Center(
                                           child: Image.asset(
-                                            'assets/icon_img/match/no_img_corp.png',
+                                            'assets/icon_img/match/no_img_corp.webp',
                                             width: 80,
                                             height: 80,
                                           ),
@@ -905,7 +905,7 @@ class _AdComponentState extends State<AdComponent> {
                                     ),
                                     child: Center(
                                       child: Image.asset(
-                                        'assets/icon_img/match/no_img_corp.png',
+                                        'assets/icon_img/match/no_img_corp.webp',
                                         width: 80,
                                         height: 80,
                                       ),

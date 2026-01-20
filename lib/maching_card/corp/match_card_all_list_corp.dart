@@ -1734,7 +1734,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       const Color(0xFF4CAF50), // 초록색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/daily/near_map.png',
+                    icon: Image.asset('assets/daily/near_map.webp',
                         fit: BoxFit.contain),
                     label: '주변 인재 검색',
                   ),
@@ -1756,7 +1756,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       const Color(0xFF9C27B0), // 보라색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/icon_img/gicjob/with.png',
+                    icon: Image.asset('assets/icon_img/gicjob/with.webp',
                         fit: BoxFit.contain),
                     label: '직잡 검색',
                   ),
@@ -2148,7 +2148,7 @@ class _UserCardBackground extends StatelessWidget {
     // 이미지가 없는 경우 기본 이미지 표시
     if (imageUrl == null || imageUrl!.isEmpty) {
       return Image.asset(
-        'assets/icon_img/match/no_img_user.png',
+        'assets/icon_img/match/no_img_user.webp',
         fit: BoxFit.cover,
       );
     }
@@ -2160,7 +2160,7 @@ class _UserCardBackground extends StatelessWidget {
         fit: BoxFit.cover,
         placeholder: Container(color: Colors.black12),
         errorWidget: Image.asset(
-          'assets/icon_img/match/no_img_user.png',
+          'assets/icon_img/match/no_img_user.webp',
           fit: BoxFit.cover,
         ),
       );
@@ -2177,7 +2177,7 @@ class _UserCardBackground extends StatelessWidget {
             fit: BoxFit.cover,
             placeholder: Container(color: Colors.black12),
             errorWidget: Image.asset(
-              'assets/icon_img/match/no_img_user.png',
+              'assets/icon_img/match/no_img_user.webp',
               fit: BoxFit.cover,
             ),
           ),
