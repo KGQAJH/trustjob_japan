@@ -14,6 +14,7 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import '../../api/services/ocr_service.dart';
 import '../../api/services/ocr_result.dart';
 import '../../components/popup/msgbox_ocr.dart';
+import '../account_fold_scope.dart';
 
 /// SNS 통합 회원가입 화면 (기업회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -78,11 +79,31 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
 
   final ValueNotifier<String> focusLabel = ValueNotifier('업체 정보를 입력해주세요.');
 
+  /// stepIndex에 따른 focusLabel 업데이트 (build 외부에서 호출)
+  void _updateFocusLabel() {
+    switch (stepIndex) {
+      case 0:
+        focusLabel.value = '업체명을\n알려주세요! 🤗';
+        break;
+      case 1:
+        focusLabel.value = '담당자 이름을\n알려주세요! 😊';
+        break;
+      case 2:
+        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
+        break;
+      case 3:
+        focusLabel.value = '사업자 등록번호를\n입력해주세요!';
+        break;
+      default:
+        focusLabel.value = '업체 정보를 입력해주세요.';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _ocrService = OcrService(serverBase: AppConfig.apiBaseUrl);
-    corpnameFocusNode.requestFocus();
+    _updateFocusLabel(); // 초기 라벨 설정
 
     phoneController.addListener(() {
       final phone = phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
@@ -558,118 +579,60 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   }
 
   Widget _buildAutoFilledInfo() {
-    List<Widget> autoFields = [];
-
-    // 대표자명 자동 입력 표시
-    if (ownerNameAutoFilled && ownerNameController.text.isNotEmpty) {
-      autoFields.add(
-        Container(
-          padding: EdgeInsets.all(12.w),
-          margin: EdgeInsets.only(bottom: 8.h),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(color: Colors.blue.shade200),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.blue, size: 20.sp),
-              SizedBox(width: 8.w),
-              Text('${_getSnsDisplayName()}에서 가져온 대표자명: ${ownerNameController.text}',
-                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.blue.shade700)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (phoneAutoFilled && phoneController.text.isNotEmpty) {
-      autoFields.add(
-        Container(
-          padding: EdgeInsets.all(12.w),
-          margin: EdgeInsets.only(bottom: 8.h),
-          decoration: BoxDecoration(
-            color: Colors.green.shade50,
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(color: Colors.green.shade200),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.green, size: 20.sp),
-              SizedBox(width: 8.w),
-              Text('${_getSnsDisplayName()}에서 가져온 휴대폰: ${phoneController.text}',
-                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.green.shade700)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // 생년월일, 성별, 국적은 SNS 업체 회원가입에서 불필요하므로 제거
-
-    if (autoFields.isNotEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('자동 입력된 정보', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.bold)),
-          SizedBox(height: 8.h),
-          ...autoFields,
-          SizedBox(height: 16.h),
-        ],
-      );
-    }
-
+    // ✅ SNS에서 가져온 정보는 백엔드로 전송되지만 UI에는 노출하지 않음
     return const SizedBox.shrink();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TopNavigationAccount(
-            title: "${_getSnsDisplayName()} 업체 회원가입",
-            highlightedStep: stepIndex + 1,
-            totalSteps: 4, // 업체명, 대표자명, 휴대폰, 사업자등록번호 (OCR 스텝 제거)
-            showBackButton: false,
-          ),
-          SizedBox(height: 20.h),
-          ValueListenableBuilder<String>(
-            valueListenable: focusLabel,
-            builder: (context, value, _) {
-              if (value.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-                child: AnimatedTextLines(
-                  key: ValueKey(value),
-                  lines: [value],
-                  fontSize: 26.sp,
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                  textAlign: TextAlign.left,
-                ),
-              );
-            },
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildAutoFilledInfo(),
-                    _buildStepContent(),
-                  ],
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TopNavigationAccount(
+              title: "${_getSnsDisplayName()} 업체 회원가입",
+              highlightedStep: stepIndex + 1,
+              totalSteps: 4, // 업체명, 대표자명, 휴대폰, 사업자등록번호 (OCR 스텝 제거)
+              showBackButton: false,
+            ),
+            SizedBox(height: 20.h),
+            ValueListenableBuilder<String>(
+              valueListenable: focusLabel,
+              builder: (context, value, _) {
+                if (value.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                  child: AnimatedTextLines(
+                    key: ValueKey(value),
+                    lines: [value],
+                    fontSize: 26.sp,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                    textAlign: TextAlign.left,
+                  ),
+                );
+              },
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildAutoFilledInfo(),
+                      _buildStepContent(),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          _buildBottomButtons(),
-        ],
+            _buildBottomButtons(),
+          ],
+        ),
       ),
     );
   }
@@ -677,17 +640,10 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0: // 업체명
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(corpnameFocusNode);
-          }
-        });
-        focusLabel.value = '업체명을\n알려주세요! 🤗';
-
         return TextField(
           controller: corpnameController,
           focusNode: corpnameFocusNode,
+          autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '업체 이름'),
           textInputAction: TextInputAction.done,
@@ -700,17 +656,11 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         );
 
       case 1: // 대표자명
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(ownerNameFocusNode);
-          }
-        });
-        focusLabel.value = '대표자 성함을\n입력해주세요!';
-
         return TextField(
           controller: ownerNameController,
           focusNode: ownerNameFocusNode,
+          autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
+          keyboardType: TextInputType.text, // ✅ 텍스트 키보드 명시적 설정
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '대표자 성함'),
           onChanged: (value) {
@@ -738,20 +688,13 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         );
 
       case 2: // 휴대폰 번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(phoneFocusNode);
-          }
-        });
-        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
               controller: phoneController,
               focusNode: phoneFocusNode,
+              autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
               style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               cursorColor: Colors.black,
               keyboardType: TextInputType.phone,
@@ -817,14 +760,6 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         );
 
       case 3: // 사업자등록번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(corpCodeFocusNode);
-          }
-        });
-        focusLabel.value = '사업자 등록번호를\n입력해주세요!';
-
         final _bizDigits = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
 
         return Column(
@@ -833,6 +768,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
             TextField(
               controller: corpCodeController,
               focusNode: corpCodeFocusNode,
+              autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
               style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               keyboardType: TextInputType.number,
               inputFormatters: [BizNoFormatter()],

@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'account_fold_scope.dart';
 
 class AccountCorpCertification extends StatefulWidget {
   const AccountCorpCertification({super.key});
@@ -51,10 +52,33 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
   final ValueNotifier<String> focusLabel = ValueNotifier('담당자 성함을 알려주세요.');
 
+  /// stepIndex에 따른 focusLabel 업데이트 (build 외부에서 호출)
+  void _updateFocusLabel() {
+    switch (stepIndex) {
+      case 0:
+        focusLabel.value = '담당자 이름을\n알려주세요! 😊';
+        break;
+      case 1:
+        focusLabel.value = '담당자의\n생년월일을 선택해주세요!';
+        break;
+      case 2:
+        focusLabel.value = '본인인증을 위해\n통신사를 선택해주세요!';
+        break;
+      case 3:
+        focusLabel.value = '얼마 안남았어요!\n휴대폰 번호를 입력해주세요!';
+        break;
+      case 4:
+        focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
+        break;
+      default:
+        focusLabel.value = '담당자 성함을 알려주세요.';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    nameFocusNode.requestFocus();
+    _updateFocusLabel(); // 초기 라벨 설정
     debugDumpCache(
         ['name', 'birthdate', 'news_agency', 'phone', 'certified_date']);
     authCodeController.addListener(() {
@@ -93,20 +117,21 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
-        children: [
-          TopNavigationAccount(
-            title: "담당자 본인인증",
-            highlightedStep: 4, // 현재 2단계 (0~totalSteps)
-            totalSteps: 6, // 전체 5단계
-            showBackButton: true, // 백 버튼 보이게
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
+          children: [
+            TopNavigationAccount(
+              title: "담당자 본인인증",
+              highlightedStep: 4, // 현재 2단계 (0~totalSteps)
+              totalSteps: 6, // 전체 5단계
+              showBackButton: true, // 백 버튼 보이게
+              onBack: () {
+                Navigator.pop(context);
+              },
+            ),
           SizedBox(height: 20.h),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
@@ -132,7 +157,8 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           _buildBottomButtons(),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildStepContent() {
@@ -142,7 +168,8 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'), // 👈 추가
+          autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '담당자 이름'),
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}), // ✅ 버튼 상태 갱신

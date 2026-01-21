@@ -16,6 +16,7 @@ import '../services/app_navigator.dart'; // ✅ 루트 네비게이터 사용을
 import 'package:flutter/foundation.dart'; // 파일 상단에 추가 (이미 있으면 중복 X)
 import 'package:http/http.dart' as http;
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'account_fold_scope.dart';
 
 class AccountUserCertification extends StatefulWidget {
   const AccountUserCertification({super.key});
@@ -94,31 +95,32 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
-        children: [
-          TopNavigationAccount(
-            title: '본인 인증',
-            highlightedStep: 3,
-            onBack: () => Navigator.pop(context),
-          ),
-          SizedBox(height: 20.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-            child: ValueListenableBuilder<String>(
-              valueListenable: focusLabel,
-              builder: (context, value, _) => AnimatedTextLines(
-                key: ValueKey(value),
-                lines: [value],
-                fontSize: 26.sp,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                textAlign: TextAlign.left,
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
+          children: [
+            TopNavigationAccount(
+              title: '본인 인증',
+              highlightedStep: 3,
+              onBack: () => Navigator.pop(context),
+            ),
+            SizedBox(height: 20.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+              child: ValueListenableBuilder<String>(
+                valueListenable: focusLabel,
+                builder: (context, value, _) => AnimatedTextLines(
+                  key: ValueKey(value),
+                  lines: [value],
+                  fontSize: 26.sp,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.left,
+                ),
               ),
             ),
-          ),
           SizedBox(height: 20.h),
           Expanded(
             child: Padding(
@@ -129,7 +131,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           _buildBottomButtons(),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildStepContent() {

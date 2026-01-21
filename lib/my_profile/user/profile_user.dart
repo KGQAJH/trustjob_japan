@@ -45,6 +45,10 @@ class _UserProfileState extends State<UserProfile>
   late String currentUserType;
   bool isNavigatingToHrm = false;
   
+  // 스크롤 관련 상태
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+  
   // 스켈레톤 UI 애니메이션 컨트롤러
   late AnimationController _shimmerController;
   late Animation<double> _shimmerAnimation;
@@ -91,32 +95,30 @@ class _UserProfileState extends State<UserProfile>
 
     // 경력 배지
     final careerBadge = [
-      'assets/badges/newbi.svg', // 0
-      'assets/badges/career1.svg', // 1
-      'assets/badges/career2.svg', // 2
-      'assets/badges/career3.svg', // 3+
+      'assets/badges/newbi.webp', // 0
+      'assets/badges/career1.webp', // 1
+      'assets/badges/career2.webp', // 2
+      'assets/badges/career3.webp', // 3+
     ][cnt.clamp(0, 3)];
 
     final List<String> result = [careerBadge];
 
     // 증빙 / 포트폴리오 (순서: 졸업증 → 자격증 → 포트폴리오)
-    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
-    if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
-    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.webp');
+    if (b['hasCert'] == true) result.add('assets/badges/tax.webp'); // employment.webp 없음
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.webp');
 
     // 📷 업로드 이미지 갯수 배지 (0 = 없음)
     final photoBadge = [
       null, // 0장
-      'assets/badges/photo1.svg', // 1장
-      'assets/badges/photo2.svg', // 2장
-      'assets/badges/photo3.svg', // 3장 이상
-      'assets/badges/photo4.svg', // 3장 이상
-      'assets/badges/photo5.svg', // 3장 이상
+      'assets/badges/photo1.webp', // 1장
+      'assets/badges/photo2.webp', // 2장
+      'assets/badges/photo3.webp', // 3장 이상
     ][imageCount.clamp(0, 3)];
     if (photoBadge != null) result.add(photoBadge);
 
     // 🎞 숏폼 등록 배지
-    if (hasShortform) result.add('assets/badges/shortform.svg');
+    if (hasShortform) result.add('assets/badges/shortform.webp');
 
     // ─── 추가 정보 1 / 2 배지 (배지 파일 미존재로 비활성화) ───
     // final kw = (b['user_keywords'] ?? {}) as Map<String, dynamic>;
@@ -130,7 +132,7 @@ class _UserProfileState extends State<UserProfile>
     return result.take(8).toList(); // 안전 ‑ 최대 5개
   }
 
-  /// SVG/PNG 구분 렌더
+  /// SVG/WebP 구분 렌더
   Widget _buildBadge(String path) => path.toLowerCase().endsWith('.svg')
       ? SvgPicture.asset(path, width: 72)
       : Image.asset(path, width: 72);
@@ -151,6 +153,8 @@ class _UserProfileState extends State<UserProfile>
         curve: Curves.easeInOut,
       ),
     );
+    
+    _scrollController.addListener(_handleScroll);
     
     fetchUserData(widget.userId);
 
@@ -436,8 +440,20 @@ class _UserProfileState extends State<UserProfile>
     }
   }
 
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _scrollController.dispose();
     _shimmerController.dispose();
     super.dispose();
   }
@@ -564,47 +580,84 @@ class _UserProfileState extends State<UserProfile>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 50; // dynamicTopPadding + title area
+    final double gradientTop = navHeight - 2; // 네비게이션 바와 약간 겹치도록 조정
+
     return Scaffold(
         bottomNavigationBar: BottomNavigationBarWidget(
           selectedMenu: 'MY',
           currentUserType: 'user',
         ),
         backgroundColor: Colors.white,
-        body: Column(children: [
-          TopNavigationBarNomalFormInfo(
-            title: "내 정보",
-            currentUserType: 'user',
-            onBack: () {
-              // ✅ 팝업에서 왔으면 홈 화면으로 이동
-              if (widget.fromPopup) {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => MatchCardAllList(
-                      userId: widget.userId,
-                      title: '데일리',
-                      currentUserType: 'user',
+        body: Stack(
+          children: [
+            // 스크롤 컨텐츠
+            Column(children: [
+              TopNavigationBarNomalFormInfo(
+                title: "내 정보",
+                currentUserType: 'user',
+                isScrolled: _isScrolled,
+                onBack: () {
+                  // ✅ 팝업에서 왔으면 홈 화면으로 이동
+                  if (widget.fromPopup) {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => MatchCardAllList(
+                          userId: widget.userId,
+                          title: '데일리',
+                          currentUserType: 'user',
+                        ),
+                      ),
+                    );
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+              Expanded(
+                child: isLoading
+                    ? _buildSkeletonUI(context)
+                    : SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          children: [
+                            _buildUserImage(context),
+                            const SizedBox(height: 20),
+                            _buildUserDetails(context),
+                          ],
+                        ),
+                      ),
+              ),
+            ]),
+            // 그라데이션 오버레이 (스크롤 시에만 표시, 네비게이션 바 바로 아래)
+            if (_isScrolled)
+              Positioned(
+                top: gradientTop,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFEAB349).withOpacity(0.15),
+                          Colors.white.withOpacity(0.0),
+                        ],
+                      ),
                     ),
                   ),
-                );
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          Expanded(
-            child: isLoading
-                ? _buildSkeletonUI(context)
-                : SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        _buildUserImage(context),
-                        const SizedBox(height: 20),
-                        _buildUserDetails(context),
-                      ],
-                    ),
-                  ),
-          ),
-        ]));
+                ),
+              ),
+          ],
+        ));
   }
 
   Widget _buildUserImage(BuildContext context) {
@@ -869,7 +922,7 @@ class _UserProfileState extends State<UserProfile>
           // [채용 조건]
           _buildInfoSection(
             context,
-            title: "채용 조건",
+            title: "채용 조건 (필수)",
             editRoute: '/career_user_input_2',
             onEdit: () {
               Navigator.push(
@@ -905,7 +958,7 @@ class _UserProfileState extends State<UserProfile>
           // [근무 형태]
           _buildInfoSection(
             context,
-            title: "근무 형태 및 조건",
+            title: "근무 형태 및 조건 (필수)",
             editRoute: '/work_type_edit',
             onEdit: () {
               Navigator.push(
@@ -961,7 +1014,7 @@ class _UserProfileState extends State<UserProfile>
           // [키워드]
           _buildInfoSection(
             context,
-            title: "키워드",
+            title: "키워드 (필수)",
             editRoute: '/career_user_input_3',
             onEdit: () {
               Navigator.push(

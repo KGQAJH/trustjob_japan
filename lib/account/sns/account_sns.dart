@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import '../../account/sns/signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import '../account_fold_scope.dart';
 
 /// [구글 로그인 전용] 개인회원 가입 화면
 class AccountSnsForm extends StatelessWidget {
@@ -240,21 +241,22 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          const SizedBox(height: 30),
-          const TopNavigationBarNomalForm(title: "구글 회원가입"),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                color: const Color(0xFFF3F3F3),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 30),
-                    // (0) 이메일
-                    _buildTextEdit('이메일'),
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            const SizedBox(height: 30),
+            const TopNavigationBarNomalForm(title: "구글 회원가입"),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Container(
+                  color: const Color(0xFFF3F3F3),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 30),
+                      // (0) 이메일
+                      _buildTextEdit('이메일'),
 
                     // (1) 이름
                     _buildTextEdit('이름'),
@@ -410,7 +412,8 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 
   // TextEdit 생성

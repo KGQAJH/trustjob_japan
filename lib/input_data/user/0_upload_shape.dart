@@ -241,7 +241,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _PreviewItem(
           isRequired: true, // ✅ 정면 사진은 빨간색 라벨
           label: '정면',
-          defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user.webp',
           imagePath: idPhotoPath,
           onRemove: () => _removeImageForFrame(0),
         ),
@@ -253,7 +253,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _PreviewItem(
           isRequired: false,
           label: '선택',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
           imagePath: optionalPhoto1Path,
           onRemove: () => _removeImageForFrame(1),
         ),
@@ -265,7 +265,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _PreviewItem(
           isRequired: false,
           label: '선택',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
           imagePath: optionalPhoto2Path,
           onRemove: () => _removeImageForFrame(2),
         ),
@@ -370,6 +370,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         }
         return;
       }
+
 
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
@@ -525,6 +526,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     }
   }
 
+
   // 외부에서 호출할 수 있는 public 메서드
   Future<void> saveDataToServer() async {
     if (_isSaving) return;
@@ -547,6 +549,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           Navigator.of(context).pop(true); // true 반환하여 지원하기 계속 진행
           return;
         }
+
 
         setState(() {
           _currentStep = CareerInputStep.shortform;
@@ -695,8 +698,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    SvgPicture.asset(
-                      'assets/icon_img/input/camera.svg',
+                    Image.asset(
+                      'assets/icon_img/input/camera.webp',
                       width: 80.w,
                       height: 80.w,
                       fit: BoxFit.contain,
@@ -1189,11 +1192,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   /// 저장된 진행 상태 확인 및 해당 페이지로 이동
   Future<void> _checkAndNavigateToSavedProgress() async {
     // fileUploadOnly 모드거나 initialStep이 지정된 경우 또는 requireImageForApply 모드인 경우 체크하지 않음
-    if (widget.fileUploadOnly ||
-        widget.initialStep != null ||
-        widget.requireImageForApply) {
-      return;
-    }
+      if (widget.fileUploadOnly ||
+          widget.initialStep != null ||
+          widget.requireImageForApply) {
+        return;
+      }
 
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId') ?? widget.userId;
@@ -1406,7 +1409,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   _buildPreviewCard(
                     isRequired: true, // ✅ 정면은 빨간색 라벨
                     label: '정면',
-                    defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+                    defaultAsset: 'assets/icon_img/input/id_pic_user.webp',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,
@@ -1416,7 +1419,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   _buildPreviewCard(
                     isRequired: false,
                     label: '선택',
-                    defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+                    defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,

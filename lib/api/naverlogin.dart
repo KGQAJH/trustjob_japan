@@ -115,25 +115,51 @@ class NaverLoginService {
             );
             return token.accessToken;
           } else {
+            // ✅ 이미 가입된 경우 - 계정 타입에 따라 분기 처리
             final prefs = await SharedPreferences.getInstance();
-            final String userId = data['user']['userId']?.toString() ?? '-1';
-            final bool hasEducation = data['user']['hasEducation'] ?? false;
-            final bool hasCareer = data['user']['hasCareer'] ?? false;
+            final String accountType = data['accountType'] ?? 'user';
 
-            await prefs.setString('userId', userId);
-            await prefs.setString('currentUserType', 'user');
-            await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
+            if (accountType == 'corp') {
+              // ✅ 기업 회원으로 가입된 경우
+              final corpData = data['corp'] ?? {};
+              final String corpId = corpData['corpId']?.toString() ?? '-1';
+              final bool needsProof = data['needsProof'] ?? false;
 
-            // ✅ 프로필 미입력 여부와 상관없이 항상 데일리 탭으로 이동
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const MainContainer(
-                  currentUserType: 'user',
-                  initialIndex: 0, // 데일리 탭
+              await prefs.setString('corpId', corpId);
+              await prefs.setString('currentUserType', 'corp');
+              await prefs.setBool('isLoggedIn', true);
+
+              // 기업 회원 메인 화면으로 이동 (needsProof 여부와 상관없이)
+              // proof_ok가 0이어도 로그인 후 프로필 입력 유도
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MainContainer(
+                    currentUserType: 'corp',
+                    initialIndex: 0, // 데일리 탭
+                  ),
                 ),
-              ),
-            );
+              );
+            } else {
+              // ✅ 개인 회원으로 가입된 경우
+              final userData = data['user'] ?? {};
+              final String userId = userData['userId']?.toString() ?? '-1';
+
+              await prefs.setString('userId', userId);
+              await prefs.setString('currentUserType', 'user');
+              await prefs.setBool('isLoggedIn', true);
+
+              // 개인 회원 메인 화면으로 이동
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MainContainer(
+                    currentUserType: 'user',
+                    initialIndex: 0, // 데일리 탭
+                  ),
+                ),
+              );
+            }
           }
           return token.accessToken;
         } else {

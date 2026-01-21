@@ -169,6 +169,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
         // 수정 모드면 Navigator 이동 생략 (호출부에서 처리)
         if (widget.isEditMode) return;
 
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const UserCareerInputKeyWord()),
@@ -520,6 +521,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
     );
   }
 
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -539,6 +541,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
   // 다음 스텝으로 이동
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
+
 
     // stepIndex 0 (근무형태)에서 미선택 시 건너뛰기 팝업 표시
     if (stepIndex == 0 && _selectedWorkTypes.isEmpty) {
@@ -735,6 +738,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
                                 return;
                               }
 
+
                               setState(() {
                                 _isSaving = false;
                               });
@@ -769,9 +773,9 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
                           ),
                         )
                           : Text(
-                              isLastStep
+                              (isLastStep
                                   ? "저장"
-                                  : (_canSkipCurrentStep ? "생략하기" : "다음"),
+                                  : (_canSkipCurrentStep ? "생략하기" : "다음")),
                               style: TextStyle(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w700,

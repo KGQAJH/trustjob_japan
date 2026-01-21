@@ -1144,6 +1144,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     );
   }
 
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -1173,6 +1174,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
   // 다음 스텝으로 이동
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
+
 
     // 소분류 선택 중이면 대분류 초기화하고 다음 스텝으로
     if (stepIndex == 0 && selectedMainLocation != null) {
@@ -1346,6 +1348,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                                 _isSaving = false;
                               });
 
+
                               if (mounted) {
                                 Navigator.of(context).push(_createCardRoute());
                               }
@@ -1376,7 +1379,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                           ),
                         )
                       : Text(
-                          isLastStep ? "저장" : "다음",
+                          (isLastStep ? "저장" : "다음"),
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

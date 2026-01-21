@@ -2271,7 +2271,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                   ),
                                   child: Center(
                                     child: Image.asset(
-                                      'assets/icon_img/match/no_img_user.png',
+                                      'assets/icon_img/match/no_img_user.webp',
                                       width: 200.w,
                                       height: 200.h,
                                     ),
@@ -2312,7 +2312,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                       ),
                                       child: Center(
                                         child: Image.asset(
-                                          'assets/icon_img/match/no_img_user.png',
+                                          'assets/icon_img/match/no_img_user.webp',
                                           width: 200,
                                           height: 200,
                                         ),
@@ -2339,7 +2339,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                   ),
                                   child: Center(
                                     child: Image.asset(
-                                      'assets/icon_img/match/no_img_user.png',
+                                      'assets/icon_img/match/no_img_user.webp',
                                       width: 200.w,
                                       height: 200.h,
                                     ),
@@ -2397,7 +2397,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                     ),
                                     child: Center(
                                       child: Image.asset(
-                                        'assets/icon_img/match/no_img_user.png',
+                                        'assets/icon_img/match/no_img_user.webp',
                                         width: 80.w,
                                         height: 80.h,
                                       ),
@@ -2431,7 +2431,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                           ),
                                           child: Center(
                                             child: Image.asset(
-                                              'assets/icon_img/match/no_img_user.png',
+                                              'assets/icon_img/match/no_img_user.webp',
                                               width: 80.w,
                                               height: 80.h,
                                             ),
@@ -2475,7 +2475,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                               ),
                               child: Center(
                                 child: Image.asset(
-                                  'assets/icon_img/match/no_img_user.png',
+                                  'assets/icon_img/match/no_img_user.webp',
                                   width: 80.w,
                                   height: 80.h,
                                 ),

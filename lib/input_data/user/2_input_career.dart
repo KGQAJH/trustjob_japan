@@ -1999,7 +1999,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                                     _certificateRotationAnimation!
                                                         .value,
                                                 child: Image.asset(
-                                                  'assets/icon_img/input/license.png',
+                                                  'assets/icon_img/input/license.webp',
                                                   width: (MediaQuery.of(context)
                                                               .size
                                                               .width *
@@ -2020,7 +2020,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                           },
                                         )
                                       : Image.asset(
-                                          'assets/icon_img/input/license.png',
+                                          'assets/icon_img/input/license.webp',
                                           width: (MediaQuery.of(context)
                                                       .size
                                                       .width *
@@ -2224,7 +2224,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                     child: Transform.rotate(
                                       angle: _portfolioRotationAnimation!.value,
                                       child: Image.asset(
-                                        'assets/icon_img/input/portfolio.png',
+                                        'assets/icon_img/input/portfolio.webp',
                                         width:
                                             (MediaQuery.of(context).size.width *
                                                     0.85 *
@@ -2242,7 +2242,7 @@ class UserCareerInputState extends State<UserCareerInput>
                                 },
                               )
                             : Image.asset(
-                                'assets/icon_img/input/portfolio.png',
+                                'assets/icon_img/input/portfolio.webp',
                                 width: (MediaQuery.of(context).size.width *
                                         0.85 *
                                         0.4)
@@ -2740,6 +2740,8 @@ class UserCareerInputState extends State<UserCareerInput>
     }
   }
 
+  // ✅ 팝업 모드에서 필요한 정보만 입력했는지 체크
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -2766,6 +2768,8 @@ class UserCareerInputState extends State<UserCareerInput>
     if (!_isNextButtonEnabled) {
       return;
     }
+
+    // ✅ 팝업 모드일 때는 stepIndex를 증가시키지 않음 (완료 버튼 유지)
 
     // 현재 스텝의 데이터 저장
 
@@ -3149,12 +3153,12 @@ class UserCareerInputState extends State<UserCareerInput>
                     }),
                   ),
                   child: Text(
-                    (isLastStep ||
+                    ((isLastStep ||
                             stepIndex == 4 ||
                             (widget.fileUploadOnly &&
                                 (stepIndex == 4 || stepIndex == 5)))
                         ? "저장"
-                        : "다음",
+                        : "다음"),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,

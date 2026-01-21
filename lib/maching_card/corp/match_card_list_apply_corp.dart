@@ -424,13 +424,13 @@ class _ApplicantCardBackground extends StatelessWidget {
         fit: BoxFit.cover,
         placeholder: Container(color: Colors.black12),
         errorWidget: Image.asset(
-          'assets/icon_img/match/no_img_user.png',
+          'assets/icon_img/match/no_img_user.webp',
           fit: BoxFit.cover,
         ),
       );
     }
     return Image.asset(
-      'assets/icon_img/match/no_img_user.png',
+      'assets/icon_img/match/no_img_user.webp',
       fit: BoxFit.cover,
     );
   }

@@ -57,18 +57,19 @@ router.get('/', async (req, res) => {
       // 기존 설정이 있으면 그대로 반환
       settings = rows[0];
     } else {
-      // 설정이 없으면 기본값으로 새로 생성
+      // 설정이 없으면 기본값으로 새로 생성 (race condition 방지를 위해 ON DUPLICATE KEY UPDATE 사용)
       const defaultSettings = {
         chat_alarm_enabled: true,
         push_alarm_enabled: true,
         notification_alarm_enabled: true
       };
 
-      // DB에 기본값 저장
+      // DB에 기본값 저장 (중복 시 기존 값 유지)
       await db.query(`
         INSERT INTO alarm_settings
         (target_type, target_id, chat_alarm_enabled, push_alarm_enabled, notification_alarm_enabled, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+        ON DUPLICATE KEY UPDATE updated_at = updated_at
       `, [
         targetType,
         targetId,
@@ -77,7 +78,13 @@ router.get('/', async (req, res) => {
         defaultSettings.notification_alarm_enabled
       ]);
 
-      settings = defaultSettings;
+      // 삽입 후 다시 조회하여 실제 값 반환
+      const [newRows] = await db.query(`
+        SELECT * FROM alarm_settings
+        WHERE target_type = ? AND target_id = ?
+      `, [targetType, targetId]);
+
+      settings = newRows.length > 0 ? newRows[0] : defaultSettings;
     }
     res.json({ success: true, settings });
   } catch (err) {

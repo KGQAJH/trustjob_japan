@@ -83,11 +83,12 @@ router.post("/register_google_user", async (req, res) => {
 
 /**
  * [POST] /check_google_account
- * 구글 로그인 시, 이미 가입된 이메일인지 확인 + 학력/경력 존재여부 반환
+ * 구글 로그인 시, users 또는 company 테이블에 이미 가입된 계정인지 확인
+ * ✅ users와 company 테이블 모두 체크하여 자동으로 계정 타입 판별
  */
 router.post("/check_google_account", async (req, res) => {
   const { email, idToken, accessToken } = req.body;
-  console.log("구글 계정 확인(개인) 요청:", { email, idToken, accessToken });
+  console.log("구글 계정 확인 요청:", { email });
 
   if (!email) {
     return res.status(400).json({
@@ -97,45 +98,49 @@ router.post("/check_google_account", async (req, res) => {
   }
 
   try {
-    // username = 이메일 형태로 저장했으므로, 이메일로 조회
-    const userQuery = `
-      SELECT id, name
-      FROM users
-      WHERE username = ?
-    `;
-    const [rows] = await pool.query(userQuery, [email]);
+    // ✅ 1) users 테이블에서 개인 회원 조회
+    const [userRows] = await pool.query(
+      `SELECT id, name FROM users WHERE username = ? OR google_email = ?`,
+      [email, email]
+    );
 
-    // 사용자 존재 여부 체크
-    if (rows.length === 0) {
-      // 가입 이력이 없음
-      console.log("구글 가입 이력 없음(개인)");
+    // ✅ 2) company 테이블에서 기업 회원 조회
+    const [corpRows] = await pool.query(
+      `SELECT id, business_name, proof_ok FROM company WHERE username = ? OR google_email = ?`,
+      [email, email]
+    );
+
+    // ✅ 3) 결과에 따른 분기 처리
+    const isUserRegistered = userRows.length > 0;
+    const isCorpRegistered = corpRows.length > 0;
+
+    if (!isUserRegistered && !isCorpRegistered) {
+      // 가입 이력 없음
+      console.log("구글 가입 이력 없음");
       return res.json({
         isRegistered: false,
       });
-    } else {
-      // 가입된 사용자
-      const user = rows[0];
+    }
+
+    // ✅ 4) 개인 회원으로 가입된 경우
+    if (isUserRegistered) {
+      const user = userRows[0];
       const userId = user.id;
 
-      // 학력, 경력 확인
-      const eduQuery = `
-        SELECT COUNT(*) as eduCount
-        FROM user_education
-        WHERE user_id = ?
-      `;
-      const [eduRows] = await pool.query(eduQuery, [userId]);
+      // 학력, 경력 정보 확인
+      const [eduRows] = await pool.query(
+        `SELECT COUNT(*) as eduCount FROM user_education WHERE user_id = ?`,
+        [userId]
+      );
       const hasEducation = eduRows[0].eduCount > 0;
 
-      const careerQuery = `
-        SELECT COUNT(*) as careerCount
-        FROM user_career
-        WHERE user_id = ?
-      `;
-      const [careerRows] = await pool.query(careerQuery, [userId]);
+      const [careerRows] = await pool.query(
+        `SELECT COUNT(*) as careerCount FROM user_career WHERE user_id = ?`,
+        [userId]
+      );
       const hasCareer = careerRows[0].careerCount > 0;
 
-      // ✅ 프로필 완료 여부 확인 (생략하기로 완료한 경우 대응)
-      // job_preferences: jobs, locations 필수
+      // 프로필 완료 여부 확인
       const [jobPrefRows] = await pool.query(
         `SELECT id FROM job_preferences
          WHERE user_id = ?
@@ -143,7 +148,6 @@ router.post("/check_google_account", async (req, res) => {
            AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
         [userId]
       );
-      // user_keywords: job_experience, mbti, appeal_status 필수
       const [keywordsRows] = await pool.query(
         `SELECT id FROM user_keywords
          WHERE user_id = ?
@@ -154,10 +158,11 @@ router.post("/check_google_account", async (req, res) => {
       );
       const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
 
-      console.log("구글 가입 이력 있음(개인), userId:", userId, "isProfileComplete:", isProfileComplete);
+      console.log("구글 가입 이력 있음(개인), userId:", userId);
 
       return res.json({
         isRegistered: true,
+        accountType: 'user',  // ✅ 계정 타입 추가
         user: {
           userId: userId,
           name: user.name,
@@ -166,8 +171,41 @@ router.post("/check_google_account", async (req, res) => {
         },
       });
     }
+
+    // ✅ 5) 기업 회원으로 가입된 경우
+    if (isCorpRegistered) {
+      const corp = corpRows[0];
+      const corpId = corp.id;
+      const proofOk = corp.proof_ok || 0;
+
+      // 사업자등록증 인증 확인
+      if (proofOk < 2) {
+        console.log("구글 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
+        return res.json({
+          isRegistered: true,
+          accountType: 'corp',
+          needsProof: true,  // ✅ 사업자등록증 인증 필요
+          corp: {
+            corpId: corpId,
+            businessName: corp.business_name,
+          },
+        });
+      }
+
+      console.log("구글 가입 이력 있음(기업), corpId:", corpId);
+
+      return res.json({
+        isRegistered: true,
+        accountType: 'corp',  // ✅ 계정 타입 추가
+        corp: {
+          corpId: corpId,
+          businessName: corp.business_name,
+        },
+      });
+    }
+
   } catch (err) {
-    console.error("DB 쿼리 오류(개인):", err);
+    console.error("DB 쿼리 오류(구글):", err);
     return res.status(500).json({
       isRegistered: false,
       message: "서버 오류가 발생했습니다.",

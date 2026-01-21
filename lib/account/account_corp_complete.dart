@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../input_data/corp/0_upload_shape.dart'; // ✅ 추가
 import '../login.dart'; // ✅ 추가
 import '../main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
+import 'account_fold_scope.dart';
 
 class AccountCorpComplete extends StatefulWidget {
   const AccountCorpComplete({super.key});
@@ -61,27 +62,28 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          TopNavigationAccount(
-            title: "",
-            highlightedStep: 6, // 현재 2단계 (0~totalSteps)
-            totalSteps: 6, // 전체 5단계
-            showBackButton: false, // 백 버튼 보이게
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: Column(
-                    children: [
-                      SizedBox(height: 100.h), // 대략 12%
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            TopNavigationAccount(
+              title: "",
+              highlightedStep: 6, // 현재 2단계 (0~totalSteps)
+              totalSteps: 6, // 전체 5단계
+              showBackButton: false, // 백 버튼 보이게
+              onBack: () {
+                Navigator.pop(context);
+              },
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: Column(
+                      children: [
+                        SizedBox(height: 100.h), // 대략 12%
                       SvgPicture.asset(
                         'assets/icon_img/account/complete.svg',
                         width: 180.w,
@@ -106,7 +108,8 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 }
 

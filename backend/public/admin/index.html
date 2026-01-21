@@ -394,6 +394,9 @@
               <option value="selected_users">선택한 유저</option>
               <option value="selected_companies">선택한 기업</option>
             </select>
+            <div id="marketingConsentInfo" style="margin-top: 8px; padding: 10px; border-radius: 6px; font-size: 13px; background-color: #e8f5e9; color: #2e7d32;">
+              📢 서비스 알림 - 마케팅 동의 여부와 관계없이 전체 발송됩니다
+            </div>
           </div>
 
           <!-- 유저 선택 영역 -->
@@ -1602,9 +1605,46 @@
       const type = document.getElementById('pushType').value;
       const userSelect = document.getElementById('pushUserSelect');
       const companySelect = document.getElementById('pushCompanySelect');
+      const infoDiv = document.getElementById('marketingConsentInfo');
 
       userSelect.style.display = type === 'selected_users' ? 'block' : 'none';
       companySelect.style.display = type === 'selected_companies' ? 'block' : 'none';
+
+      // 마케팅 동의 안내 텍스트 업데이트
+      const infoMap = {
+        'all': {
+          text: '📢 서비스 알림 - 마케팅 동의 여부와 관계없이 전체 발송됩니다',
+          bgColor: '#e8f5e9',
+          textColor: '#2e7d32'
+        },
+        'users': {
+          text: '⚠️ 마케팅 동의한 유저에게만 발송됩니다',
+          bgColor: '#fff3e0',
+          textColor: '#e65100'
+        },
+        'companies': {
+          text: '⚠️ 마케팅 동의한 기업에게만 발송됩니다',
+          bgColor: '#fff3e0',
+          textColor: '#e65100'
+        },
+        'selected_users': {
+          text: '📌 선택한 유저에게 직접 발송됩니다 (마케팅 동의 무관)',
+          bgColor: '#e3f2fd',
+          textColor: '#1565c0'
+        },
+        'selected_companies': {
+          text: '📌 선택한 기업에게 직접 발송됩니다 (마케팅 동의 무관)',
+          bgColor: '#e3f2fd',
+          textColor: '#1565c0'
+        }
+      };
+
+      const info = infoMap[type];
+      if (info && infoDiv) {
+        infoDiv.textContent = info.text;
+        infoDiv.style.backgroundColor = info.bgColor;
+        infoDiv.style.color = info.textColor;
+      }
     }
 
     // 유저 검색

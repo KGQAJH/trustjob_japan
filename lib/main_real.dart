@@ -26,11 +26,34 @@ void main() async {
   // 앱 실행
   runApp(
     SecureGuard(
-      child: ScreenUtilInit(
-        designSize: const Size(390, 844),
-        minTextAdapt: true,
-        splitScreenMode: true,
-        builder: (context, child) => const FigmaToCodeApp(),
+      child: Builder(
+        builder: (context) {
+          // ✅ 폴드 디바이스 대응: 가로 기준 스케일만 사용하도록 설정
+          final screenWidth = MediaQuery.of(context).size.width;
+          final screenHeight = MediaQuery.of(context).size.height;
+
+          // 가로 스케일 계산 (디자인 가로 390 기준)
+          final widthScale = screenWidth / 390;
+
+          // 세로는 가로 스케일을 따라가도록 가상 높이 계산
+          // 이렇게 하면 .h도 .w와 동일한 비율로 스케일됨
+          final virtualHeight = screenHeight / widthScale;
+
+          return ScreenUtilInit(
+            designSize: Size(390, virtualHeight),
+            minTextAdapt: true,
+            splitScreenMode: true,
+            useInheritedMediaQuery: true,
+            // ✅ 폴드 디바이스에서 폰트 크기가 과도하게 커지지 않도록 제한
+            fontSizeResolver: (fontSize, instance) {
+              final scale = instance.scaleText;
+              // 폰트 스케일이 1.3 이상이면 1.3으로 제한
+              final limitedScale = scale > 1.3 ? 1.3 : scale;
+              return fontSize * limitedScale;
+            },
+            builder: (context, child) => const FigmaToCodeApp(),
+          );
+        },
       ),
     ),
   );

@@ -2203,7 +2203,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                                   ),
                                   child: Center(
                                     child: Image.asset(
-                                      'assets/icon_img/match/no_img_corp.png',
+                                      'assets/icon_img/match/no_img_corp.webp',
                                       width: 200.w,
                                       height: 200.h,
                                     ),
@@ -2244,7 +2244,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                                       ),
                                       child: Center(
                                         child: Image.asset(
-                                          'assets/icon_img/match/no_img_corp.png',
+                                          'assets/icon_img/match/no_img_corp.webp',
                                           width: 200,
                                           height: 200,
                                         ),
@@ -2271,7 +2271,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                                   ),
                                   child: Center(
                                     child: Image.asset(
-                                      'assets/icon_img/match/no_img_corp.png',
+                                      'assets/icon_img/match/no_img_corp.webp',
                                       width: 200.w,
                                       height: 200.h,
                                     ),
@@ -2333,7 +2333,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                                   ),
                                   child: Center(
                                     child: Image.asset(
-                                      'assets/icon_img/match/no_img_corp.png',
+                                      'assets/icon_img/match/no_img_corp.webp',
                                       width: 80.w,
                                       height: 80.h,
                                     ),
@@ -2354,7 +2354,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                               ),
                               child: Center(
                                 child: Image.asset(
-                                  'assets/icon_img/match/no_img_corp.png',
+                                  'assets/icon_img/match/no_img_corp.webp',
                                   width: 80.w,
                                   height: 80.h,
                                 ),

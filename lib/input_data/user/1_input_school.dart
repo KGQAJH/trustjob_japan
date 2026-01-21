@@ -1085,7 +1085,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                                     child: Transform.rotate(
                                       angle: _certificateRotationAnimation!.value,
                                       child: Image.asset(
-                                        'assets/icon_img/input/graduation.png',
+                                        'assets/icon_img/input/graduation.webp',
                                         width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                         height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                         fit: BoxFit.contain,
@@ -1095,7 +1095,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                                 },
                               )
                             : Image.asset(
-                                'assets/icon_img/input/graduation.png',
+                                'assets/icon_img/input/graduation.webp',
                                 width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                 height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
                                 fit: BoxFit.contain,
@@ -1373,6 +1373,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   }
 
 
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -1425,6 +1426,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   // 다음 스텝으로 이동
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
+
 
     // stepIndex 0 (최종학력)에서 미선택 시 건너뛰기 팝업 표시
     if (stepIndex == 0 && selectedLevel == null) {
@@ -1711,6 +1713,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                             }
                             return;
                           }
+
 
                           final prefs = await SharedPreferences.getInstance();
                           final userId = prefs.getString('userId') ?? widget.userId;

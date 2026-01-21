@@ -67,22 +67,28 @@ const companyQuery = `
 const [companyRows] = await pool.query(companyQuery, [corpId]);
 console.log("[SQL RESULT] company =>", companyRows);
 
-const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
+// ✅ company 테이블에 데이터가 없으면 404 반환
+if (companyRows.length === 0) {
+  console.log(`[ERROR] company 테이블에 해당 corp_id=${corpId} 레코드가 없음`);
+  return res.status(404).json({
+    success: false,
+    message: "해당 ID에 대한 기업 정보가 없습니다.",
+  });
+}
 
-    // 1) 기업 기본 정보
+const companyInfo = companyRows[0];
+
+    // 1) 기업 기본 정보 (corp_information이 없어도 진행)
     console.log(`[SQL] SELECT sales, employee, category FROM corp_information WHERE corp_id = ${corpId}`);
     const corpQuery = "SELECT sales, employee, category FROM corp_information WHERE corp_id = ?";
     const [corpRows] = await pool.query(corpQuery, [corpId]);
     console.log("[SQL RESULT] corp_information =>", corpRows);
 
+    // ✅ corp_information이 없어도 company 테이블 정보로 진행 (SNS 회원가입 시)
+    const basicInfo = corpRows.length > 0 ? corpRows[0] : {};
     if (corpRows.length === 0) {
-      console.log(`[WARN] corp_information에 해당 corp_id=${corpId} 레코드가 없음`);
-      return res.status(404).json({
-        success: false,
-        message: "해당 ID에 대한 기업 정보가 없습니다.",
-      });
+      console.log(`[INFO] corp_information에 해당 corp_id=${corpId} 레코드가 없음 - company 테이블 정보로 진행`);
     }
-    const basicInfo = corpRows[0];
 
     // 2) 업체 소개
     console.log(`[SQL] SELECT corp_introduce, corp_different FROM corp_intro WHERE corp_id = ${corpId}`);

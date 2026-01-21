@@ -35,6 +35,12 @@ Future<void> initializeApp() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
 
+    // ✅ 세로 모드만 허용 (가로 모드 비활성화) - 폴드 디바이스 대응
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+
     // 네이버 지도 초기화
     await FlutterNaverMap().init(
       clientId: 'dh0dodl8y9',

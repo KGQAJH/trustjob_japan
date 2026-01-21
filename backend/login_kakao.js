@@ -152,63 +152,106 @@ router.post("/check_kakao_account", async (req, res) => {
   }
 
   try {
-        /* kakao_uid 로 가입 여부 조회 */
-        const [rows] = await pool.query(
-          `SELECT id, name FROM users WHERE kakao_uid = ?`,
-          [kakaoUid]
-        );
+    // ✅ 1) users 테이블에서 개인 회원 조회
+    const [userRows] = await pool.query(
+      `SELECT id, name FROM users WHERE kakao_uid = ?`,
+      [kakaoUid]
+    );
 
-    if (rows.length === 0) {
-      console.log("⚠️ 가입 이력 없음");
+    // ✅ 2) company 테이블에서 기업 회원 조회
+    const [corpRows] = await pool.query(
+      `SELECT id, business_name, proof_ok FROM company WHERE kakao_uid = ?`,
+      [kakaoUid]
+    );
+
+    // ✅ 3) 결과에 따른 분기 처리
+    const isUserRegistered = userRows.length > 0;
+    const isCorpRegistered = corpRows.length > 0;
+
+    if (!isUserRegistered && !isCorpRegistered) {
+      console.log("카카오 가입 이력 없음");
       return res.json({ isRegistered: false });
     }
 
-    const user = rows[0];
-    const userId = user.id;
+    // ✅ 4) 개인 회원으로 가입된 경우
+    if (isUserRegistered) {
+      const user = userRows[0];
+      const userId = user.id;
 
-    // 학력, 경력 확인
-    const [eduRows] = await pool.query(
-      `SELECT COUNT(*) AS eduCount FROM user_education WHERE user_id = ?`,
-      [userId]
-    );
-    const eduCount = eduRows[0]?.eduCount || 0;
+      const [eduRows] = await pool.query(
+        `SELECT COUNT(*) AS eduCount FROM user_education WHERE user_id = ?`,
+        [userId]
+      );
+      const eduCount = eduRows[0]?.eduCount || 0;
 
-    const [careerRows] = await pool.query(
-      `SELECT COUNT(*) AS careerCount FROM user_career WHERE user_id = ?`,
-      [userId]
-    );
-    const careerCount = careerRows[0]?.careerCount || 0;
+      const [careerRows] = await pool.query(
+        `SELECT COUNT(*) AS careerCount FROM user_career WHERE user_id = ?`,
+        [userId]
+      );
+      const careerCount = careerRows[0]?.careerCount || 0;
 
-    // ✅ 프로필 완료 여부 확인 (생략하기로 완료한 경우 대응)
-    // job_preferences: jobs, locations 필수
-    const [jobPrefRows] = await pool.query(
-      `SELECT id FROM job_preferences
-       WHERE user_id = ?
-         AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
-         AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
-      [userId]
-    );
-    // user_keywords: job_experience, mbti, appeal_status 필수
-    const [keywordsRows] = await pool.query(
-      `SELECT id FROM user_keywords
-       WHERE user_id = ?
-         AND job_experience IS NOT NULL AND job_experience != ''
-         AND mbti IS NOT NULL AND mbti != ''
-         AND appeal_status IS NOT NULL AND appeal_status != ''`,
-      [userId]
-    );
-    const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
-    console.log(`[카카오 로그인] userId: ${userId}, isProfileComplete: ${isProfileComplete}`);
+      const [jobPrefRows] = await pool.query(
+        `SELECT id FROM job_preferences
+         WHERE user_id = ?
+           AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
+           AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
+        [userId]
+      );
+      const [keywordsRows] = await pool.query(
+        `SELECT id FROM user_keywords
+         WHERE user_id = ?
+           AND job_experience IS NOT NULL AND job_experience != ''
+           AND mbti IS NOT NULL AND mbti != ''
+           AND appeal_status IS NOT NULL AND appeal_status != ''`,
+        [userId]
+      );
+      const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
 
-    return res.json({
-      isRegistered: true,
-      user: {
-        userId,
-        name: user.name,
-        hasEducation: eduCount > 0 || isProfileComplete,
-        hasCareer: careerCount > 0 || isProfileComplete,
-      },
-    });
+      console.log("카카오 가입 이력 있음(개인), userId:", userId);
+
+      return res.json({
+        isRegistered: true,
+        accountType: 'user',
+        user: {
+          userId,
+          name: user.name,
+          hasEducation: eduCount > 0 || isProfileComplete,
+          hasCareer: careerCount > 0 || isProfileComplete,
+        },
+      });
+    }
+
+    // ✅ 5) 기업 회원으로 가입된 경우
+    if (isCorpRegistered) {
+      const corp = corpRows[0];
+      const corpId = corp.id;
+      const proofOk = corp.proof_ok || 0;
+
+      if (proofOk < 2) {
+        console.log("카카오 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
+        return res.json({
+          isRegistered: true,
+          accountType: 'corp',
+          needsProof: true,
+          corp: {
+            corpId: corpId,
+            businessName: corp.business_name,
+          },
+        });
+      }
+
+      console.log("카카오 가입 이력 있음(기업), corpId:", corpId);
+
+      return res.json({
+        isRegistered: true,
+        accountType: 'corp',
+        corp: {
+          corpId: corpId,
+          businessName: corp.business_name,
+        },
+      });
+    }
+
   } catch (err) {
     console.error("❌ DB 쿼리 오류:", err);
     console.error("❌ 에러 스택:", err.stack);

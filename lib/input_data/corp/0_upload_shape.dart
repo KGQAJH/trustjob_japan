@@ -531,7 +531,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         _PreviewItem(
           isRequired: true,
           label: '업체 로고',
-          defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user.webp',
           imagePath: logoPath,
           onRemove: () => _removeImageForFrame(0),
         ),
@@ -543,7 +543,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         _PreviewItem(
           isRequired: false,
           label: '전경',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
           imagePath: overview1Path,
           onRemove: () => _removeImageForFrame(1),
         ),
@@ -555,7 +555,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         _PreviewItem(
           isRequired: false,
           label: '전경',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.webp',
           imagePath: overview2Path,
           onRemove: () => _removeImageForFrame(2),
         ),
@@ -740,8 +740,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    SvgPicture.asset(
-                      'assets/icon_img/input/camera.svg',
+                    Image.asset(
+                      'assets/icon_img/input/camera.webp',
                       width: 80.w,
                       height: 80.w,
                       fit: BoxFit.contain,
@@ -1041,7 +1041,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   _buildPreviewCard(
                     isRequired: true,
                     label: '업체 로고',
-                    defaultAsset: 'assets/icon_img/input/id_pic_corp_1.png',
+                    defaultAsset: 'assets/icon_img/input/id_pic_corp_1.webp',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,
@@ -1052,7 +1052,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   _buildPreviewCard(
                     isRequired: false,
                     label: '전경',
-                    defaultAsset: 'assets/icon_img/input/id_pic_corp_2.png',
+                    defaultAsset: 'assets/icon_img/input/id_pic_corp_2.webp',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,

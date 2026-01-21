@@ -157,8 +157,8 @@ class _NoticeEventButtonState extends State<NoticeEventButton> {
       child: Row(
         children: [
           // 좌측 아이콘
-          SvgPicture.asset(
-            'assets/daily/event.svg',
+          Image.asset(
+            'assets/daily/event.webp',
             width: 24,
             height: 24,
           ),
