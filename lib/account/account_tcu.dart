@@ -5,7 +5,7 @@ import '../components/popup/popup_tcu.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert'; // JSON encode 필요
+import 'account_fold_scope.dart';
 
 class AccountTcu extends StatefulWidget {
   const AccountTcu({super.key});
@@ -615,152 +615,154 @@ class _AccountTcuState extends State<AccountTcu> {
     final int totalSteps = (userType == 'corp') ? 6 : 5;
     final int currentStep = 2; // 이 페이지는 항상 2번째 단계
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          TopNavigationAccount(
-            title: '이용약관',
-            highlightedStep: currentStep,
-            totalSteps: totalSteps, // ✅ 회원 타입별 총 단계 다르게
-            onBack: () async {
-              // ✅ SNS 로그인 관련 SharedPreferences 초기화
-              final prefs = await SharedPreferences.getInstance();
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            TopNavigationAccount(
+              title: '이용약관',
+              highlightedStep: currentStep,
+              totalSteps: totalSteps, // ✅ 회원 타입별 총 단계 다르게
+              onBack: () async {
+                // ✅ SNS 로그인 관련 SharedPreferences 초기화
+                final prefs = await SharedPreferences.getInstance();
 
-              // SNS 로그인 정보 삭제
-              await prefs.remove('userId');
-              await prefs.remove('corpId');
-              await prefs.remove('snsType');
-              await prefs.remove('snsId');
-              await prefs.remove('snsEmail');
-              await prefs.remove('snsName');
-              await prefs.remove('service_terms');
-              await prefs.remove('information_terms');
-              await prefs.remove('gps_terms');
-              await prefs.remove('marketing_terms');
-              await prefs.remove('terms_agree_time');
+                // SNS 로그인 정보 삭제
+                await prefs.remove('userId');
+                await prefs.remove('corpId');
+                await prefs.remove('snsType');
+                await prefs.remove('snsId');
+                await prefs.remove('snsEmail');
+                await prefs.remove('snsName');
+                await prefs.remove('service_terms');
+                await prefs.remove('information_terms');
+                await prefs.remove('gps_terms');
+                await prefs.remove('marketing_terms');
+                await prefs.remove('terms_agree_time');
 
-              // 로그인 페이지로 이동 (스택 초기화)
-              if (context.mounted) {
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/login',
-                  (route) => false,
-                );
-              }
-            },
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  SizedBox(height: 30.h),
-                  buildWelcomeSection(),
-                  SizedBox(height: 20.h),
-                  buildAgreementSection(
-                    allChecked: allChecked,
-                    onAllChanged: onAllChanged,
-                    terms: terms,
-                    onItemChanged: onItemChanged,
-                  ),
-                ],
+                // 로그인 페이지로 이동 (스택 초기화)
+                if (context.mounted) {
+                  Navigator.of(context).pushNamedAndRemoveUntil(
+                    '/login',
+                    (route) => false,
+                  );
+                }
+              },
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    SizedBox(height: 30.h),
+                    buildWelcomeSection(),
+                    SizedBox(height: 20.h),
+                    buildAgreementSection(
+                      allChecked: allChecked,
+                      onAllChanged: onAllChanged,
+                      terms: terms,
+                      onItemChanged: onItemChanged,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: SizedBox(
-          height: 50.h,
-          child: InkWell(
-            onTap: terms
-                    .where((e) => e['required'] == true && e['checked'] != true)
-                    .isEmpty
-                ? () async {
-                    final now = DateTime.now().toIso8601String();
-
-                    final payload = {
-                      'type': userType,
-                      'terms': terms
-                          .map((e) => {
-                                'title': e['title'],
-                                'required': e['required'],
-                                'checked': e['checked'],
-                                'agreedAt': e['checked'] == true ? now : null,
-                              })
-                          .toList(),
-                    };
-
-                    // ✅ 여기! SharedPreferences에 저장
-                    final prefs = await SharedPreferences.getInstance();
-                    final List<Map<String, dynamic>> termsList =
-                        List<Map<String, dynamic>>.from(
-                            payload['terms'] as List);
-
-                    await prefs.setBool(
-                        'service_terms', termsList[0]['checked'] ?? false);
-                    await prefs.setBool(
-                        'information_terms', termsList[1]['checked'] ?? false);
-                    await prefs.setBool(
-                        'gps_terms', termsList[2]['checked'] ?? false);
-                    await prefs.setBool(
-                        'marketing_terms', termsList[3]['checked'] ?? false);
-                    await prefs.setString('terms_agree_time', now);
-
-                    // ✅ SNS 회원가입인지 확인
-                    final bool isSnsSignup = snsUserInfo['snsType'] != null;
-
-                    // ✅ 다음 페이지로 이동
-                    if (isSnsSignup) {
-                      // SNS 회원가입: account_sns_unified로 이동
-                      Navigator.pushNamed(
-                        context,
-                        '/account_sns_unified',
-                        arguments: {
-                          ...snsUserInfo,
-                          'termsAgreed': payload['terms'], // 약관 동의 정보 전달
-                        },
-                      );
-                    } else if (userType == 'user') {
-                      Navigator.pushNamed(
-                          context, '/account_user_certification',
-                          arguments: payload);
-                    } else if (userType == 'corp') {
-                      Navigator.pushNamed(context, '/account_corp_proof',
-                          arguments: payload);
-                    }
-                  }
-                : null,
-            child: Container(
-              width: double.infinity,
-              color: terms
-                      .where(
-                          (e) => e['required'] == true && e['checked'] != true)
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: SizedBox(
+            height: 50.h,
+            child: InkWell(
+              onTap: terms
+                      .where((e) => e['required'] == true && e['checked'] != true)
                       .isEmpty
-                  ? const Color.fromARGB(255, 234, 179, 73)
-                  : Colors.grey.shade300,
-              alignment: Alignment.center,
-              child: Text(
-                terms
-                        .where((e) =>
-                            e['required'] == true && e['checked'] != true)
+                  ? () async {
+                      final now = DateTime.now().toIso8601String();
+
+                      final payload = {
+                        'type': userType,
+                        'terms': terms
+                            .map((e) => {
+                                  'title': e['title'],
+                                  'required': e['required'],
+                                  'checked': e['checked'],
+                                  'agreedAt': e['checked'] == true ? now : null,
+                                })
+                            .toList(),
+                      };
+
+                      // ✅ 여기! SharedPreferences에 저장
+                      final prefs = await SharedPreferences.getInstance();
+                      final List<Map<String, dynamic>> termsList =
+                          List<Map<String, dynamic>>.from(
+                              payload['terms'] as List);
+
+                      await prefs.setBool(
+                          'service_terms', termsList[0]['checked'] ?? false);
+                      await prefs.setBool(
+                          'information_terms', termsList[1]['checked'] ?? false);
+                      await prefs.setBool(
+                          'gps_terms', termsList[2]['checked'] ?? false);
+                      await prefs.setBool(
+                          'marketing_terms', termsList[3]['checked'] ?? false);
+                      await prefs.setString('terms_agree_time', now);
+
+                      // ✅ SNS 회원가입인지 확인
+                      final bool isSnsSignup = snsUserInfo['snsType'] != null;
+
+                      // ✅ 다음 페이지로 이동
+                      if (isSnsSignup) {
+                        // SNS 회원가입: account_sns_unified로 이동
+                        Navigator.pushNamed(
+                          context,
+                          '/account_sns_unified',
+                          arguments: {
+                            ...snsUserInfo,
+                            'termsAgreed': payload['terms'], // 약관 동의 정보 전달
+                          },
+                        );
+                      } else if (userType == 'user') {
+                        Navigator.pushNamed(
+                            context, '/account_user_certification',
+                            arguments: payload);
+                      } else if (userType == 'corp') {
+                        Navigator.pushNamed(context, '/account_corp_proof',
+                            arguments: payload);
+                      }
+                    }
+                  : null,
+              child: Container(
+                width: double.infinity,
+                color: terms
+                        .where(
+                            (e) => e['required'] == true && e['checked'] != true)
                         .isEmpty
-                    ? '다음'
-                    : '약관동의 필요',
-                style: TextStyle(
-                  color: terms
+                    ? const Color.fromARGB(255, 234, 179, 73)
+                    : Colors.grey.shade300,
+                alignment: Alignment.center,
+                child: Text(
+                  terms
                           .where((e) =>
                               e['required'] == true && e['checked'] != true)
                           .isEmpty
-                      ? Colors.white
-                      : const Color.fromARGB(255, 154, 154, 154),
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
+                      ? '다음'
+                      : '약관동의 필요',
+                  style: TextStyle(
+                    color: terms
+                            .where((e) =>
+                                e['required'] == true && e['checked'] != true)
+                            .isEmpty
+                        ? Colors.white
+                        : const Color.fromARGB(255, 154, 154, 154),
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ), // SafeArea 닫기
+        ), // SafeArea 닫기
+      ),
     );
   }
 

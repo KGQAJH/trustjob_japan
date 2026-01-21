@@ -2,7 +2,7 @@ name: trustjob
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.6.0+20
+version: 1.6.2+22
  
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -16,7 +16,7 @@ dependencies:
   daum_postcode_view: ^0.1.2
   shared_preferences: ^2.3.4
   flutter_svg: ^2.0.16
-  intl: ^0.20.2
+  intl: ^0.19.0
   image_picker: ^1.1.2
   geolocator: ^10.1.0 # 최신 버전으로 업데이트
   firebase_auth: ^5.3.3
@@ -78,13 +78,13 @@ flutter:
     - assets/icon_img/btn_home_cheked.svg
     - assets/icon_img/community_like.svg
     - assets/icon_img/more.svg
-    - assets/icon_img/info/info_like.svg
-    - assets/icon_img/info/info_speaker.svg
-    - assets/icon_img/info/info_pen.svg
+    - assets/icon_img/info/info_like.webp
+    - assets/icon_img/info/info_speaker.webp
+    - assets/icon_img/info/info_pen.webp
     - assets/icon_img/info/info_coin.svg
-    - assets/icon_img/info/info_market.svg
-    - assets/icon_img/info/info_view.svg
-    - assets/icon_img/info/info_option.svg
+    - assets/icon_img/info/info_market.webp
+    - assets/icon_img/info/info_view.webp
+    - assets/icon_img/info/info_option.webp
     - assets/icon_img/navigation/nv_map.svg
     - assets/icon_img/navigation/nv_noti_and_chat.svg
     - assets/icon_img/navigation/nv_card.svg
@@ -105,50 +105,49 @@ flutter:
     - assets/login_icon/apple.svg
     - assets/login_icon/kakao.svg
     - assets/login_icon/naver.svg
-    - assets/badges/newbi.svg
-    - assets/badges/career1.svg
-    - assets/badges/career2.svg
-    - assets/badges/career3.svg
-    - assets/badges/portfolio.svg
-    - assets/badges/tax.svg
-    - assets/badges/photo1.svg
-    - assets/badges/photo2.svg
-    - assets/badges/photo3.svg
-    - assets/badges/shortform.svg
-    - assets/app_splash.png
+    - assets/badges/newbi.webp
+    - assets/badges/career1.webp
+    - assets/badges/career2.webp
+    - assets/badges/career3.webp
+    - assets/badges/portfolio.webp
+    - assets/badges/tax.webp
+    - assets/badges/photo1.webp
+    - assets/badges/photo2.webp
+    - assets/badges/photo3.webp
+    - assets/badges/shortform.webp
     - assets/app_splash2.png
     - assets/videos/splash_video.mp4  # ✅ 스플래시 동영상 (8초)
     - assets/icon_img/fallback_logo.svg
-    - assets/icon_img/match/no_img_user.png
-    - assets/icon_img/match/no_img_corp.png
-    - assets/icon_img/gicjob/no_list.png
-    - assets/icon_img/gicjob/write.png
-    - assets/icon_img/gicjob/type_alba.png
-    - assets/icon_img/gicjob/type_project.png
-    - assets/icon_img/gicjob/type_one_time.png
-    - assets/icon_img/gicjob/me.png
-    - assets/icon_img/gicjob/with.png
-    - assets/nearmap.png
-    - assets/daily/near_map.png
-    - assets/icon_img/input/id_pic_user.png
-    - assets/icon_img/input/id_pic_user_2.png
-    - assets/icon_img/input/camera.svg
-    - assets/icon_img/input/short_form.png
-    - assets/icon_img/input/graduation.png
-    - assets/icon_img/input/license.png
-    - assets/icon_img/input/portfolio.png
-    - assets/icon_img/input/id_pic_corp_1.png
-    - assets/icon_img/input/id_pic_corp_2.png
+    - assets/icon_img/match/no_img_user.webp
+    - assets/icon_img/match/no_img_corp.webp
+    - assets/icon_img/gicjob/no_list.webp
+    - assets/icon_img/gicjob/write.webp
+    - assets/icon_img/gicjob/type_alba.webp
+    - assets/icon_img/gicjob/type_project.webp
+    - assets/icon_img/gicjob/type_one_time.webp
+    - assets/icon_img/gicjob/me.webp
+    - assets/icon_img/gicjob/with.webp
+    - assets/nearmap.webp
+    - assets/daily/near_map.webp
+    - assets/icon_img/input/id_pic_user.webp
+    - assets/icon_img/input/id_pic_user_2.webp
+    - assets/icon_img/input/camera.webp
+    - assets/icon_img/input/short_form.webp
+    - assets/icon_img/input/graduation.webp
+    - assets/icon_img/input/license.webp
+    - assets/icon_img/input/portfolio.webp
+    - assets/icon_img/input/id_pic_corp_1.webp
+    - assets/icon_img/input/id_pic_corp_2.webp
     - assets/lottie/loading_ui.json
     - assets/lottie/search_item.json
     - assets/lottie/search_ads.json
     - assets/lottie/daily_ads.json
     - assets/lottie/nv_card.json
-    - assets/icon_img/cash/seed.svg
+    - assets/icon_img/cash/seed.webp
     - assets/icon_img/report.svg
-    - assets/daily/teach.svg
-    - assets/daily/notice.svg
-    - assets/daily/event.svg
+    - assets/daily/teach.webp
+    - assets/daily/notice.webp
+    - assets/daily/event.webp
 
     #- assets/location.png
 

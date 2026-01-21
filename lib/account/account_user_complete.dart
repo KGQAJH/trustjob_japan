@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../input_data/user/0_upload_shape.dart'; // ✅ 추가
 import '../login.dart'; // ✅ 추가
 import '../main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
+import 'account_fold_scope.dart';
 
 class AccountUserComplete extends StatefulWidget {
   const AccountUserComplete({super.key});
@@ -60,33 +61,34 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          TopNavigationAccount(
-            title: "",
-            highlightedStep: 5, // 현재 2단계 (0~totalSteps)
-            totalSteps: 5, // 전체 5단계
-            showBackButton: false, // 백 버튼 보이게
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: Column(
-                    children: [
-                      SizedBox(height: 100.h), // 대략 12%
-                      SvgPicture.asset(
-                        'assets/icon_img/account/complete.svg',
-                        width: 180.w,
-                        height: 180.h,
-                      ),
-                      SizedBox(height: 20.h),
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            TopNavigationAccount(
+              title: "",
+              highlightedStep: 5, // 현재 2단계 (0~totalSteps)
+              totalSteps: 5, // 전체 5단계
+              showBackButton: false, // 백 버튼 보이게
+              onBack: () {
+                Navigator.pop(context);
+              },
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: Column(
+                      children: [
+                        SizedBox(height: 100.h), // 대략 12%
+                        SvgPicture.asset(
+                          'assets/icon_img/account/complete.svg',
+                          width: 180.w,
+                          height: 180.h,
+                        ),
+                        SizedBox(height: 20.h),
                       AnimatedTextLines(
                         lines: [
                           '반가워요! 🎉',
@@ -105,7 +107,8 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 }
 

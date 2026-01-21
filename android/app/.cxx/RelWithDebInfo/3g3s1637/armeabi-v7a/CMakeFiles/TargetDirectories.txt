@@ -1,0 +1,2 @@
+C:/trust_job/trustjob_real/android/app/.cxx/RelWithDebInfo/3g3s1637/armeabi-v7a/CMakeFiles/edit_cache.dir
+C:/trust_job/trustjob_real/android/app/.cxx/RelWithDebInfo/3g3s1637/armeabi-v7a/CMakeFiles/rebuild_cache.dir

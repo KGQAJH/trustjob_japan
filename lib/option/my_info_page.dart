@@ -365,7 +365,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         const SizedBox(height: 24),
                         _buildMenuItem(
                             context,
-                            'assets/icon_img/info/info_pen.svg',
+                            'assets/icon_img/info/info_pen.webp',
                             '프로필',
                             '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
                           if (widget.currentUserType == 'user' &&
@@ -399,7 +399,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         /// 🔸 내 업체 버튼
                         _buildMenuItem(
                             context,
-                            'assets/icon_img/info/info_market.svg',
+                            'assets/icon_img/info/info_market.webp',
                             '내 업체',
                             '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () {
                           // ✅ 접근 불가 팝업 표시
@@ -446,7 +446,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         /// 🔸 공지사항 버튼 (비활성)
                         _buildMenuItem(
                             context,
-                            'assets/icon_img/info/info_speaker.svg',
+                            'assets/icon_img/info/info_speaker.webp',
                             '공지사항/이벤트',
                             '사잇의 중요한 소식을 확인할 수 있어요!', onTap: () async {
                           final prefs = await SharedPreferences.getInstance();
@@ -473,7 +473,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         /// 🔸 설정 버튼 (비활성)
                         _buildMenuItem(
                             context,
-                            'assets/icon_img/info/info_option.svg',
+                            'assets/icon_img/info/info_option.webp',
                             '설정',
                             '모든 설정들을 바꿀 수 있어요!', onTap: () async {
                           final prefs = await SharedPreferences.getInstance();
@@ -618,8 +618,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   SizedBox(height: 6.h),
                   Row(
                     children: [
-                      SvgPicture.asset(
-                        'assets/icon_img/info/info_view.svg',
+                      Image.asset(
+                        'assets/icon_img/info/info_view.webp',
                         width: 32.w,
                         height: 32.h,
                       ),
@@ -653,8 +653,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   SizedBox(height: 6.h),
                   Row(
                     children: [
-                      SvgPicture.asset(
-                        'assets/icon_img/info/info_like.svg',
+                      Image.asset(
+                        'assets/icon_img/info/info_like.webp',
                         width: 32.w,
                         height: 32.h,
                       ),
@@ -780,6 +780,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     String subtitle, {
     VoidCallback? onTap,
   }) {
+    final isSvg = svgAssetPath.toLowerCase().endsWith('.svg');
     return GestureDetector(
       onTap: onTap, // 눌렀을 때만 실행
       child: Container(
@@ -789,11 +790,17 @@ class _MyInfoPageState extends State<MyInfoPage> {
         child: Row(
           children: [
             Container(
-              child: SvgPicture.asset(
-                svgAssetPath,
-                width: 50,
-                height: 50,
-              ),
+              child: isSvg
+                  ? SvgPicture.asset(
+                      svgAssetPath,
+                      width: 50,
+                      height: 50,
+                    )
+                  : Image.asset(
+                      svgAssetPath,
+                      width: 50,
+                      height: 50,
+                    ),
             ),
             const SizedBox(width: 16),
             Expanded(

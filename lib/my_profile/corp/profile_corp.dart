@@ -39,6 +39,10 @@ class _CorpProfileState extends State<CorpProfile>
   bool isLoading = false;
   late String currentUserType;
 
+  // 스크롤 관련 상태
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+
   // 스켈레톤 UI 애니메이션 컨트롤러
   late AnimationController _shimmerController;
   late Animation<double> _shimmerAnimation;
@@ -74,11 +78,25 @@ class _CorpProfileState extends State<CorpProfile>
       ),
     );
 
+    _scrollController.addListener(_handleScroll);
+
     fetchCorpData(widget.corpId);
+  }
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _shimmerController.dispose();
     super.dispose();
   }
@@ -392,6 +410,14 @@ class _CorpProfileState extends State<CorpProfile>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 50; // dynamicTopPadding + title area
+    final double gradientTop = navHeight - 2; // 네비게이션 바와 약간 겹치도록 조정
+
     return Scaffold(
         bottomNavigationBar: BottomNavigationBarWidget(
           selectedMenu: 'MY',
@@ -409,40 +435,69 @@ class _CorpProfileState extends State<CorpProfile>
                   ),
                 ),
               )
-            : Column(children: [
-                TopNavigationBarNomalFormInfo(
-                  title: "내 정보",
-                  currentUserType: 'corp',
-                  onBack: () {
-                    // ✅ 팝업에서 왔으면 홈 화면으로 이동
-                    if (widget.fromPopup) {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) => MatchCardAllListCorp(
-                            corpId: widget.corpId,
-                            title: '데일리',
+            : Stack(
+                children: [
+                  // 스크롤 컨텐츠
+                  Column(children: [
+                    TopNavigationBarNomalFormInfo(
+                      title: "내 정보",
+                      currentUserType: 'corp',
+                      isScrolled: _isScrolled,
+                      onBack: () {
+                        // ✅ 팝업에서 왔으면 홈 화면으로 이동
+                        if (widget.fromPopup) {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) => MatchCardAllListCorp(
+                                corpId: widget.corpId,
+                                title: '데일리',
+                              ),
+                            ),
+                          );
+                        } else {
+                          Navigator.pop(context);
+                        }
+                      },
+                    ),
+                    Expanded(
+                      child: isLoading
+                          ? _buildSkeletonUI(context)
+                          : SingleChildScrollView(
+                              controller: _scrollController,
+                              child: Column(
+                                children: [
+                                  _buildCorpImage(context),
+                                  const SizedBox(height: 20),
+                                  _buildCorpDetails(context),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ]),
+                  // 그라데이션 오버레이 (스크롤 시에만 표시, 네비게이션 바 바로 아래)
+                  if (_isScrolled)
+                    Positioned(
+                      top: gradientTop,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: Container(
+                          height: 50,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0xFFEAB349).withOpacity(0.15),
+                                Colors.white.withOpacity(0.0),
+                              ],
+                            ),
                           ),
                         ),
-                      );
-                    } else {
-                      Navigator.pop(context);
-                    }
-                  },
-                ),
-                Expanded(
-                  child: isLoading
-                      ? _buildSkeletonUI(context)
-                      : SingleChildScrollView(
-                          child: Column(
-                            children: [
-                              _buildCorpImage(context),
-                              const SizedBox(height: 20),
-                              _buildCorpDetails(context),
-                            ],
-                          ),
-                        ),
-                ),
-              ]));
+                      ),
+                    ),
+                ],
+              ));
   }
 
   Widget _buildCorpImage(BuildContext context) {

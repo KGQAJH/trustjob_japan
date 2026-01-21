@@ -19,6 +19,7 @@ import 'components/popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'services/find_account_page.dart'; // 아이디/비밀번호 찾기 페이지 import
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+import 'services/input_data_popup_helper.dart'; // ✅ 입력 데이터 팝업 헬퍼
 
 void main() {
   runApp(const LoginApp());
@@ -374,6 +375,15 @@ class _LoginFormState extends State<LoginForm> {
               ),
             ),
           );
+          
+          // ✅ 화면 이동 후 입력 데이터 누락 팝업 체크 및 표시
+          if (mounted) {
+            InputDataPopupHelper.checkAndShowPopup(
+              context,
+              corpId: corpId,
+              userType: 'corp',
+            );
+          }
           return;
         }
 
@@ -402,6 +412,15 @@ class _LoginFormState extends State<LoginForm> {
             ),
           ),
         );
+        
+        // ✅ 화면 이동 후 입력 데이터 누락 팝업 체크 및 표시
+        if (mounted) {
+          InputDataPopupHelper.checkAndShowPopup(
+            context,
+            userId: userId,
+            userType: 'user',
+          );
+        }
         return;
       }
 
@@ -432,6 +451,7 @@ class _LoginFormState extends State<LoginForm> {
       () {}, // 확인 버튼 누를 때 아무 동작 없음 (필수 전달)
     );
   }
+
 
   Widget _buildTextField(
       String hint,

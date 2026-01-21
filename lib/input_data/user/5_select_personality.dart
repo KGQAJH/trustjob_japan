@@ -778,6 +778,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord>
     );
   }
 
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -795,6 +796,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord>
   // 다음 스텝으로 이동
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
+
 
     // ✅ 각 단계에서 DB에 저장
     await _saveCurrentStepData();
@@ -955,6 +957,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord>
                                 return;
                               }
 
+
                               final prefs =
                                   await SharedPreferences.getInstance();
                               final userId = prefs.getString('userId');
@@ -998,7 +1001,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord>
                           ),
                         )
                       : Text(
-                          isLastStep ? "저장" : "다음",
+                          (isLastStep ? "저장" : "다음"),
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

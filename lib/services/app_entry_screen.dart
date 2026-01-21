@@ -26,14 +26,8 @@ import '../input_data/corp/4_select_target_info.dart'; // ✅ 추가: 기업 타
 import '../input_data/corp/5_select_job_opening_info.dart'; // ✅ 추가: 기업 타겟 설정 2 페이지
 import '../input_data/corp/6_select_target_type.dart'; // ✅ 추가: 기업 키워드 입력 페이지
 import '../input_data/corp/7_select_target_personality.dart'; // ✅ 추가: 기업 키워드 3 페이지
-import '../main_container.dart'; // ✅ 추가: 데일리 탭 이동
-import '../my_profile/user/profile_user.dart'; // ✅ 유저 프로필 페이지
-import '../my_profile/corp/profile_corp.dart'; // ✅ 기업 프로필 페이지
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import '../services/server_monitor.dart';
-// ✅ 추가: 정보 누락 체크 및 팝업
-import '../services/input_data_checker.dart';
-import '../components/popup/input_data_missing_popup.dart';
 // import '../components/popup/popup_login.dart'; // 사용 안 함
 import '../ads/ads_repository.dart';
 import 'proposal_notification_service.dart';
@@ -52,11 +46,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   bool? isLoggedIn;
   Widget? _targetScreen; // 미리 준비된 화면
   bool _updateRequired = false; // 업데이트 필요 여부
-  bool _needsProfilePopup = false; // ✅ 프로필 미입력 팝업 필요 여부
-  bool _needsOptionalProfilePopup = false; // ✅ 선택 프로필 미완료 팝업 필요 여부
-  String _userType = ''; // ✅ 'user' 또는 'corp'
-  String _userId = ''; // ✅ 유저 ID
-  String _corpId = ''; // ✅ 기업 ID
 
   @override
   void initState() {
@@ -93,9 +82,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
       if (!mounted) return;
 
-      // ✅ 자동 로그인 시 정보 누락 체크 및 팝업 표시
-      await _checkInputDataMissing();
-
       // ✅ 로딩 완료 후 광고 표시
       if (widget.showAdOnEnter && await OverlayFullAdsHelper.shouldShow()) {
         if (!mounted) return;
@@ -116,19 +102,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
               FadeTransition(opacity: anim, child: child),
         );
 
-        // 광고가 표시된 후 잠시 대기
-        await Future.delayed(const Duration(milliseconds: 500));
-
-        // ✅ 광고가 표시되는 중간에 팝업 표시 (광고 위에)
-        if (mounted && (_needsProfilePopup || _needsOptionalProfilePopup)) {
-          if (_needsProfilePopup) {
-            await _showProfileSelectionPopup();
-            return; // 팝업에서 이미 네비게이션 처리됨
-          } else if (_needsOptionalProfilePopup) {
-            await _showOptionalProfilePopup();
-            return; // 팝업에서 이미 네비게이션 처리됨
-          }
-        }
 
         // 광고 다이얼로그가 완전히 닫힐 때까지 대기
         await adFuture;
@@ -159,232 +132,14 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         }
       }
 
-      // ✅ 광고가 없었을 경우 팝업 표시
-      if (_needsProfilePopup) {
-        await _showProfileSelectionPopup();
-      } else if (_needsOptionalProfilePopup) {
-        await _showOptionalProfilePopup();
-      } else {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => _targetScreen!),
-        );
-      }
+      // ✅ 화면 이동
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => _targetScreen!),
+      );
+
     });
   }
 
-  /// ✅ 프로필 미입력 시 "프로필 등록" 또는 "로그인 화면으로" 선택 팝업
-  Future<void> _showProfileSelectionPopup() async {
-    if (!mounted) return;
-
-    final result = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          '프로필 등록 안내',
-          style: TextStyle(
-            fontFamily: 'NotoSansKR',
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              '콘텐츠 이용을 위해서\n프로필 등록이 필요합니다!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'NotoSansKR',
-                fontSize: 14,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 24),
-            // 프로필 등록 버튼
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop('profile'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEAB349),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text(
-                  '프로필 등록',
-                  style: TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // 로그인 화면으로 버튼
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => Navigator.of(context).pop('login'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.black54,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: const BorderSide(color: Colors.grey),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text(
-                  '로그인 화면으로',
-                  style: TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontWeight: FontWeight.w500,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (!mounted) return;
-
-    if (result == 'profile') {
-      // 프로필 등록 페이지로 이동
-      Widget targetPage;
-      if (_userType == 'user') {
-        targetPage = UserCareerImage(userId: _userId);
-      } else {
-        targetPage = CorpCareerImage(corpId: _corpId);
-      }
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => targetPage),
-      );
-    } else if (result == 'login') {
-      // 로그인 화면으로 이동 (로그아웃 처리)
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('isLoggedIn', false);
-      await prefs.remove('userId');
-      await prefs.remove('corpId');
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
-    } else {
-      // 취소 시 (barrierDismissible: false이므로 여기 도달 안 함)
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => _targetScreen!),
-      );
-    }
-  }
-
-  /// ✅ 선택 프로필 미완료 시 팝업 표시
-  Future<void> _showOptionalProfilePopup() async {
-    if (!mounted) return;
-
-    final prefs = await SharedPreferences.getInstance();
-
-    // ✅ 팝업 활성화 플래그 설정 (광고 타이머 중지)
-    await prefs.setBool('event_popup_active', true);
-
-    // 팝업 메시지 (유저/기업에 따라 다름)
-    final message = _userType == 'corp'
-        ? '프로필을 완성하면\n우리업체에 알맞은 인재를\n추천 받을 수 있어요!'
-        : '프로필을 완성하면\n나에게 알맞은 업체를\n추천 받을 수 있어요!';
-
-    final result = await showDialog<String>(
-      context: context,
-      barrierDismissible: true,
-      useRootNavigator: true, // 광고 위에 표시
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          '프로필 완성 안내',
-          style: TextStyle(
-            fontFamily: 'NotoSansKR',
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(
-            fontFamily: 'NotoSansKR',
-            fontSize: 14,
-            color: Colors.black87,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop('confirm'),
-            child: const Text(
-              '확인',
-              style: TextStyle(
-                fontFamily: 'NotoSansKR',
-                color: Color(0xFF5B7FFF), // 파란색
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop('profile'),
-            child: const Text(
-              '프로필 작성하기',
-              style: TextStyle(
-                fontFamily: 'NotoSansKR',
-                color: Color(0xFFEAB349),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
-    await prefs.setBool('event_popup_active', false);
-
-    if (!mounted) return;
-
-    if (result == 'profile') {
-      // 프로필 작성하기 선택 시 프로필 페이지로 이동
-      Widget profilePage;
-      if (_userType == 'corp' && _corpId.isNotEmpty) {
-        profilePage = CorpProfile(
-          corpId: _corpId,
-          currentUserType: 'corp',
-        );
-      } else if (_userId.isNotEmpty) {
-        profilePage = UserProfile(
-          userId: _userId,
-          currentUserType: 'user',
-        );
-      } else {
-        // userId/corpId가 없으면 홈 화면으로 이동
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => _targetScreen!),
-        );
-        return;
-      }
-
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => profilePage),
-      );
-    } else {
-      // 확인 버튼 클릭 시 홈 화면으로 이동
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => _targetScreen!),
-      );
-    }
-  }
 
   /// 서버 API를 통한 버전 체크 (426 에러 감지)
   Future<bool> _checkServerVersion() async {
@@ -515,32 +270,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             if (careerProgress != null) {
               await prefs.remove('career_input_progress_$userId');
             }
-            // ✅ 선택 프로필 미완료 시 팝업 표시 플래그 설정
-            if (!isOptionalProfileComplete) {
-              _needsOptionalProfilePopup = true;
-              _userType = 'user';
-              _userId = userId;
-            }
             // 홈 화면으로 이동 (아래 _targetScreen = MatchCardAllList 실행)
-          } else if (careerProgress != null && careerProgress != 'career_complete') {
-            // 프로필 미완료 + 진행 중인 경우 → 이어서 진행
-            // career_3_2는 마지막 단계이므로 완료 상태로 간주
-            if (careerProgress != 'career_3_2') {
-              _targetScreen = _getCareerPageWidget(userId, careerProgress);
-              return;
-            }
-          } else {
-            // 프로필 미입력 시 팝업 표시를 위해 플래그 설정
-            _needsProfilePopup = true;
-            _userType = 'user';
-            _userId = userId;
-            // 데일리 탭으로 이동하도록 설정 (팝업은 이후에 표시)
-            _targetScreen = const MainContainer(
-              currentUserType: 'user',
-              initialIndex: 0,
-            );
-            return;
           }
+          // ✅ 진행 중인 경우에도 매칭 카드 페이지로 이동 (팝업에서 입력 페이지로 이동)
         }
       } catch (e) {}
 
@@ -575,23 +307,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             if (corpCareerProgress != null) {
               await prefs.remove('corp_career_input_progress_$corpId');
             }
-            // ✅ 선택 프로필 미완료 시 팝업 표시 플래그 설정
-            if (!isOptionalProfileComplete) {
-              _needsOptionalProfilePopup = true;
-              _userType = 'corp';
-              _corpId = corpId;
-            }
-            // 홈 화면으로 이동 (아래 _targetScreen = MatchCardAllListCorp 실행)
-          } else {
-            // ✅ 필수 프로필 미완료 - 유저와 동일하게 프로필 등록 팝업 표시 후 홈 화면으로 이동
-            // 진행 상태가 있으면 삭제 (강제 이동하지 않음)
-            if (corpCareerProgress != null) {
-              await prefs.remove('corp_career_input_progress_$corpId');
-            }
-            // ✅ 유저와 동일하게 프로필 등록 팝업 표시 플래그 설정
-            _needsProfilePopup = true;
-            _userType = 'corp';
-            _corpId = corpId;
             // 홈 화면으로 이동 (아래 _targetScreen = MatchCardAllListCorp 실행)
           }
         }
@@ -697,79 +412,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           final careerProgress =
               prefs.getString('career_input_progress_$userId');
 
-          // 경력과 학력 정보가 모두 없거나, 진행 중인 경우 → 팝업 표시
-          if ((!hasCareer && !hasEducation) || careerProgress != null) {
-            if (!mounted) return;
-
-            // 팝업 표시
-            final result = await showDialog<String>(
-              context: context,
-              barrierDismissible: false,
-              builder: (context) => AlertDialog(
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                title: const Text(
-                  '프로필 등록 안내',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                content: const Text(
-                  '프로필을 등록하면\n상세 정보를 확인 할 수 있어요!',
-                  style: TextStyle(fontSize: 15, color: Colors.black87),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop('login');
-                    },
-                    child: const Text(
-                      '로그인하러 가기',
-                      style: TextStyle(
-                        color: Color(0xFF5B7FFF), // 파란색 계열
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop('profile');
-                    },
-                    child: const Text(
-                      '프로필 등록',
-                      style: TextStyle(
-                        color: Color(0xFFEAB349),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-
-            if (!mounted) return;
-
-            if (result == 'login') {
-              // 로그인 화면으로 이동
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
-            } else {
-              // 프로필 등록 - 진행 중인 경우 이어서, 아니면 처음부터
-              if (careerProgress != null) {
-                _navigateToCareerPage(userId, careerProgress);
-              } else {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => UserCareerImage(userId: userId),
-                  ),
-                );
-              }
-            }
-            return;
-          }
+          // ✅ 진행 중인 경우에도 매칭 카드 페이지로 이동 (팝업에서 입력 페이지로 이동)
         }
       } catch (e) {}
 
@@ -830,83 +473,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             }
           }
 
-          // ✅ 진행 상태 체크 (기업 정보 입력 중인 경우)
-          final corpCareerProgress =
-              prefs.getString('corp_career_input_progress_$corpId');
-
-          // 기업 정보가 입력되지 않았거나, 진행 중인 경우 → 팝업 표시
-          if (!hasCorpInfo || corpCareerProgress != null) {
-            if (!mounted) return;
-
-            // 팝업 표시
-            final result = await showDialog<String>(
-              context: context,
-              barrierDismissible: false,
-              builder: (context) => AlertDialog(
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                title: const Text(
-                  '프로필 등록 안내',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                content: const Text(
-                  '프로필을 등록하면\n상세 정보를 확인 할 수 있어요!',
-                  style: TextStyle(fontSize: 15, color: Colors.black87),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop('login');
-                    },
-                    child: const Text(
-                      '로그인하러 가기',
-                      style: TextStyle(
-                        color: Color(0xFF5B7FFF), // 파란색 계열
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop('profile');
-                    },
-                    child: const Text(
-                      '프로필 등록',
-                      style: TextStyle(
-                        color: Color(0xFFEAB349),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-
-            if (!mounted) return;
-
-            if (result == 'login') {
-              // 로그인 화면으로 이동
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
-            } else {
-              // 프로필 등록 - 진행 중인 경우 이어서, 아니면 처음부터
-              if (corpCareerProgress != null) {
-                _navigateToCorpCareerPage(corpId, corpCareerProgress);
-              } else {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (_) => CorpCareerImage(corpId: corpId),
-                  ),
-                );
-              }
-            }
-            return;
-          }
+          // ✅ 진행 중인 경우에도 매칭 카드 페이지로 이동 (팝업에서 입력 페이지로 이동)
         }
       } catch (e) {}
 
@@ -1143,152 +710,4 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     );
   }
 
-  /// 입력 데이터 누락 체크 및 팝업 표시
-  Future<void> _checkInputDataMissing() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    final corpId = prefs.getString('corpId');
-    final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
-
-    // 자동 로그인 상태가 아니면 체크하지 않음
-    if (!isLoggedIn) return;
-
-    InputDataCheckResult? checkResult;
-
-    if (userId != null && userId != "-1") {
-      // User 계정 체크
-      checkResult = await InputDataChecker.checkUserData(userId);
-    } else if (corpId != null && corpId != "-1") {
-      // Corp 계정 체크
-      checkResult = await InputDataChecker.checkCorpData(corpId);
-    }
-
-    if (checkResult == null) return;
-
-    // 우선순위에 따라 팝업 타입 결정
-    final popupType = checkResult.popupType;
-    if (popupType == null) return; // 팝업 표시 불필요
-
-    if (!mounted) return;
-
-    // 화면 이동 후 팝업 표시를 위해 약간의 지연
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    if (!mounted) return;
-
-    // 팝업 타입에 따라 표시
-    InputDataMissingPopupType popupTypeEnum;
-    switch (popupType) {
-      case 1:
-        popupTypeEnum = InputDataMissingPopupType.popup1;
-        break;
-      case 2:
-        popupTypeEnum = InputDataMissingPopupType.popup2;
-        break;
-      case 3:
-        popupTypeEnum = InputDataMissingPopupType.popup3;
-        break;
-      default:
-        return;
-    }
-
-    final userType = userId != null ? 'user' : 'corp';
-
-    // 입력 페이지로 이동하는 함수
-    void navigateToInputPage() {
-      if (checkResult?.targetRoute == null) return;
-
-      final route = checkResult!.targetRoute!;
-      
-      // User 경로 매핑
-      if (userType == 'user') {
-        switch (route) {
-          case '/career_user_input_0':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => UserCareerImage(userId: userId!),
-              ),
-            );
-            break;
-          case '/career_user_input_1':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => UserEducationInput(userId: userId!),
-              ),
-            );
-            break;
-          case '/career_user_input_1_2':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => UserCareerInput(userId: userId!),
-              ),
-            );
-            break;
-          case '/career_user_input_2':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const UserCareerInputJob(),
-              ),
-            );
-            break;
-          case '/career_user_input_2_2':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const UserCareerInputJobType(),
-              ),
-            );
-            break;
-          case '/career_user_input_3':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const UserCareerInputKeyWord(),
-              ),
-            );
-            break;
-        }
-      } else {
-        // Corp 경로 매핑
-        switch (route) {
-          case '/career_corp_input_0':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CorpCareerImage(corpId: corpId!),
-              ),
-            );
-            break;
-          case '/career_corp_input_1':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CorpCareerInput(corpId: corpId!),
-              ),
-            );
-            break;
-          case '/career_corp_input_3':
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const CorpCareerInputTarget(),
-              ),
-            );
-            break;
-        }
-      }
-    }
-
-    // 팝업 표시
-    await showInputDataMissingPopup(
-      context: context,
-      popupType: popupTypeEnum,
-      userType: userType,
-      onInputPressed: navigateToInputPage,
-    );
-  }
 }

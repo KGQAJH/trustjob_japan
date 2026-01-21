@@ -15,6 +15,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'account_fold_scope.dart';
 
 
 
@@ -81,46 +82,48 @@ class _AccountCountryState extends State<AccountCountry> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
-        children: [
-          TopNavigationAccount(
-            title: "Passport Certification",
-            highlightedStep: 3,   // 현재 2단계 (0~totalSteps)
-            totalSteps: 5,        // 전체 5단계
-            showBackButton: true, // 백 버튼 보이게
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
-          SizedBox(height: 20.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-            child: ValueListenableBuilder<String>(
-              valueListenable: focusLabel,
-              builder: (context, value, _) => AnimatedTextLines(
-                key: ValueKey(value),
-                lines: [value],
-                fontSize: 26.sp,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                textAlign: TextAlign.left,
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
+          children: [
+            TopNavigationAccount(
+              title: "Passport Certification",
+              highlightedStep: 3,   // 현재 2단계 (0~totalSteps)
+              totalSteps: 5,        // 전체 5단계
+              showBackButton: true, // 백 버튼 보이게
+              onBack: () {
+                Navigator.pop(context);
+              },
+            ),
+            SizedBox(height: 20.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+              child: ValueListenableBuilder<String>(
+                valueListenable: focusLabel,
+                builder: (context, value, _) => AnimatedTextLines(
+                  key: ValueKey(value),
+                  lines: [value],
+                  fontSize: 26.sp,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.left,
+                ),
               ),
             ),
-          ),
-          SizedBox(height: 20.h),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: _buildStepContent(),
+            SizedBox(height: 20.h),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: _buildStepContent(),
+              ),
             ),
-          ),
           _buildBottomButtons(),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildStepContent() {

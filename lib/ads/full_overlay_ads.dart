@@ -35,12 +35,17 @@ class _NetImageWithSingleSpinnerState
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final aspectRatio = size.width / size.height;
+    final isFoldDevice = aspectRatio > 0.6;
+
     return Stack(
       fit: StackFit.expand,
       children: [
         Image.network(
           widget.url,
-          fit: BoxFit.cover,
+          fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+          alignment: Alignment.topCenter,
           loadingBuilder: (context, child, progress) {
             final isLoading = progress != null;
             if (_loading != isLoading) {
@@ -58,7 +63,11 @@ class _NetImageWithSingleSpinnerState
                 if (mounted) setState(() => _loading = false);
               });
             }
-            return Image.asset(widget.assetFallback, fit: BoxFit.cover);
+            return Image.asset(
+              widget.assetFallback,
+              fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+              alignment: Alignment.topCenter,
+            );
           },
         ),
         if (_loading)
@@ -235,23 +244,23 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
   // 스켈레톤 UI
   Widget _skeleton() {
+    final size = MediaQuery.of(context).size;
+    final aspectRatio = size.width / size.height;
+    final isFoldDevice = aspectRatio > 0.6;
+
     return Material(
-      color: Colors.transparent,
+      color: const Color(0xFFF9BC0E), // ✅ 폴드 디바이스 빈 공간 배경색
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // ✅ 배경: 검은 딤 대신 스플래시 이미지를 전체 화면으로
+          // ✅ 배경: 검은 딤 대신 스플래시 이미지를 전체 화면으로 (폴드 디바이스 대응)
           Positioned.fill(
             child: Image.asset(
               'assets/app_splash2.png',
-              fit: BoxFit.cover,
+              fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+              alignment: Alignment.topCenter,
             ),
           ),
-
-          // ✅ 아주 약한 투명 오버레이(브랜드 대비 필요 없으면 제거)
-          // Positioned.fill(
-          //   child: Container(color: Colors.black.withOpacity(0.0)),
-          // ),
 
           // ✅ 하단 텍스트 자리 플레이스홀더는 제거(배경만 유지)
           // 필요시 로딩 스피너만 중앙에 표시
@@ -466,8 +475,8 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1) 뒷배경 딤
-          Container(color: Colors.black.withValues(alpha: 0.6)),
+          // 1) 뒷배경 (폴드 디바이스 빈 공간 색상)
+          Container(color: const Color(0xFFF9BC0E)),
 
           // 2) 메인 이미지
           Positioned.fill(child: _buildImage(context)),
@@ -504,11 +513,18 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
 
   Widget _buildImage(BuildContext context) {
     final url = widget.imageUrl?.trim();
+    final size = MediaQuery.of(context).size;
+    final aspectRatio = size.width / size.height;
+    final isFoldDevice = aspectRatio > 0.6;
+
     if (url == null || url.isEmpty) {
-      return Image.asset(widget.assetFallback, fit: BoxFit.cover);
+      return Image.asset(
+        widget.assetFallback,
+        fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+        alignment: Alignment.topCenter,
+      );
     }
 
-    final size = MediaQuery.of(context).size;
     final dpr = MediaQuery.of(context).devicePixelRatio;
     final memW = (size.width * dpr).round();
     final memH = (size.height * dpr).round();
@@ -517,7 +533,8 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
       imageUrl: url,
       width: size.width,
       height: size.height,
-      fit: BoxFit.cover,
+      fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+      alignment: Alignment.topCenter,
       memCacheWidth: memW,
       memCacheHeight: memH,
       filterQuality: FilterQuality.low,
@@ -532,7 +549,11 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
         ),
       ),
       errorWidget: (_, __, ___) =>
-          Image.asset(widget.assetFallback, fit: BoxFit.cover),
+          Image.asset(
+            widget.assetFallback,
+            fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
     );
   }
 

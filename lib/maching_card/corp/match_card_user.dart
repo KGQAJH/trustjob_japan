@@ -474,16 +474,16 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
     final careerBadge = [
-      'assets/badges/newbi.svg', // 0
-      'assets/badges/career1.svg', // 1
-      'assets/badges/career2.svg', // 2
-      'assets/badges/career3.svg', // 3+
+      'assets/badges/newbi.webp', // 0
+      'assets/badges/career1.webp', // 1
+      'assets/badges/career2.webp', // 2
+      'assets/badges/career3.webp', // 3+
     ][cnt.clamp(0, 3)];
 
     final List<String> result = [careerBadge];
-    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
-    if (b['hasCert'] == true) result.add('assets/badges/certificate.svg');
-    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.webp');
+    if (b['hasCert'] == true) result.add('assets/badges/tax.webp'); // certificate.webp 없음
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.webp');
     return result.take(8).toList();
   }
 
@@ -671,7 +671,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                   color: Colors.grey[300],
                   alignment: Alignment.center,
                   child: Image.asset(
-                    'assets/icon_img/match/no_img_corp.png',
+                    'assets/icon_img/match/no_img_corp.webp',
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -680,7 +680,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                 color: Colors.grey[300],
                 alignment: Alignment.center,
                 child: Image.asset(
-                  'assets/icon_img/match/no_img_corp.png',
+                  'assets/icon_img/match/no_img_corp.webp',
                   fit: BoxFit.cover,
                 ),
               ),

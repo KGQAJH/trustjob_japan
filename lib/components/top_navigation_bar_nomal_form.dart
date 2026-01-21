@@ -57,23 +57,31 @@ class TopNavigationBarNomalForm extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center, // ✅ 세로 중앙 정렬 명시
               children: [
                 if (onBack != null)
                   SizedBox(
                     width: 40.w,
+                    height: 40.h, // ✅ 높이 명시
                     child: BackActButton(onPressed: onBack),
                   )
                 else
-                  SizedBox(width: 8.w), // 백 버튼이 없을 때 좌측 공백
+                  SizedBox(width: 8.w, height: 40.h), // ✅ 백 버튼 없을 때도 동일한 높이 유지
                 SizedBox(width: 8.w),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'NotoSansKR',
-                      fontSize: 23.sp,
-                      fontWeight: FontWeight.bold,
-                      color: baseColor,
+                  child: SizedBox(
+                    height: 40.h, // ✅ 텍스트 영역 높이 고정
+                    child: Align(
+                      alignment: Alignment.centerLeft, // ✅ 세로 중앙, 가로 왼쪽 정렬
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'NotoSansKR',
+                          fontSize: 23.sp,
+                          fontWeight: FontWeight.bold,
+                          color: baseColor,
+                        ),
+                      ),
                     ),
                   ),
                 ),

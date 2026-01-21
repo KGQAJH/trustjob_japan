@@ -31,6 +31,7 @@ import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
 import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import '../../widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
+import '../../services/input_data_popup_helper.dart'; // ✅ 입력 데이터 누락 팝업
 
 const Duration kCacheDuration = Duration(hours: 12);
 const Duration kCycleResetDuration = Duration(days: 3); // 3일 후 전체 리셋
@@ -78,6 +79,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   // ✅ 프로필 입력 여부 상태
   bool _hasProfile = true; // 기본값 true (프로필 있음으로 가정)
+  bool _hasShownPopupInInit = false; // ✅ initState에서 팝업 표시 여부 플래그
 
   @override
   void initState() {
@@ -103,6 +105,38 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     _fetchDataFromServer();
     _fetchJobPosts(); // ✅ 직잡 데이터 로드
     _checkUserProfile(); // ✅ 프로필 입력 여부 체크
+    
+    // ✅ 입력 데이터 누락 팝업 체크 및 표시
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 800));
+      if (mounted) {
+        await InputDataPopupHelper.checkAndShowPopup(
+          context,
+          userId: widget.userId,
+          userType: 'user',
+        );
+        _hasShownPopupInInit = true;
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // ✅ 뒤로가기로 돌아왔을 때 팝업 다시 표시
+    // initState에서 이미 표시했고, 현재 라우트가 활성화되어 있으면 다시 표시
+    if (_hasShownPopupInInit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future.delayed(const Duration(milliseconds: 800));
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          await InputDataPopupHelper.checkAndShowPopup(
+            context,
+            userId: widget.userId,
+            userType: 'user',
+          );
+        }
+      });
+    }
   }
 
   /// ✅ 유저 프로필 입력 여부 체크 (매칭에 필요한 필수 정보 기준)
@@ -1017,7 +1051,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                       const Color(0xFF4CAF50), // 초록색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/daily/near_map.png',
+                    icon: Image.asset('assets/daily/near_map.webp',
                         fit: BoxFit.contain),
                     label: '주변 업체 검색',
                   ),
@@ -1039,7 +1073,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                       const Color(0xFF9C27B0), // 보라색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/icon_img/gicjob/with.png',
+                    icon: Image.asset('assets/icon_img/gicjob/with.webp',
                         fit: BoxFit.contain),
                     label: '직잡 검색',
                   ),
@@ -2059,13 +2093,13 @@ class _CardBackground extends StatelessWidget {
         fit: BoxFit.cover,
         placeholder: Container(color: Colors.black12),
         errorWidget: Image.asset(
-          'assets/icon_img/match/no_img_corp.png',
+          'assets/icon_img/match/no_img_corp.webp',
           fit: BoxFit.cover,
         ),
       );
     }
     return Image.asset(
-      'assets/icon_img/match/no_img_corp.png',
+      'assets/icon_img/match/no_img_corp.webp',
       fit: BoxFit.cover,
     );
   }

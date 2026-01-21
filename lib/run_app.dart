@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'dart:ui'; // ✅ ImageFilter 사용을 위해 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:video_player/video_player.dart'; // ✅ 동영상 플레이어 추가
@@ -59,11 +60,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
   // 사전 로드된 네비게이션 정보
   Widget? _targetPage;
-  bool _needsInfoPopup = false; // 추가 정보 입력 필요 팝업 표시 여부
   bool _needsProofOkPopup = false; // proof_ok=2 사업자등록증 추가 확인 필요 팝업
-  bool _needsOptionalProfilePopup = false; // 선택 프로필 미완료 팝업 표시 여부
-  String _currentUserType = 'user'; // 현재 사용자 타입 (user/corp)
-  bool _navigatedToProfile = false; // 프로필 페이지로 이동 완료 여부
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
 // 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
@@ -189,26 +186,17 @@ class _SplashStoryPageState extends State<SplashStoryPage>
       await Future.delayed(const Duration(milliseconds: 500));
 
       // ✅ 광고가 표시되는 중간에 팝업 표시 (필수 프로필 미입력 또는 선택 프로필 미완료 시)
-      if (mounted && (_needsInfoPopup || _needsProofOkPopup)) {
+      if (mounted && _needsProofOkPopup) {
         await _showInfoPopupIfNeeded();
       }
 
-      // ✅ 선택 프로필 미완료 팝업 (필수 프로필 팝업과 별개로 표시)
-      if (mounted && _needsOptionalProfilePopup && !_navigatedToProfile && !_navigatedToLogin) {
-        await _showOptionalProfilePopup();
-      }
-
-      // ✅ 팝업에서 프로필/로그인으로 이동한 경우 더 이상 진행하지 않음
-      if (_navigatedToProfile || _navigatedToLogin) {
-        return;
-      }
 
       // 광고 다이얼로그가 완전히 닫힐 때까지 대기
       await adFuture;
     }
 
     // ✅ 3단계: 광고 종료 후 최종 페이지로 이동
-    if (mounted && !_navigatedToProfile && !_navigatedToLogin) {
+    if (mounted) {
       await _navigateToFinalPage();
     }
   }
@@ -284,7 +272,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               final hasCareer = responseData['hasCareer'] == true;
               final hasEducation = responseData['hasEducation'] == true;
               final isProfileComplete = responseData['isProfileComplete'] == true;
-              final isOptionalProfileComplete = responseData['isOptionalProfileComplete'] == true;
 
               // 진행 상태 체크
               final careerProgress =
@@ -305,21 +292,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 if (careerProgress != null) {
                   await prefs.remove('career_input_progress_$userId');
                 }
-                // ✅ 선택 프로필 미완료 시 팝업 표시 플래그 설정
-                if (!isOptionalProfileComplete) {
-                  _needsOptionalProfilePopup = true;
-                  _currentUserType = 'user';
-                }
                 // 홈 화면으로 이동 (아래 return MatchCardAllList 실행)
-              } else if (careerProgress != null) {
-                // 필수 프로필 미완료 + 진행 중인 경우 → 이어서 진행
-                _needsInfoPopup = true;
-                return _getCareerPageWidget(userId, careerProgress);
-              } else {
-                // 필수 프로필 미완료 + 진행 상태 없음 → 처음부터 시작
-                _needsInfoPopup = true;
-                return UserCareerImage(userId: userId);
               }
+              // ✅ 진행 중이거나 필수 프로필 미완료인 경우에도 매칭 카드 페이지로 이동 (팝업에서 입력 페이지로 이동)
             }
           }
         }
@@ -356,7 +331,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               // 안전하게 boolean 값 추출 (null이면 false로 처리)
               final hasCorpInfo = responseData['hasCorpinformation'] == true;
               final isProfileComplete = responseData['isProfileComplete'] == true;
-              final isOptionalProfileComplete = responseData['isOptionalProfileComplete'] == true;
               // ✅ proof_ok 값을 안전하게 int로 변환 (문자열/int 모두 처리)
               final proofOkRaw = responseData['proof_ok'];
               final proofOk = proofOkRaw is int
@@ -378,11 +352,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 if (corpCareerProgress != null) {
                   await prefs.remove('corp_career_input_progress_$corpId');
                 }
-                // ✅ 선택 프로필 미완료 시 팝업 표시 플래그 설정
-                if (!isOptionalProfileComplete) {
-                  _needsOptionalProfilePopup = true;
-                  _currentUserType = 'corp';
-                }
                 // 홈 화면으로 이동 (아래 return MatchCardAllListCorp 실행)
               } else {
                 // ✅ 필수 프로필 미완료 - 유저와 동일하게 프로필 등록 팝업 표시 후 홈 화면으로 이동
@@ -390,9 +359,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 if (corpCareerProgress != null) {
                   await prefs.remove('corp_career_input_progress_$corpId');
                 }
-                // ✅ 유저와 동일하게 프로필 등록 팝업 표시 플래그 설정
-                _needsInfoPopup = true;
-                _currentUserType = 'corp';
                 // 홈 화면으로 이동 (아래 return MatchCardAllListCorp 실행)
               }
             }
@@ -507,240 +473,12 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         _needsProofOkPopup = false; // 한 번 표시 후 플래그 리셋
       }
 
-      // ✅ 프로필 등록 팝업 (사업자등록증 팝업 이후에도 표시)
-      if (_needsInfoPopup && mounted) {
-        // 로그인 상태 + 추가 정보 필요: 프로필 등록 팝업 표시
-        final result = await showDialog<String>(
-          context: context,
-          barrierDismissible: false,
-          useRootNavigator: true, // 광고 위에 표시
-          builder: (context) => AlertDialog(
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Text(
-              '프로필 등록 안내',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                color: Colors.black,
-              ),
-            ),
-            content: const Text(
-              '프로필을 등록하면\n상세 정보를 확인 할 수 있어요!',
-              style: TextStyle(fontSize: 15, color: Colors.black87),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop('login');
-                },
-                child: const Text(
-                  '로그인하러 가기',
-                  style: TextStyle(
-                    color: Color(0xFF5B7FFF), // 파란색 계열
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop('profile');
-                },
-                child: const Text(
-                  '프로필 등록',
-                  style: TextStyle(
-                    color: Color(0xFFEAB349),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-
-        // 로그인하러 가기 선택 시 즉시 로그인 화면으로 이동
-        if (result == 'login' && mounted) {
-          await prefs.setBool('event_popup_active', false);
-          // ✅ 로그아웃 처리
-          await prefs.setBool('isLoggedIn', false);
-          await prefs.remove('userId');
-          await prefs.remove('corpId');
-          _navigatedToLogin = true; // 플래그 설정
-          _needsInfoPopup = false; // 플래그 리셋
-          // ✅ 로그인 화면으로 이동 (현재 화면 교체)
-          if (mounted) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-            );
-          }
-          return; // 즉시 이동 후 종료
-        }
-
-        // ✅ 프로필 등록 선택 시 프로필 입력 페이지로 이동
-        if (result == 'profile' && mounted) {
-          await prefs.setBool('event_popup_active', false);
-          _needsInfoPopup = false;
-          _navigatedToProfile = true;
-
-          final userId = prefs.getString('userId');
-          final corpId = prefs.getString('corpId');
-
-          Widget profilePage;
-          // ✅ corpId가 유효하면 기업 프로필로, 아니면 유저 프로필로 이동
-          if (corpId != null && corpId != "-1" && corpId.isNotEmpty) {
-            profilePage = CorpCareerImage(corpId: corpId);
-          } else if (userId != null && userId != "-1" && userId.isNotEmpty) {
-            profilePage = UserCareerImage(userId: userId);
-          } else {
-            // ✅ userId/corpId가 없으면 로그아웃 후 로그인 화면으로 이동
-            await prefs.setBool('isLoggedIn', false);
-            await prefs.remove('userId');
-            await prefs.remove('corpId');
-            _navigatedToLogin = true;
-            if (mounted) {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
-            }
-            return;
-          }
-
-          if (mounted) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => profilePage),
-            );
-          }
-          return;
-        }
-
-        // 플래그 리셋
-        _needsInfoPopup = false;
-      }
     } finally {
       // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
       await prefs.setBool('event_popup_active', false);
     }
   }
 
-  // ✅ 선택 프로필 미완료 시 팝업 표시
-  Future<void> _showOptionalProfilePopup() async {
-    if (!_needsOptionalProfilePopup || !mounted) return;
-
-    final prefs = await SharedPreferences.getInstance();
-
-    // ✅ 팝업 활성화 플래그 설정 (광고 타이머 중지)
-    await prefs.setBool('event_popup_active', true);
-
-    // 팝업 메시지 (유저/기업에 따라 다름)
-    final message = _currentUserType == 'corp'
-        ? '프로필을 완성하면\n우리업체에 알맞은 인재를\n추천 받을 수 있어요!'
-        : '프로필을 완성하면\n나에게 알맞은 업체를\n추천 받을 수 있어요!';
-
-    final result = await showDialog<String>(
-      context: context,
-      barrierDismissible: true,
-      useRootNavigator: true,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          '프로필 완성 안내',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.black,
-          ),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(fontSize: 15, color: Colors.black87),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop('confirm');
-            },
-            child: const Text(
-              '확인',
-              style: TextStyle(
-                color: Color(0xFF5B7FFF), // 파란색
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop('profile');
-            },
-            child: const Text(
-              '프로필 작성하기',
-              style: TextStyle(
-                color: Color(0xFFEAB349),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
-    await prefs.setBool('event_popup_active', false);
-
-    // 프로필 작성하기 선택 시 프로필 페이지로 이동
-    if (result == 'profile') {
-      final userId = prefs.getString('userId');
-      final corpId = prefs.getString('corpId');
-
-      Widget? profilePage;
-
-      // ✅ corpId가 유효하면 기업 프로필로 이동
-      if (corpId != null && corpId != "-1" && corpId.isNotEmpty) {
-        profilePage = CorpProfile(
-          corpId: corpId,
-          currentUserType: 'corp',
-          fromPopup: true, // ✅ 팝업에서 왔음을 표시
-        );
-      }
-      // ✅ userId가 유효하면 유저 프로필로 이동
-      else if (userId != null && userId != "-1" && userId.isNotEmpty) {
-        profilePage = UserProfile(
-          userId: userId,
-          currentUserType: 'user',
-          fromPopup: true, // ✅ 팝업에서 왔음을 표시
-        );
-      }
-
-      // ✅ 유효한 프로필 페이지가 있으면 이동
-      // 프로필 페이지에서 뒤로가기 시 홈 화면으로 이동 (fromPopup=true로 처리)
-      if (profilePage != null) {
-        _needsOptionalProfilePopup = false;
-        _navigatedToProfile = true;
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => profilePage!),
-          );
-        }
-        return;
-      }
-
-      // ✅ userId/corpId가 없으면 로그아웃 후 로그인 화면으로 이동
-      _needsOptionalProfilePopup = false;
-      await prefs.setBool('isLoggedIn', false);
-      await prefs.remove('userId');
-      await prefs.remove('corpId');
-      _navigatedToLogin = true;
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-        );
-      }
-      return;
-    }
-
-    // 확인 버튼 클릭 시 플래그만 리셋 (홈 화면으로 이동은 _navigateToFinalPage에서 처리)
-    _needsOptionalProfilePopup = false;
-  }
 
   // ✅ 광고 종료 후 최종 페이지로 이동
   Future<void> _navigateToFinalPage() async {
@@ -750,7 +488,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     if (_navigatedToLogin) return;
 
     // ✅ 이미 프로필 페이지로 이동했으면 더 이상 진행하지 않음
-    if (_navigatedToProfile) return;
 
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool('isLoggedIn') ?? false;
@@ -954,7 +691,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     }
   }
 
-  final Color mainColor = Colors.black;
+  final Color mainColor = const Color(0xFFF9BC0E); // ✅ 폴드 디바이스 빈 공간 배경색
   final Color textColor = Colors.white;
 
   @override
@@ -966,15 +703,25 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // ① 전체 화면을 이미지로 채움
+            // ① 전체 화면을 이미지로 채움 (폴드 디바이스 대응)
             Positioned.fill(
-              child: Image.asset(
-                'assets/app_splash2.png',
-                fit: BoxFit.cover, // 화면 가득 채우기 (잘림 허용)
+              child: Builder(
+                builder: (context) {
+                  final size = MediaQuery.of(context).size;
+                  final aspectRatio = size.width / size.height;
+                  // 폴드 디바이스 (가로가 넓은 경우): 세로 기준 스케일링
+                  // 일반 디바이스: 기존 cover 유지
+                  final isFoldDevice = aspectRatio > 0.6; // 일반폰은 약 0.46~0.56
+                  return Image.asset(
+                    'assets/app_splash2.png',
+                    fit: isFoldDevice ? BoxFit.fitHeight : BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  );
+                },
               ),
             ),
 
-            // ② 동영상 (화면 하단)
+            // ② 동영상 (화면 하단) - 블러 배경 + 원본 비율 동영상
             if (_isVideoInitialized && _videoController != null)
               Positioned(
                 bottom: 0,
@@ -982,20 +729,43 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 right: 0,
                 child: SizedBox(
                   width: double.infinity,
-                  height: MediaQuery.of(context).size.height * 0.3, // 화면 높이의 30%
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    alignment: Alignment.bottomCenter,
-                    child: SizedBox(
-                      width: _videoController!.value.size.width,
-                      height: _videoController!.value.size.height,
-                      child: VideoPlayer(_videoController!),
-                    ),
+                  height: MediaQuery.of(context).size.height * 0.3,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // ① 블러 처리된 배경 동영상 (가로 끝까지 채움)
+                      ClipRect(
+                        child: ImageFiltered(
+                          imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                          child: FittedBox(
+                            fit: BoxFit.fitWidth,
+                            alignment: Alignment.bottomCenter,
+                            clipBehavior: Clip.hardEdge,
+                            child: SizedBox(
+                              width: _videoController!.value.size.width,
+                              height: _videoController!.value.size.height,
+                              child: VideoPlayer(_videoController!),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // ② 원본 비율 동영상 (중앙 배치)
+                      Center(
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          child: SizedBox(
+                            width: _videoController!.value.size.width,
+                            height: _videoController!.value.size.height,
+                            child: VideoPlayer(_videoController!),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
 
-            // ④ 동영상 상단 경계에서 위로 올라가는 검은색 그라데이션
+            // ④ 동영상 상단 경계에서 위로 올라가는 노란색 그라데이션 (연하다가 강하게)
             if (_isVideoInitialized && _videoController != null)
               Positioned(
                 bottom: MediaQuery.of(context).size.height * 0.3, // 동영상 상단 경계
@@ -1005,14 +775,15 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                   height: 30.h, // 그라데이션 높이
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter, // 위쪽 (이미지 쪽)
-                      end: Alignment.bottomCenter, // 아래쪽 (동영상 상단 경계)
+                      begin: Alignment.topCenter, // 위쪽 (이미지 쪽) - 연하게 시작
+                      end: Alignment.bottomCenter, // 아래쪽 (동영상 상단 경계) - 강하게 끝
                       colors: [
-                        Colors.black.withOpacity(0.0), // 상단: 완전 투명 (이미지 보임)
-                        Colors.black.withOpacity(0.15), // 중간: 약간 어둡게 (더 연하게)
-                        Colors.black.withOpacity(0.3), // 하단: 더 어둡게 (더 연하게)
+                        Color(0xFFEAB349).withOpacity(0.0), // 상단: 완전 투명 (연함)
+                        Color(0xFFEAB349).withOpacity(0.1), // 중간 상단: 약간 노란색
+                        Color(0xFFEAB349).withOpacity(0.25), // 중간 하단: 중간 노란색
+                        Color(0xFFEAB349).withOpacity(0.4), // 하단: 더 진한 노란색 (강함)
                       ],
-                      stops: const [0.0, 0.5, 1.0], // 그라데이션 위치
+                      stops: const [0.0, 0.3, 0.7, 1.0], // 그라데이션 위치 (더 부드럽게)
                     ),
                   ),
                 ),

@@ -1739,17 +1739,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            SvgPicture.asset(
-                                              'assets/icon_img/cash/seed.svg',
+                                            Image.asset(
+                                              'assets/icon_img/cash/seed.webp',
                                               width: 16,
                                               height: 16,
                                               fit: BoxFit.contain,
-                                              placeholderBuilder: (context) =>
-                                                  Container(
-                                                width: 16,
-                                                height: 16,
-                                                color: Colors.grey[200],
-                                              ),
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
@@ -2063,17 +2057,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            SvgPicture.asset(
-                                              'assets/icon_img/cash/seed.svg',
+                                            Image.asset(
+                                              'assets/icon_img/cash/seed.webp',
                                               width: 16,
                                               height: 16,
                                               fit: BoxFit.contain,
-                                              placeholderBuilder: (context) =>
-                                                  Container(
-                                                width: 16,
-                                                height: 16,
-                                                color: Colors.grey[200],
-                                              ),
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
@@ -2349,18 +2337,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                           Row(
                             children: [
                               // SVG 아이콘
-                              SvgPicture.asset(
-                                'assets/icon_img/cash/seed.svg',
+                              Image.asset(
+                                'assets/icon_img/cash/seed.webp',
                                 width: 24,
                                 height: 24,
                                 fit: BoxFit.contain,
-                                placeholderBuilder: (context) => Container(
-                                  width: 24,
-                                  height: 24,
-                                  color: Colors.grey[200],
-                                  child: const Icon(Icons.image,
-                                      color: Colors.grey, size: 16),
-                                ),
                               ),
                               const SizedBox(width: 8),
                               // 씨앗 갯수 (큰 글씨)
@@ -2779,16 +2760,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SvgPicture.asset(
-                                'assets/icon_img/cash/seed.svg',
+                              Image.asset(
+                                'assets/icon_img/cash/seed.webp',
                                 width: 14,
                                 height: 14,
                                 fit: BoxFit.contain,
-                                placeholderBuilder: (context) => Container(
-                                  width: 14,
-                                  height: 14,
-                                  color: Colors.grey[200],
-                                ),
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -2835,16 +2811,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          SvgPicture.asset(
-                            'assets/icon_img/cash/seed.svg',
+                          Image.asset(
+                            'assets/icon_img/cash/seed.webp',
                             width: 16,
                             height: 16,
                             fit: BoxFit.contain,
-                            placeholderBuilder: (context) => Container(
-                              width: 16,
-                              height: 16,
-                              color: Colors.grey[200],
-                            ),
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -2880,16 +2851,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SvgPicture.asset(
-                                'assets/icon_img/cash/seed.svg',
+                              Image.asset(
+                                'assets/icon_img/cash/seed.webp',
                                 width: 14,
                                 height: 14,
                                 fit: BoxFit.contain,
-                                placeholderBuilder: (context) => Container(
-                                  width: 14,
-                                  height: 14,
-                                  color: Colors.grey[200],
-                                ),
                               ),
                               const SizedBox(width: 4),
                               Text(

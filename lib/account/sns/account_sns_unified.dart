@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import 'package:trustjob/main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
 import 'account_sns_corp_unified.dart'; // ✅ 업체 회원가입 페이지 import
+import '../account_fold_scope.dart';
 
 /// SNS 통합 회원가입 화면 (일반회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -385,52 +386,54 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TopNavigationAccount(
-            title: "${_getSnsDisplayName()} 회원가입",
-            highlightedStep: stepIndex == -1 ? 1 : stepIndex + 1,
-            totalSteps: stepIndex == -1 ? 1 : 7,
-            showBackButton: false,
-          ),
-          if (stepIndex != -1) SizedBox(height: 20.h),
-          ValueListenableBuilder<String>(
-            valueListenable: focusLabel,
-            builder: (context, value, _) {
-              if (value.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-                child: AnimatedTextLines(
-                  key: ValueKey(value),
-                  lines: [value],
-                  fontSize: 26.sp,
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                  textAlign: TextAlign.left,
-                ),
-              );
-            },
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildAutoFilledInfo(),
-                    _buildStepContent(),
-                  ],
+    return AccountFoldScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TopNavigationAccount(
+              title: "${_getSnsDisplayName()} 회원가입",
+              highlightedStep: stepIndex == -1 ? 1 : stepIndex + 1,
+              totalSteps: stepIndex == -1 ? 1 : 7,
+              showBackButton: false,
+            ),
+            if (stepIndex != -1) SizedBox(height: 20.h),
+            ValueListenableBuilder<String>(
+              valueListenable: focusLabel,
+              builder: (context, value, _) {
+                if (value.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                  child: AnimatedTextLines(
+                    key: ValueKey(value),
+                    lines: [value],
+                    fontSize: 26.sp,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                    textAlign: TextAlign.left,
+                  ),
+                );
+              },
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildAutoFilledInfo(),
+                      _buildStepContent(),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          _buildBottomButtons(),
-        ],
+            _buildBottomButtons(),
+          ],
+        ),
       ),
     );
   }
@@ -498,7 +501,10 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
       case 2: // 이름
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(nameFocusNode);
+          if (mounted) {
+            FocusScope.of(context).unfocus(); // 이전 포커스 해제
+            FocusScope.of(context).requestFocus(nameFocusNode);
+          }
         });
         focusLabel.value = '이름을\n입력해주세요!';
 
@@ -506,6 +512,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           controller: nameController,
           focusNode: nameFocusNode,
           autofocus: true,
+          keyboardType: TextInputType.text, // ✅ 텍스트 키보드 명시적 설정
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '이름'),
           onChanged: (value) {
@@ -642,24 +649,64 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   /// 회원 유형 선택 UI (account_type.dart 재사용)
   Widget _buildAccountTypeSelection() {
+    final size = MediaQuery.of(context).size;
+    final aspectRatio = size.width / size.height;
+    final isWideScreen = aspectRatio > 0.6; // 폴드 디바이스 감지
+
     return SingleChildScrollView(
-      child: Column(
+      child: isWideScreen
+          ? _buildAccountTypeSelectionHorizontal()
+          : _buildAccountTypeSelectionVertical(),
+    );
+  }
+
+  Widget _buildAccountTypeSelectionVertical() {
+    return Column(
+      children: [
+        SizedBox(height: 40.h),
+        _buildAccountTypeCard(
+          svgPath: 'assets/icon_img/account/user_type.svg',
+          title: '일반 회원',
+          description: '채용 공고를 열람하고,\n마음에 드는 업체에 지원할 수 있어요.',
+          type: 'user',
+        ),
+        SizedBox(height: 40.h),
+        _buildAccountTypeCard(
+          svgPath: 'assets/icon_img/account/corp_type.svg',
+          title: '업체 회원',
+          description: '업체 인증을 통해\n채용 공고를 등록하고 인재를 찾을 수 있어요.',
+          type: 'corp',
+        ),
+        SizedBox(height: 40.h),
+      ],
+    );
+  }
+
+  Widget _buildAccountTypeSelectionHorizontal() {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 40.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(height: 40.h),
-          _buildAccountTypeCard(
-            svgPath: 'assets/icon_img/account/user_type.svg',
-            title: '일반 회원',
-            description: '채용 공고를 열람하고,\n마음에 드는 업체에 지원할 수 있어요.',
-            type: 'user',
+          Expanded(
+            child: _buildAccountTypeCard(
+              svgPath: 'assets/icon_img/account/user_type.svg',
+              title: '일반 회원',
+              description: '채용 공고를 열람하고,\n마음에 드는 업체에 지원할 수 있어요.',
+              type: 'user',
+              isCompact: true,
+            ),
           ),
-          SizedBox(height: 40.h),
-          _buildAccountTypeCard(
-            svgPath: 'assets/icon_img/account/corp_type.svg',
-            title: '업체 회원',
-            description: '업체 인증을 통해\n채용 공고를 등록하고 인재를 찾을 수 있어요.',
-            type: 'corp',
+          SizedBox(width: 24.w),
+          Expanded(
+            child: _buildAccountTypeCard(
+              svgPath: 'assets/icon_img/account/corp_type.svg',
+              title: '업체 회원',
+              description: '업체 인증을 통해\n채용 공고를 등록하고 인재를 찾을 수 있어요.',
+              type: 'corp',
+              isCompact: true,
+            ),
           ),
-          SizedBox(height: 40.h),
         ],
       ),
     );
@@ -670,6 +717,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
     required String title,
     required String description,
     required String type,
+    bool isCompact = false,
   }) {
     final paintColor = svgPath.contains('user')
         ? const Color(0xFFD1E8D1)
@@ -693,12 +741,15 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         }
       },
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 8.w : 24.w,
+          vertical: isCompact ? 4.h : 16.h,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(
-              height: 150.h,
+              height: isCompact ? 120.h : 150.h,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -709,8 +760,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
                     child: Center(
                       child: SvgPicture.asset(
                         'assets/icon_img/account/paint.svg',
-                        width: 300.w,
-                        height: 180.h,
+                        width: isCompact ? 240.w : 300.w,
+                        height: isCompact ? 140.h : 180.h,
                         color: paintColor,
                       ),
                     ),
@@ -718,27 +769,27 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
                   Center(
                     child: SvgPicture.asset(
                       svgPath,
-                      width: 120.w,
-                      height: 120.h,
+                      width: isCompact ? 96.w : 120.w,
+                      height: isCompact ? 96.h : 120.h,
                     ),
                   ),
                 ],
               ),
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: isCompact ? 8.h : 12.h),
             Text(
               title,
               style: TextStyle(
-                fontSize: 20.sp,
+                fontSize: isCompact ? 18.sp : 20.sp,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: isCompact ? 4.h : 8.h),
             Text(
               description,
               style: TextStyle(
-                fontSize: 16.sp,
+                fontSize: isCompact ? 12.sp : 16.sp,
                 color: Colors.black54,
                 height: 1.5.h,
               ),
