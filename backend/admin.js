@@ -663,44 +663,30 @@ router.post('/push', async (req, res) => {
 
       console.log(`[ADMIN] 선택된 기업 ${companyIds.length}개에 푸시 전송: 토큰 ${tokens.length}개`);
 
-    // ✅ 광고성 정보 알림(marketing_terms)이 ON인 유저만 조회
+    // ✅ 전체 발송: 서비스 알림(공지사항 등)은 마케팅 동의 불필요
     } else if (type === 'all') {
-      // 유저: marketing_terms = 1인 경우만
+      // 유저: 활성 토큰 보유자 전체
       const [userTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
          JOIN users u ON ft.target_type = 'user' AND u.id = ft.target_id
          WHERE ft.is_active = 1
-         AND u.deleted_at IS NULL
-         AND u.marketing_terms = 1`
+         AND u.deleted_at IS NULL`
       );
 
-      // 기업: marketing_terms = 1인 경우만
+      // 기업: 활성 토큰 보유자 전체
       const [corpTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
          JOIN company c ON ft.target_type = 'corp' AND c.id = ft.target_id
-         WHERE ft.is_active = 1
-         AND c.marketing_terms = 1`
+         WHERE ft.is_active = 1`
       );
 
       tokens = [...userTokens.map(row => row.token), ...corpTokens.map(row => row.token)];
-
-      // 스킵된 유저 수 계산
-      const [[totalUsers]] = await db.query(
-        `SELECT COUNT(DISTINCT ft.target_id) as count FROM fcm_tokens ft
-         JOIN users u ON ft.target_type = 'user' AND u.id = ft.target_id
-         WHERE ft.is_active = 1 AND u.deleted_at IS NULL`
-      );
-      const [[totalCorps]] = await db.query(
-        `SELECT COUNT(DISTINCT ft.target_id) as count FROM fcm_tokens ft
-         JOIN company c ON ft.target_type = 'corp' AND c.id = ft.target_id
-         WHERE ft.is_active = 1`
-      );
-      skippedCount = (totalUsers.count + totalCorps.count) - (userTokens.length + corpTokens.length);
+      skippedCount = 0; // 서비스 알림은 제외 없음
 
     } else if (type === 'users') {
-      // ✅ 유저: marketing_terms = 1인 경우만
+      // ✅ 유저 전체: 마케팅 동의한 유저만
       const [userTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
@@ -721,7 +707,7 @@ router.post('/push', async (req, res) => {
       skippedCount = totalUsers.count - userTokens.length;
 
     } else if (type === 'companies') {
-      // ✅ 기업: marketing_terms = 1인 경우만
+      // ✅ 기업 전체: 마케팅 동의한 기업만
       const [companyTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
