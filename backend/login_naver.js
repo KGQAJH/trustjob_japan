@@ -52,13 +52,13 @@ router.post("/register_naver_user", async (req, res) => {
 
 /**
  * [POST] /check_naver_account
- * 네이버 로그인 시 가입 여부 확인
- * ✅ 토큰 검증 추가 (보안 강화)
+ * 네이버 로그인 시, users 또는 company 테이블에 이미 가입된 계정인지 확인
+ * ✅ users와 company 테이블 모두 체크하여 자동으로 계정 타입 판별
  */
 router.post("/check_naver_account", async (req, res) => {
   const naverId = (req.body.naverId || req.body.snsId || "").toString();
   const { accessToken } = req.body;
-  console.log("네이버 UID 확인 요청:", { naverId, hasToken: !!accessToken });
+  console.log("네이버 계정 확인 요청:", { naverId, hasToken: !!accessToken });
 
   if (!naverId) {
     return res.status(400).json({ isRegistered: false, message: "naverId가 없습니다." });
@@ -72,11 +72,10 @@ router.post("/check_naver_account", async (req, res) => {
         'https://openapi.naver.com/v1/nid/me',
         {
           headers: { Authorization: `Bearer ${accessToken}` },
-          timeout: 5000 // 5초 타임아웃
+          timeout: 5000
         }
       );
 
-      // 네이버 API 응답 확인
       if (naverResponse.data.resultcode !== '00') {
         console.error("❌ 네이버 API 오류:", naverResponse.data.message);
         return res.status(401).json({
@@ -88,7 +87,6 @@ router.post("/check_naver_account", async (req, res) => {
       const verifiedNaverId = naverResponse.data.response.id;
       console.log("✅ 네이버 토큰 검증 성공:", verifiedNaverId);
 
-      // ✅ 클라이언트가 보낸 naverId와 검증된 ID가 일치하는지 확인
       if (naverId !== verifiedNaverId) {
         console.error("❌ 토큰 검증 실패: ID 불일치", { naverId, verifiedNaverId });
         return res.status(401).json({
@@ -98,74 +96,118 @@ router.post("/check_naver_account", async (req, res) => {
       }
     } catch (tokenError) {
       console.error("❌ 네이버 토큰 검증 오류:", tokenError.message);
-      // 토큰 검증 실패 시 401 반환
       return res.status(401).json({
         isRegistered: false,
         message: "네이버 인증에 실패했습니다. 다시 로그인해주세요.",
       });
     }
   } else {
-    console.warn("⚠️ Access Token 없음 - 토큰 검증 생략 (보안 취약)");
+    console.warn("⚠️ Access Token 없음 - 토큰 검증 생략");
   }
 
   try {
-    const [rows] = await pool.query(
+    // ✅ 1) users 테이블에서 개인 회원 조회
+    const [userRows] = await pool.query(
       `SELECT id, name FROM users WHERE naver_uid = ?`,
       [naverId]
     );
 
-    if (rows.length === 0) {
+    // ✅ 2) company 테이블에서 기업 회원 조회
+    const [corpRows] = await pool.query(
+      `SELECT id, business_name, proof_ok FROM company WHERE naver_uid = ?`,
+      [naverId]
+    );
+
+    // ✅ 3) 결과에 따른 분기 처리
+    const isUserRegistered = userRows.length > 0;
+    const isCorpRegistered = corpRows.length > 0;
+
+    if (!isUserRegistered && !isCorpRegistered) {
+      console.log("네이버 가입 이력 없음");
       return res.json({ isRegistered: false });
     }
 
-    const user = rows[0];
-    const userId = user.id;
+    // ✅ 4) 개인 회원으로 가입된 경우
+    if (isUserRegistered) {
+      const user = userRows[0];
+      const userId = user.id;
 
-    // 학력, 경력 확인
-    const [eduRows] = await pool.query(
-      `SELECT COUNT(*) AS eduCount FROM user_education WHERE user_id = ?`,
-      [userId]
-    );
-    const eduCount = eduRows[0]?.eduCount || 0;
+      const [eduRows] = await pool.query(
+        `SELECT COUNT(*) AS eduCount FROM user_education WHERE user_id = ?`,
+        [userId]
+      );
+      const eduCount = eduRows[0]?.eduCount || 0;
 
-    const [careerRows] = await pool.query(
-      `SELECT COUNT(*) AS careerCount FROM user_career WHERE user_id = ?`,
-      [userId]
-    );
-    const careerCount = careerRows[0]?.careerCount || 0;
+      const [careerRows] = await pool.query(
+        `SELECT COUNT(*) AS careerCount FROM user_career WHERE user_id = ?`,
+        [userId]
+      );
+      const careerCount = careerRows[0]?.careerCount || 0;
 
-    // ✅ 프로필 완료 여부 확인 (생략하기로 완료한 경우 대응)
-    // job_preferences: jobs, locations 필수
-    const [jobPrefRows] = await pool.query(
-      `SELECT id FROM job_preferences
-       WHERE user_id = ?
-         AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
-         AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
-      [userId]
-    );
-    // user_keywords: job_experience, mbti, appeal_status 필수
-    const [keywordsRows] = await pool.query(
-      `SELECT id FROM user_keywords
-       WHERE user_id = ?
-         AND job_experience IS NOT NULL AND job_experience != ''
-         AND mbti IS NOT NULL AND mbti != ''
-         AND appeal_status IS NOT NULL AND appeal_status != ''`,
-      [userId]
-    );
-    const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
-    console.log(`[네이버 로그인] userId: ${userId}, isProfileComplete: ${isProfileComplete}`);
+      const [jobPrefRows] = await pool.query(
+        `SELECT id FROM job_preferences
+         WHERE user_id = ?
+           AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
+           AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
+        [userId]
+      );
+      const [keywordsRows] = await pool.query(
+        `SELECT id FROM user_keywords
+         WHERE user_id = ?
+           AND job_experience IS NOT NULL AND job_experience != ''
+           AND mbti IS NOT NULL AND mbti != ''
+           AND appeal_status IS NOT NULL AND appeal_status != ''`,
+        [userId]
+      );
+      const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
 
+      console.log("네이버 가입 이력 있음(개인), userId:", userId);
+
+      return res.json({
+        isRegistered: true,
+        accountType: 'user',
+        user: {
+          userId,
+          name: user.name,
+          hasEducation: eduCount > 0 || isProfileComplete,
+          hasCareer: careerCount > 0 || isProfileComplete,
+        },
+      });
+    }
+
+    // ✅ 5) 기업 회원으로 가입된 경우
+    if (isCorpRegistered) {
+      const corp = corpRows[0];
+      const corpId = corp.id;
+      const proofOk = corp.proof_ok || 0;
+
+      if (proofOk < 2) {
+        console.log("네이버 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
         return res.json({
-            isRegistered: true,
-            user: {
-              userId,
-              name: user.name,
-              hasEducation: eduCount > 0 || isProfileComplete,
-              hasCareer: careerCount > 0 || isProfileComplete,
-            },
-          });
+          isRegistered: true,
+          accountType: 'corp',
+          needsProof: true,
+          corp: {
+            corpId: corpId,
+            businessName: corp.business_name,
+          },
+        });
+      }
+
+      console.log("네이버 가입 이력 있음(기업), corpId:", corpId);
+
+      return res.json({
+        isRegistered: true,
+        accountType: 'corp',
+        corp: {
+          corpId: corpId,
+          businessName: corp.business_name,
+        },
+      });
+    }
+
   } catch (err) {
-    console.error("❌ DB 쿼리 오류:", err);
+    console.error("❌ DB 쿼리 오류(네이버):", err);
     return res.status(500).json({ isRegistered: false, message: "서버 오류가 발생했습니다." });
   }
 });

@@ -84,12 +84,15 @@ class InputDataChecker {
           final hasLocations = data['locations'] != null && 
                               data['locations'].toString().isNotEmpty && 
                               data['locations'].toString() != '[]';
-          final hasJobExperience = data['job_experience'] != null && 
-                                  data['job_experience'].toString().trim().isNotEmpty;
-          final hasMbti = data['mbti'] != null && 
-                         data['mbti'].toString().trim().isNotEmpty;
-          final hasAppealStatus = data['appeal_status'] != null && 
-                                 data['appeal_status'].toString().trim().isNotEmpty;
+          final hasJobExperience = data['job_experience'] != null &&
+                                  data['job_experience'].toString().trim().isNotEmpty &&
+                                  data['job_experience'].toString() != '[]';
+          final hasMbti = data['mbti'] != null &&
+                         data['mbti'].toString().trim().isNotEmpty &&
+                         data['mbti'].toString() != '[]';
+          final hasAppealStatus = data['appeal_status'] != null &&
+                                 data['appeal_status'].toString().trim().isNotEmpty &&
+                                 data['appeal_status'].toString() != '[]';
 
           // 모든 필수 매칭 정보가 있어야 true
           hasMatchingInfo = hasJobs && hasLocations && 
@@ -137,10 +140,10 @@ class InputDataChecker {
       bool hasImages = false;
       if (imagesResponse.statusCode == 200) {
         final imagesData = jsonDecode(imagesResponse.body);
-        if (imagesData['ok'] == true && imagesData['images'] != null) {
-          final List images = imagesData['images'];
-          // type='id_photo'인 증명사진이 있는지 확인
-          hasImages = images.any((img) => img['type'] == 'id_photo');
+        if (imagesData['ok'] == true && imagesData['data'] != null) {
+          final data = imagesData['data'];
+          // id 또는 main 타입의 이미지(증명사진)가 있는지 확인
+          hasImages = data['id'] != null && data['id'].toString().isNotEmpty;
         }
       }
 
@@ -188,16 +191,18 @@ class InputDataChecker {
       // work_type 데이터 체크
       try {
         final keywordResponse = await http.get(
-          Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData?userId=$userId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
         ).timeout(const Duration(seconds: 3));
         
         if (keywordResponse.statusCode == 200) {
           final keywordData = jsonDecode(keywordResponse.body);
           if (keywordData['ok'] == true && keywordData['data'] != null) {
             final kwData = keywordData['data'] as Map<String, dynamic>;
-            userData['work_type'] = kwData['work_type'];
-            userData['work_types'] = kwData['work_types'];
+            // work_type/work_types는 getJobData에서 이미 설정되므로, 여기서는 덮어쓰지 않음
+            // (getKeywordData API는 work_type/work_types를 반환하지 않음)
+            userData['job_experience'] = kwData['job_experience'];
             userData['mbti'] = kwData['mbti'];
+            userData['appeal_status'] = kwData['appeal_status'];
             userData['self_intro'] = kwData['self_intro'];
             userData['additional_data'] = kwData['additional_data'];
           }
@@ -278,9 +283,31 @@ class InputDataChecker {
         }
       }
 
+      // 키워드 체크 (job_experience, mbti, appeal_status)
+      bool hasKeywords = false;
+      final jobExpValue = userData['job_experience'];
+      final mbtiValue = userData['mbti'];
+      final appealValue = userData['appeal_status'];
+
+      final hasJobExp = jobExpValue != null &&
+              (jobExpValue is List ? jobExpValue.isNotEmpty :
+               jobExpValue.toString().trim().isNotEmpty &&
+               jobExpValue.toString() != '[]');
+      final hasKeywordMbti = mbtiValue != null &&
+              (mbtiValue is List ? mbtiValue.isNotEmpty :
+               mbtiValue.toString().trim().isNotEmpty &&
+               mbtiValue.toString() != '[]');
+      final hasAppeal = appealValue != null &&
+              (appealValue is List ? appealValue.isNotEmpty :
+               appealValue.toString().trim().isNotEmpty &&
+               appealValue.toString() != '[]');
+
+      // 키워드는 모두 입력되어야 함 (job_experience, mbti, appeal_status)
+      hasKeywords = hasJobExp && hasKeywordMbti && hasAppeal;
+
       // 모든 필수 매칭 정보가 있어야 true (경력은 선택사항이므로 제외)
-      hasMatchingInfo = hasEducation && 
-                      hasJobs && hasLocations && hasWorkType;
+      hasMatchingInfo = hasEducation &&
+                      hasJobs && hasLocations && hasWorkType && hasKeywords;
 
       // 소개 정보 체크 (5,6,7 페이지)
       // user_keywords: mbti, self_intro
@@ -369,6 +396,9 @@ class InputDataChecker {
           targetRoute = '/career_user_input_2'; // 3_select_job_category (locations 입력)
         } else if (!hasWorkTypeForRoute) {
           targetRoute = '/career_user_input_2_2'; // 4_select_work_type
+        } else if (!hasKeywords) {
+          // 키워드 미입력 시 키워드 입력 페이지로 이동
+          targetRoute = '/career_user_input_3'; // 5_select_personality
         } else {
           targetRoute = '/career_user_input_1'; // 기본값
         }

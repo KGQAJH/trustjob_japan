@@ -49,101 +49,145 @@ router.post("/register_apple_user", async (req, res) => {
 
 /**
  * [POST] /check_apple_account
- * 애플 로그인 시, 이미 가입된 이메일인지 확인 + 학력/경력 존재여부 반환
+ * 애플 로그인 시, users 또는 company 테이블에 이미 가입된 계정인지 확인
+ * ✅ users와 company 테이블 모두 체크하여 자동으로 계정 타입 판별
  */
 router.post("/check_apple_account", async (req, res) => {
     const { email, identityToken, userIdentifier } = req.body;
-    console.log("애플 계정 확인(개인) 요청:", { email, identityToken, userIdentifier });
-  
-    // userIdentifier(= appleUid)가 없으면 email로도 식별 불가한 경우 정책에 따라 처리
+    console.log("애플 계정 확인 요청:", { email, userIdentifier });
+
     if (!userIdentifier) {
       return res.status(400).json({
         isRegistered: false,
         message: "userIdentifier가 없습니다.",
       });
     }
-  
-    try {
-      // 1) userIdentifier로 먼저 조회
-      let userQuery = `
-        SELECT id, name
-        FROM users
-        WHERE apple_uid = ?
-      `;
-      let [rows] = await pool.query(userQuery, [userIdentifier]);
 
-      // 2) apple_uid로 못 찾았고, email이 있을 경우 email로도 조회 시도(정책에 따라)
-      if (rows.length === 0 && email) {
-        userQuery = `
-          SELECT id, name
-          FROM users
-          WHERE username = ?
-        `;
-        [rows] = await pool.query(userQuery, [email]);
+    try {
+      // ✅ 1) users 테이블에서 개인 회원 조회
+      let [userRows] = await pool.query(
+        `SELECT id, name FROM users WHERE apple_uid = ?`,
+        [userIdentifier]
+      );
+
+      // apple_uid로 못 찾았고, email이 있을 경우 email로도 조회
+      if (userRows.length === 0 && email) {
+        [userRows] = await pool.query(
+          `SELECT id, name FROM users WHERE username = ?`,
+          [email]
+        );
       }
 
-      if (rows.length === 0) {
+      // ✅ 2) company 테이블에서 기업 회원 조회
+      let [corpRows] = await pool.query(
+        `SELECT id, business_name, proof_ok FROM company WHERE apple_uid = ?`,
+        [userIdentifier]
+      );
+
+      // apple_uid로 못 찾았고, email이 있을 경우 email로도 조회
+      if (corpRows.length === 0 && email) {
+        [corpRows] = await pool.query(
+          `SELECT id, business_name, proof_ok FROM company WHERE username = ?`,
+          [email]
+        );
+      }
+
+      // ✅ 3) 결과에 따른 분기 처리
+      const isUserRegistered = userRows.length > 0;
+      const isCorpRegistered = corpRows.length > 0;
+
+      if (!isUserRegistered && !isCorpRegistered) {
         // 가입 이력 없음
-        console.log("애플 가입 이력 없음(개인)");
+        console.log("애플 가입 이력 없음");
         return res.json({
           isRegistered: false,
         });
       }
 
-      // 가입된 사용자
-      const user = rows[0];
-      const userId = user.id;
+      // ✅ 4) 개인 회원으로 가입된 경우
+      if (isUserRegistered) {
+        const user = userRows[0];
+        const userId = user.id;
 
-      // 학력, 경력 정보 확인
-      const eduQuery = `
-        SELECT COUNT(*) as eduCount
-        FROM user_education
-        WHERE user_id = ?
-      `;
-      const [eduRows] = await pool.query(eduQuery, [userId]);
-      const hasEducation = eduRows[0].eduCount > 0;
+        // 학력, 경력 정보 확인
+        const [eduRows] = await pool.query(
+          `SELECT COUNT(*) as eduCount FROM user_education WHERE user_id = ?`,
+          [userId]
+        );
+        const hasEducation = eduRows[0].eduCount > 0;
 
-      const careerQuery = `
-        SELECT COUNT(*) as careerCount
-        FROM user_career
-        WHERE user_id = ?
-      `;
-      const [careerRows] = await pool.query(careerQuery, [userId]);
-      const hasCareer = careerRows[0].careerCount > 0;
+        const [careerRows] = await pool.query(
+          `SELECT COUNT(*) as careerCount FROM user_career WHERE user_id = ?`,
+          [userId]
+        );
+        const hasCareer = careerRows[0].careerCount > 0;
 
-      // ✅ 프로필 완료 여부 확인 (생략하기로 완료한 경우 대응)
-      // job_preferences: jobs, locations 필수
-      const [jobPrefRows] = await pool.query(
-        `SELECT id FROM job_preferences
-         WHERE user_id = ?
-           AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
-           AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
-        [userId]
-      );
-      // user_keywords: job_experience, mbti, appeal_status 필수
-      const [keywordsRows] = await pool.query(
-        `SELECT id FROM user_keywords
-         WHERE user_id = ?
-           AND job_experience IS NOT NULL AND job_experience != ''
-           AND mbti IS NOT NULL AND mbti != ''
-           AND appeal_status IS NOT NULL AND appeal_status != ''`,
-        [userId]
-      );
-      const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
+        // 프로필 완료 여부 확인
+        const [jobPrefRows] = await pool.query(
+          `SELECT id FROM job_preferences
+           WHERE user_id = ?
+             AND jobs IS NOT NULL AND jobs != '' AND jobs != '[]'
+             AND locations IS NOT NULL AND locations != '' AND locations != '[]'`,
+          [userId]
+        );
+        const [keywordsRows] = await pool.query(
+          `SELECT id FROM user_keywords
+           WHERE user_id = ?
+             AND job_experience IS NOT NULL AND job_experience != ''
+             AND mbti IS NOT NULL AND mbti != ''
+             AND appeal_status IS NOT NULL AND appeal_status != ''`,
+          [userId]
+        );
+        const isProfileComplete = jobPrefRows.length > 0 && keywordsRows.length > 0;
 
-      console.log("애플 가입 이력 있음(개인), userId:", userId, "isProfileComplete:", isProfileComplete);
+        console.log("애플 가입 이력 있음(개인), userId:", userId);
 
-      return res.json({
-        isRegistered: true,
-        user: {
-          userId: userId,
-          name: user.name,
-          hasEducation: hasEducation || isProfileComplete,
-          hasCareer: hasCareer || isProfileComplete,
-        },
-      });
+        return res.json({
+          isRegistered: true,
+          accountType: 'user',  // ✅ 계정 타입 추가
+          user: {
+            userId: userId,
+            name: user.name,
+            hasEducation: hasEducation || isProfileComplete,
+            hasCareer: hasCareer || isProfileComplete,
+          },
+        });
+      }
+
+      // ✅ 5) 기업 회원으로 가입된 경우
+      if (isCorpRegistered) {
+        const corp = corpRows[0];
+        const corpId = corp.id;
+        const proofOk = corp.proof_ok || 0;
+
+        // 사업자등록증 인증 확인
+        if (proofOk < 2) {
+          console.log("애플 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
+          return res.json({
+            isRegistered: true,
+            accountType: 'corp',
+            needsProof: true,  // ✅ 사업자등록증 인증 필요
+            corp: {
+              corpId: corpId,
+              businessName: corp.business_name,
+            },
+          });
+        }
+
+        console.log("애플 가입 이력 있음(기업), corpId:", corpId);
+
+        return res.json({
+          isRegistered: true,
+          accountType: 'corp',  // ✅ 계정 타입 추가
+          corp: {
+            corpId: corpId,
+            businessName: corp.business_name,
+          },
+        });
+      }
+
     } catch (err) {
-      console.error("DB 쿼리 오류(애플 개인):", err);
+      console.error("DB 쿼리 오류(애플):", err);
       return res.status(500).json({
         isRegistered: false,
         message: "서버 오류가 발생했습니다.",

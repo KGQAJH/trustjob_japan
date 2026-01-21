@@ -688,7 +688,7 @@ class _CorpProfileState extends State<CorpProfile>
           // [기업 소개]
           _buildInfoSection(
             context,
-            title: "업체 소개",
+            title: "업체 소개 (필수)",
             editRoute: '',
             onEdit: () {
               Navigator.push(
@@ -776,7 +776,7 @@ class _CorpProfileState extends State<CorpProfile>
           // [구직 정보 및 조건]
           _buildInfoSection(
             context,
-            title: "구직 정보 및 조건",
+            title: "구직 정보 및 조건 (필수)",
             editRoute: '',
             onEdit: () {
               Navigator.push(
@@ -807,7 +807,7 @@ class _CorpProfileState extends State<CorpProfile>
           // [지원자 상세 근무 조건]
           _buildInfoSection(
             context,
-            title: "지원자 상세 근무 조건",
+            title: "지원자 상세 근무 조건 (필수)",
             editRoute: '',
             onEdit: () {
               Navigator.push(
@@ -837,7 +837,7 @@ class _CorpProfileState extends State<CorpProfile>
           // [우대 사항]
           _buildInfoSection(
             context,
-            title: "우대 사항",
+            title: "우대 사항 (필수)",
             editRoute: '',
             onEdit: () {
               Navigator.push(

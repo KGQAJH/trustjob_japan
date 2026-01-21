@@ -922,7 +922,7 @@ class _UserProfileState extends State<UserProfile>
           // [채용 조건]
           _buildInfoSection(
             context,
-            title: "채용 조건",
+            title: "채용 조건 (필수)",
             editRoute: '/career_user_input_2',
             onEdit: () {
               Navigator.push(
@@ -958,7 +958,7 @@ class _UserProfileState extends State<UserProfile>
           // [근무 형태]
           _buildInfoSection(
             context,
-            title: "근무 형태 및 조건",
+            title: "근무 형태 및 조건 (필수)",
             editRoute: '/work_type_edit',
             onEdit: () {
               Navigator.push(
@@ -1014,7 +1014,7 @@ class _UserProfileState extends State<UserProfile>
           // [키워드]
           _buildInfoSection(
             context,
-            title: "키워드",
+            title: "키워드 (필수)",
             editRoute: '/career_user_input_3',
             onEdit: () {
               Navigator.push(

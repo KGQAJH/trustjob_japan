@@ -79,11 +79,31 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
 
   final ValueNotifier<String> focusLabel = ValueNotifier('업체 정보를 입력해주세요.');
 
+  /// stepIndex에 따른 focusLabel 업데이트 (build 외부에서 호출)
+  void _updateFocusLabel() {
+    switch (stepIndex) {
+      case 0:
+        focusLabel.value = '업체명을\n알려주세요! 🤗';
+        break;
+      case 1:
+        focusLabel.value = '담당자 이름을\n알려주세요! 😊';
+        break;
+      case 2:
+        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
+        break;
+      case 3:
+        focusLabel.value = '사업자 등록번호를\n입력해주세요!';
+        break;
+      default:
+        focusLabel.value = '업체 정보를 입력해주세요.';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _ocrService = OcrService(serverBase: AppConfig.apiBaseUrl);
-    corpnameFocusNode.requestFocus();
+    _updateFocusLabel(); // 초기 라벨 설정
 
     phoneController.addListener(() {
       final phone = phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
@@ -620,17 +640,10 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0: // 업체명
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(corpnameFocusNode);
-          }
-        });
-        focusLabel.value = '업체명을\n알려주세요! 🤗';
-
         return TextField(
           controller: corpnameController,
           focusNode: corpnameFocusNode,
+          autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '업체 이름'),
           textInputAction: TextInputAction.done,
@@ -643,17 +656,10 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         );
 
       case 1: // 대표자명
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(ownerNameFocusNode);
-          }
-        });
-        focusLabel.value = '대표자 성함을\n입력해주세요!';
-
         return TextField(
           controller: ownerNameController,
           focusNode: ownerNameFocusNode,
+          autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
           keyboardType: TextInputType.text, // ✅ 텍스트 키보드 명시적 설정
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '대표자 성함'),
@@ -682,20 +688,13 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         );
 
       case 2: // 휴대폰 번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(phoneFocusNode);
-          }
-        });
-        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
               controller: phoneController,
               focusNode: phoneFocusNode,
+              autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
               style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               cursorColor: Colors.black,
               keyboardType: TextInputType.phone,
@@ -761,14 +760,6 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         );
 
       case 3: // 사업자등록번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(corpCodeFocusNode);
-          }
-        });
-        focusLabel.value = '사업자 등록번호를\n입력해주세요!';
-
         final _bizDigits = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
 
         return Column(
@@ -777,6 +768,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
             TextField(
               controller: corpCodeController,
               focusNode: corpCodeFocusNode,
+              autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
               style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               keyboardType: TextInputType.number,
               inputFormatters: [BizNoFormatter()],

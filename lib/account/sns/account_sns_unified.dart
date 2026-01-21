@@ -74,11 +74,50 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   final ValueNotifier<String> focusLabel = ValueNotifier('');
 
+  /// stepIndex에 따른 focusLabel 업데이트 (build 외부에서 호출)
+  void _updateFocusLabel() {
+    switch (stepIndex) {
+      case -1:
+        focusLabel.value = '';
+        break;
+      case 0:
+        focusLabel.value = '주소를\n입력해주세요!';
+        break;
+      case 1:
+        focusLabel.value = '상세주소를\n입력해주세요!';
+        break;
+      case 2:
+        focusLabel.value = '이름을\n입력해주세요!';
+        break;
+      case 3:
+        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
+        break;
+      case 4:
+        focusLabel.value = '생년월일을\n선택해주세요!';
+        break;
+      case 5:
+        focusLabel.value = '성별을\n선택해주세요!';
+        break;
+      case 6:
+        focusLabel.value = '대한민국 국적이\n아니신가요?';
+        break;
+    }
+  }
+
+  /// stepIndex를 변경하고 focusLabel을 업데이트하는 헬퍼 메서드
+  void _setStepIndex(int newIndex) {
+    setState(() {
+      stepIndex = newIndex;
+    });
+    _updateFocusLabel();
+  }
+
   @override
   void initState() {
     super.initState();
     // 첫 번째 스텝을 회원 유형 선택으로 설정
     stepIndex = -1;
+    _updateFocusLabel(); // 초기 라벨 설정
     pwController.addListener(() => setState(() {}));
 
     idController.addListener(() {
@@ -444,11 +483,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         return _buildAccountTypeSelection();
 
       case 0: // 주소
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(addressFocusNode);
-        });
-        focusLabel.value = '주소를\n입력해주세요!';
-
         return TextFormField(
           controller: addressController,
           focusNode: addressFocusNode,
@@ -467,11 +501,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         );
 
       case 1: // 상세주소
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(detailaddressFocusNode);
-        });
-        focusLabel.value = '상세주소를\n입력해주세요!';
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -500,14 +529,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         );
 
       case 2: // 이름
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            FocusScope.of(context).unfocus(); // 이전 포커스 해제
-            FocusScope.of(context).requestFocus(nameFocusNode);
-          }
-        });
-        focusLabel.value = '이름을\n입력해주세요!';
-
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
@@ -536,11 +557,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         );
 
       case 3: // 휴대폰 번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(phoneFocusNode);
-        });
-        focusLabel.value = '휴대폰 번호를\n입력해주세요!';
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -587,8 +603,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         );
 
       case 4: // 생년월일
-        focusLabel.value = '생년월일을\n선택해주세요!';
-
         return GestureDetector(
           onTap: () async {
             final picked = await showKoreanDatePicker(
@@ -615,8 +629,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         );
 
       case 5: // 성별
-        focusLabel.value = '성별을\n선택해주세요!';
-
         return _buildPopup(
           label: '성별',
           value: selectedGender == 'male' ? '남성' : selectedGender == 'female' ? '여성' : null,
@@ -629,8 +641,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         );
 
       case 6: // 국적
-        focusLabel.value = '대한민국 국적이\n아니신가요?';
-
         return _buildPopup(
           label: '국적',
           value: selectedNationality == 'korean' ? '대한민국' : selectedNationality == 'other' ? '아니에요' : null,

@@ -355,14 +355,74 @@ router.post("/sns-register", async (req, res) => {
       }
     }
 
+    // ✅ Apple email 처리
+    if (snsType.toLowerCase() === 'apple' && snsUserInfo.appleEmail) {
+      try {
+        await db.query('SELECT apple_email FROM company LIMIT 0');
+        insertQuery += ', apple_email';
+        insertValues.push(snsUserInfo.appleEmail);
+      } catch (err) {
+        console.log('[SNS 기업회원가입] apple_email 컬럼 없음');
+      }
+    }
+
     insertQuery += `) VALUES (${insertValues.map(() => '?').join(', ')})`;
 
     const [result] = await db.query(insertQuery, insertValues);
+    const newCorpId = result.insertId;
 
-    console.log('[SNS 기업회원가입] 성공, corpId:', result.insertId);
+    // ✅ corp_information 테이블에 초기 레코드 생성 (프로필 조회를 위해 필요)
+    try {
+      await db.query(
+        `INSERT INTO corp_information (corp_id, sales, employee, category)
+         VALUES (?, '', '', '')`,
+        [newCorpId]
+      );
+      console.log('[SNS 기업회원가입] corp_information 초기 레코드 생성 완료');
+    } catch (corpInfoErr) {
+      console.log('[SNS 기업회원가입] corp_information 생성 실패 (무시):', corpInfoErr.message);
+    }
+
+    // ✅ corp_intro 테이블에 초기 레코드 생성
+    try {
+      await db.query(
+        `INSERT INTO corp_intro (corp_id, corp_introduce, corp_different)
+         VALUES (?, '', '')`,
+        [newCorpId]
+      );
+      console.log('[SNS 기업회원가입] corp_intro 초기 레코드 생성 완료');
+    } catch (corpIntroErr) {
+      console.log('[SNS 기업회원가입] corp_intro 생성 실패 (무시):', corpIntroErr.message);
+    }
+
+    // ✅ corp_target 테이블에 초기 레코드 생성
+    try {
+      await db.query(
+        `INSERT INTO corp_target (corp_id)
+         VALUES (?)`,
+        [newCorpId]
+      );
+      console.log('[SNS 기업회원가입] corp_target 초기 레코드 생성 완료');
+    } catch (corpTargetErr) {
+      console.log('[SNS 기업회원가입] corp_target 생성 실패 (무시):', corpTargetErr.message);
+    }
+
+    // ✅ corp_keywords 테이블에 초기 레코드 생성
+    try {
+      await db.query(
+        `INSERT INTO corp_keywords (corp_id)
+         VALUES (?)`,
+        [newCorpId]
+      );
+      console.log('[SNS 기업회원가입] corp_keywords 초기 레코드 생성 완료');
+    } catch (corpKeywordsErr) {
+      console.log('[SNS 기업회원가입] corp_keywords 생성 실패 (무시):', corpKeywordsErr.message);
+    }
+
+    console.log('[SNS 기업회원가입] 성공, corpId:', newCorpId);
     return res.status(200).json({
       success: true,
-      corpId: result.insertId,
+      corpId: newCorpId,
       message: 'SNS 기업회원가입이 완료되었습니다.'
     });
 
