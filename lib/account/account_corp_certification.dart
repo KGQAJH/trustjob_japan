@@ -52,6 +52,13 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
   final ValueNotifier<String> focusLabel = ValueNotifier('담당자 성함을 알려주세요.');
 
+  /// stepIndex 변경 헬퍼 (focusLabel 자동 업데이트)
+  void _setStepIndex(int newIndex) {
+    debugPrint('🔍 [_setStepIndex] $stepIndex -> $newIndex');
+    stepIndex = newIndex;
+    _updateFocusLabel();
+  }
+
   /// stepIndex에 따른 focusLabel 업데이트 (build 외부에서 호출)
   void _updateFocusLabel() {
     switch (stepIndex) {
@@ -84,6 +91,36 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     authCodeController.addListener(() {
       setState(() {}); // 조건 없이 무조건 갱신
     });
+
+    // 🔍 디버깅: FocusNode 리스너 추가
+    nameFocusNode.addListener(() {
+      debugPrint('🔍 [nameFocusNode] hasFocus: ${nameFocusNode.hasFocus}');
+    });
+    phoneFocusNode.addListener(() {
+      debugPrint('🔍 [phoneFocusNode] hasFocus: ${phoneFocusNode.hasFocus}');
+    });
+    authFocusNode.addListener(() {
+      debugPrint('🔍 [authFocusNode] hasFocus: ${authFocusNode.hasFocus}');
+    });
+
+    // 🔍 디버깅: TextEditingController 리스너
+    nameController.addListener(() {
+      debugPrint('🔍 [nameController] text: "${nameController.text}"');
+    });
+    phoneController.addListener(() {
+      debugPrint('🔍 [phoneController] text: "${phoneController.text}"');
+    });
+
+    // ✅ iOS: 페이지 진입 후 포커스 요청 (이전 페이지 포커스 해제 후 딜레이)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('🔍 [initState] postFrameCallback - requesting focus for step $stepIndex');
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted && stepIndex == 0) {
+          nameFocusNode.requestFocus();
+          debugPrint('🔍 [initState] nameFocusNode.requestFocus() called');
+        }
+      });
+    });
   }
 
   @override
@@ -105,7 +142,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     if (args != null) {
       if (args.containsKey('targetStep')) {
         setState(() {
-          stepIndex = args['targetStep'];
+          _setStepIndex(args['targetStep']);
         });
       }
 
@@ -117,8 +154,10 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
   @override
   Widget build(BuildContext context) {
-    return AccountFoldScope(
-      child: Scaffold(
+    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    debugPrint('🔍 [build] called - stepIndex: $stepIndex, viewInsets.bottom: $viewInsets');
+    // ✅ 테스트: AccountFoldScope 임시 제거
+    return Scaffold(
         backgroundColor: Colors.white,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
@@ -135,15 +174,16 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           SizedBox(height: 20.h),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+            // ✅ 테스트: AnimatedTextLines 대신 단순 Text 사용
             child: ValueListenableBuilder<String>(
               valueListenable: focusLabel,
-              builder: (context, value, _) => AnimatedTextLines(
-                key: ValueKey(value),
-                lines: [value],
-                fontSize: 26.sp,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                textAlign: TextAlign.left,
+              builder: (context, value, _) => Text(
+                value,
+                style: TextStyle(
+                  fontSize: 26.sp,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -157,34 +197,38 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           _buildBottomButtons(),
         ],
       ),
-    ),
   );
   }
 
   Widget _buildStepContent() {
+    debugPrint('🔍 [_buildStepContent] stepIndex: $stepIndex');
     switch (stepIndex) {
       case 0:
-        focusLabel.value = '담당자 이름을\n알려주세요! 😊';
+        // focusLabel은 stepIndex 변경 시에만 _updateFocusLabel()에서 설정
+        debugPrint('🔍 [case 0] Building name TextField');
         return TextField(
+          key: const ValueKey('name_field'),  // iOS 재빌드 시 위젯 유지
           controller: nameController,
           focusNode: nameFocusNode,
-          autofocus: true, // ✅ 자동 포커스로 키보드 노출 보장
+          // autofocus 제거 - initState에서 명시적으로 포커스 요청
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '담당자 이름'),
           textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}), // ✅ 버튼 상태 갱신
+          onChanged: (value) {
+            debugPrint('🔍 [name onChanged] value: "$value"');
+            setState(() {});
+          }, // ✅ 버튼 상태 갱신
           onSubmitted: (_) {
             if (nameController.text.trim().isNotEmpty) {
               setState(() {
-                stepIndex++;
+                _setStepIndex(stepIndex + 1);
               });
             }
           },
         );
 
       case 1:
-        focusLabel.value = '담당자의\n생년월일을 선택해주세요!';
-
+        // focusLabel은 stepIndex 변경 시에만 _updateFocusLabel()에서 설정
         // 팝업 자동 실행 (선택하지 않았을 경우에만)
         if (birthDate == null && !_popupIsOpen) {
           _popupIsOpen = true;
@@ -198,7 +242,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
             if (picked != null) {
               setState(() {
                 birthDate = picked;
-                stepIndex++;
+                _setStepIndex(stepIndex + 1);
               });
             }
           });
@@ -214,7 +258,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
               if (picked != null) {
                 setState(() {
                   birthDate = picked;
-                  stepIndex++;
+                  _setStepIndex(stepIndex + 1);
                 });
               }
             },
@@ -231,8 +275,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           );
 
       case 2:
-        focusLabel.value = '본인인증을 위해\n통신사를 선택해주세요!';
-
+        // focusLabel은 stepIndex 변경 시에만 _updateFocusLabel()에서 설정
         if (!hasShownCarrierPopup) {
           hasShownCarrierPopup = true;
           WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -244,7 +287,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
             if (result != null) {
               setState(() {
                 selectedCarrier = result;
-                stepIndex++;
+                _setStepIndex(stepIndex + 1);
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   phoneFocusNode.requestFocus(); // ✅ 포커스 요청
                 });
@@ -261,8 +304,10 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         );
 
       case 3:
-        focusLabel.value = '얼마 안남았어요!\n휴대폰 번호를 입력해주세요!';
+        // focusLabel은 stepIndex 변경 시에만 _updateFocusLabel()에서 설정
+        debugPrint('🔍 [case 3] Building phone TextField');
         return TextField(
+          key: const ValueKey('phone_field'),  // iOS 재빌드 시 위젯 유지
           controller: phoneController,
           focusNode: phoneFocusNode,
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
@@ -270,10 +315,13 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           keyboardType: TextInputType.phone,
           inputFormatters: [PhoneNumberFormatter()], // ✅ 숫자만 허용
           decoration: const InputDecoration(labelText: '휴대폰 번호'),
-          onChanged: (_) => setState(() {}), // ✅
+          onChanged: (value) {
+            debugPrint('🔍 [phone onChanged] value: "$value"');
+            setState(() {});
+          }, // ✅
           onSubmitted: (_) {
             if (phoneController.text.replaceAll('-', '').trim().length >= 10) {
-              setState(() => stepIndex++);
+              setState(() => _setStepIndex(stepIndex + 1));
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 authFocusNode.requestFocus();
               });
@@ -282,7 +330,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         );
 
         case 4:
-          focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
+          // focusLabel은 stepIndex 변경 시에만 _updateFocusLabel()에서 설정
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -290,6 +338,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
                 children: [
                   Expanded(
                     child: TextField(
+                      key: const ValueKey('auth_field'),  // iOS 재빌드 시 위젯 유지
                       controller: authCodeController,
                       focusNode: authFocusNode,
                       style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
@@ -505,7 +554,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           Expanded(
             child: ElevatedButton(
               onPressed:
-                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+                  stepIndex > 0 ? () => setState(() => _setStepIndex(stepIndex - 1)) : null,
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
@@ -557,7 +606,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
                       } else {
                         final nextStep = stepIndex + 1;
                         setState(() {
-                          stepIndex = nextStep;
+                          _setStepIndex(nextStep);
 
                           // ✅ 인증 스텝 진입 시 타이머 시작
                           if (nextStep == 4) {

@@ -158,6 +158,7 @@ router.post("/", async (req, res) => {
     const service_terms = !!b.service_terms;
     const information_terms = !!(b.information_terms ?? b.infomation_terms);
     const gps_terms = !!b.gps_terms;
+    const marketing_terms = !!b.marketing_terms;
     const terms_agree_time = b.terms_agree_time ? new Date(b.terms_agree_time) : new Date();
 
     if (!username || !rawPassword) {
@@ -191,7 +192,7 @@ router.post("/", async (req, res) => {
            business_name = ?, representative_name = ?,            -- ★ 회사명 컬럼은 business_name
            address = ?, detailed_address = ?, proof_file = ?, proof_ok = ?,  -- ✅ proof_ok 추가
            contact_name = ?, contact_phone = ?, contact_birthdate = ?,
-           service_terms = ?, information_terms = ?, gps_terms = ?,
+           service_terms = ?, information_terms = ?, gps_terms = ?, marketing_terms = ?,
            terms_agree_time = ?
          WHERE id = ?`,
         [
@@ -199,7 +200,7 @@ router.post("/", async (req, res) => {
           corp_name, representative_name,                        // ← JS 변수는 corp_name
           address, detailed_address, proof_file, proof_ok,       // ✅ proof_ok 추가
           contact_name, contact_phone, contact_birthdate ? toMySQLDateTime(contact_birthdate) : null,
-          service_terms ? 1 : 0, information_terms ? 1 : 0, gps_terms ? 1 : 0,
+          service_terms ? 1 : 0, information_terms ? 1 : 0, gps_terms ? 1 : 0, marketing_terms ? 1 : 0,
           toMySQLDateTime(terms_agree_time),
           id
         ]
@@ -212,14 +213,14 @@ router.post("/", async (req, res) => {
           business_name, representative_name, business_number,   -- ★ INSERT도 business_name
           address, detailed_address, proof_file, proof_ok,       -- ✅ proof_ok 추가
           contact_name, contact_phone, contact_birthdate,
-          service_terms, information_terms, gps_terms, terms_agree_time)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           username, hashedPassword, // ✅ 해시화된 비밀번호
           corp_name, representative_name, business_number,        // ← JS 변수는 corp_name
           address, detailed_address, proof_file, proof_ok,        // ✅ proof_ok 추가
           contact_name, contact_phone, contact_birthdate ? toMySQLDateTime(contact_birthdate) : null,
-          service_terms ? 1 : 0, information_terms ? 1 : 0, gps_terms ? 1 : 0,
+          service_terms ? 1 : 0, information_terms ? 1 : 0, gps_terms ? 1 : 0, marketing_terms ? 1 : 0,
           toMySQLDateTime(terms_agree_time)
         ]
       );
@@ -249,8 +250,29 @@ router.post("/sns-register", async (req, res) => {
       business_number,
       address,
       detailed_address,
-      phone
+      phone,
+      termsAgreed  // ✅ 약관 동의 정보
     } = req.body;
+
+    // ✅ 약관 동의 정보 파싱 (배열 또는 객체 형태 모두 지원)
+    let service_terms = 0, information_terms = 0, gps_terms = 0, marketing_terms = 0;
+    let terms_agree_time = new Date().toISOString();
+
+    if (Array.isArray(termsAgreed)) {
+      // 배열 형태: [서비스이용약관, 개인정보처리방침, GPS약관, 마케팅동의]
+      service_terms = termsAgreed[0]?.checked ? 1 : 0;
+      information_terms = termsAgreed[1]?.checked ? 1 : 0;
+      gps_terms = termsAgreed[2]?.checked ? 1 : 0;
+      marketing_terms = termsAgreed[3]?.checked ? 1 : 0;
+      terms_agree_time = termsAgreed[0]?.agreedAt || new Date().toISOString();
+    } else if (termsAgreed) {
+      // 객체 형태
+      service_terms = termsAgreed.service_terms ? 1 : 0;
+      information_terms = termsAgreed.information_terms ? 1 : 0;
+      gps_terms = termsAgreed.gps_terms ? 1 : 0;
+      marketing_terms = termsAgreed.marketing_terms ? 1 : 0;
+      terms_agree_time = termsAgreed.terms_agree_time || new Date().toISOString();
+    }
 
     console.log('[SNS 기업회원가입] 요청:', { snsType, snsId, corp_name, business_number });
 
@@ -319,7 +341,8 @@ router.post("/sns-register", async (req, res) => {
     let insertQuery = `
       INSERT INTO company
       (username, password, business_name, representative_name, business_number,
-       address, detailed_address, companyphonenumber`;
+       address, detailed_address, companyphonenumber,
+       service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time`;
 
     const insertValues = [
       autoUsername,
@@ -329,7 +352,12 @@ router.post("/sns-register", async (req, res) => {
       normalizedBizNo,
       address || '',
       detailed_address || '',
-      normalizedPhone
+      normalizedPhone,
+      service_terms,
+      information_terms,
+      gps_terms,
+      marketing_terms,
+      terms_agree_time
     ];
 
     // SNS UID 컬럼 추가 (컬럼이 있는 경우만)

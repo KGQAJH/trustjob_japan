@@ -76,8 +76,15 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   String snsType = '';  // google, naver, apple, kakao
   String snsId = '';
   Map<String, dynamic> snsUserInfo = {};
+  List<Map<String, dynamic>> termsAgreed = []; // ✅ 약관 동의 정보
 
   final ValueNotifier<String> focusLabel = ValueNotifier('업체 정보를 입력해주세요.');
+
+  /// stepIndex 변경 헬퍼 (focusLabel 자동 업데이트)
+  void _setStepIndex(int newIndex) {
+    stepIndex = newIndex;
+    _updateFocusLabel();
+  }
 
   /// stepIndex에 따른 focusLabel 업데이트 (build 외부에서 호출)
   void _updateFocusLabel() {
@@ -155,6 +162,11 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
       snsType = args['snsType'] ?? '';
       snsId = args['snsId'] ?? '';
       snsUserInfo = args;
+
+      // ✅ 약관 동의 정보 받기
+      if (args['termsAgreed'] != null) {
+        termsAgreed = List<Map<String, dynamic>>.from(args['termsAgreed'] as List);
+      }
 
       // SNS에서 제공받은 정보로 자동 입력
       _fillSnsData();
@@ -650,7 +662,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) {
             if (_canProceedToNextStep()) {
-              setState(() => stepIndex++);
+              setState(() => _setStepIndex(stepIndex + 1));
             }
           },
         );
@@ -682,7 +694,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) {
             if (_canProceedToNextStep()) {
-              setState(() => stepIndex++);
+              setState(() => _setStepIndex(stepIndex + 1));
             }
           },
         );
@@ -709,7 +721,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
               },
               onSubmitted: (_) {
                 if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
+                  setState(() => _setStepIndex(stepIndex + 1));
                 }
               },
             ),
@@ -850,7 +862,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) {
                 if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
+                  setState(() => _setStepIndex(stepIndex + 1));
                 }
               },
             ),
@@ -1011,7 +1023,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
                       // 정부 API 조회 완료 후: 회원가입 진행
                       await _submitSnsCorpRegistration();
                     } else {
-                      setState(() => stepIndex++);
+                      setState(() => _setStepIndex(stepIndex + 1));
                     }
                   }
                 : null,
@@ -1163,6 +1175,7 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           'business_number': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),
           'proof_file': proofFileS3Key, // S3 키 사용
           'proof_ok': proofOk, // 사업자등록증 인증 상태
+          'termsAgreed': termsAgreed, // ✅ 약관 동의 정보 추가
         }),
       );
 

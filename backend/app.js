@@ -41,6 +41,7 @@ const favoritesCorpRoutes = require("./favorites_corp");
 const userApplyRoutes = require("./user_apply");
 const userInquiryRoutes = require("./InquireUser");
 const corpInquiryRoutes = require("./InquireCorp");
+const corpProofVerifyRoutes = require("./corp_proof_verify");
 const UserAlarmRoutes = require("./user_alarm");
 const CorpAlarmRoutes = require("./corp_alarm");
 const matchcorpcardCache = require("./match_cache_corp");
@@ -437,6 +438,9 @@ console.log("[DEBUG] /InquireUser 라우트 마운트 완료.");
 
 app.use("/InquireCorp", corpInquiryRoutes);
 console.log("[DEBUG] /InquireCorp 라우트 마운트 완료.");
+
+app.use("/corp_proof_verify", corpProofVerifyRoutes);
+console.log("[DEBUG] /corp_proof_verify 라우트 마운트 완료.");
 
 app.use("/user_alarm", UserAlarmRoutes);
 console.log("[DEBUG] /user_alarm 라우트 마운트 완료.");

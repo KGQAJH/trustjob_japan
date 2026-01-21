@@ -17,6 +17,7 @@ import '../../input_data/corp/1_select_info.dart';
 import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
 import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import '../../maching_card/corp/match_card_all_list_corp.dart'; // ✅ 홈 화면 import
+import '../../account/account_corp_proof.dart'; // ✅ 사업자등록증 인증 페이지
 
 class CorpProfile extends StatefulWidget {
   final String corpId;
@@ -54,6 +55,9 @@ class _CorpProfileState extends State<CorpProfile>
   Map<String, dynamic> keywordsInfo = {};
   Map<String, dynamic> corpTargetInfo = {};
   Map<String, dynamic> corpInfo = {}; // 업종, 직원수, 매출 정보
+
+  // ✅ 사업자등록증 인증 상태
+  int proofOk = 0;
 
   // 프로필 이미지 스와이프
   List<String> corpImages = []; // 이미지 URL 배열
@@ -312,6 +316,7 @@ class _CorpProfileState extends State<CorpProfile>
               corpInfo = corpInfoData;
               corpImages = parsedCorpImages;
               _currentImageIndex = 0;
+              proofOk = users['proof_ok'] ?? 0; // ✅ 사업자등록증 인증 상태
               isLoading = false;
             });
           }
@@ -637,6 +642,10 @@ class _CorpProfileState extends State<CorpProfile>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ✅ [사업자등록증 인증] 버튼
+          _buildProofButton(),
+          const SizedBox(height: 20),
+
           // [기본 정보] - 수정 아이콘 없음
           _buildInfoSection(
             context,
@@ -912,6 +921,50 @@ class _CorpProfileState extends State<CorpProfile>
     );
   }
 
+  /// ✅ 타이틀에서 "(필수)" 부분을 빨간색 작은 글씨로 분리
+  List<TextSpan> _buildTitleSpans(String title) {
+    if (title.contains('(필수)')) {
+      final parts = title.split('(필수)');
+      return [
+        TextSpan(
+          text: parts[0],
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFFEAB349),
+          ),
+        ),
+        const TextSpan(
+          text: '(필수)',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.red,
+          ),
+        ),
+        if (parts.length > 1 && parts[1].isNotEmpty)
+          TextSpan(
+            text: parts[1],
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFEAB349),
+            ),
+          ),
+      ];
+    }
+    return [
+      TextSpan(
+        text: title,
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFFEAB349),
+        ),
+      ),
+    ];
+  }
+
   Widget _buildInfoSection(BuildContext context,
       {required String title,
       required String editRoute,
@@ -943,12 +996,12 @@ class _CorpProfileState extends State<CorpProfile>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFEAB349),
-                    )),
+                // ✅ "(필수)" 부분을 빨간색 작은 글씨로 표시
+                Text.rich(
+                  TextSpan(
+                    children: _buildTitleSpans(title),
+                  ),
+                ),
                 if (showEditButton)
                   GestureDetector(
                     onTap:
@@ -1109,6 +1162,114 @@ class _CorpProfileState extends State<CorpProfile>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// ✅ 사업자등록증 인증 버튼
+  Widget _buildProofButton() {
+    // 색상 결정: 3개 일치 = 초록, 2개 일치 = 주황, 1개 이하 = 빨강
+    Color buttonColor;
+    String statusText;
+    IconData statusIcon;
+
+    if (proofOk >= 3) {
+      buttonColor = Colors.green;
+      statusText = '사업자등록증이 인증 되었습니다';
+      statusIcon = Icons.verified;
+    } else if (proofOk >= 2) {
+      buttonColor = Colors.orange;
+      statusText = '사업자등록증 부분 인증 (2/3 일치)';
+      statusIcon = Icons.verified_outlined;
+    } else {
+      buttonColor = Colors.red;
+      statusText = '사업자등록증 인증이 필요합니다';
+      statusIcon = Icons.warning_amber_rounded;
+    }
+
+    return InkWell(
+      onTap: () {
+        // 인증이 완료된 경우 (proofOk >= 3) 클릭 시 아무 동작 안함 (또는 정보 표시)
+        if (proofOk >= 3) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('사업자등록증이 이미 인증 되었습니다.')),
+          );
+          return;
+        }
+
+        // 인증 페이지로 이동
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AccountCorpProof(
+              isEditMode: true,
+              corpId: widget.corpId,
+              businessName: basicInfo['business_name']?.toString(),
+              representativeName: basicInfo['representative_name']?.toString(),
+              businessNumber: basicInfo['business_number']?.toString(),
+            ),
+          ),
+        ).then((result) {
+          // 결과가 반환되면 데이터 새로고침
+          if (result != null) {
+            // ✅ 반환된 proofOk 값으로 즉시 UI 업데이트
+            if (result is int) {
+              setState(() {
+                proofOk = result;
+              });
+            }
+            // ✅ 서버에서 전체 데이터도 새로고침
+            fetchCorpData(widget.corpId);
+          }
+        });
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        decoration: BoxDecoration(
+          color: buttonColor.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: buttonColor, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              statusIcon,
+              color: buttonColor,
+              size: 28,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '사업자등록증',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    statusText,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: buttonColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (proofOk < 3)
+              Icon(
+                Icons.arrow_forward_ios,
+                color: buttonColor,
+                size: 18,
+              ),
+          ],
+        ),
       ),
     );
   }

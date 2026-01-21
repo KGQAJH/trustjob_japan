@@ -478,10 +478,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
         try {
           final decoded = jsonDecode(raw);
           if (decoded is List) {
-            return decoded.map((e) => e.toString().trim()).toList();
+            return decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
           }
         } catch (_) {
-          return raw.split(',').map((e) => e.trim()).toList();
+          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
         }
       }
       if (raw is List) {
@@ -499,6 +499,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
               }
             })
             .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
             .toList();
       }
     } catch (e) {

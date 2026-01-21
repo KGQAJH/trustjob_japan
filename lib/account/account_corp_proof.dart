@@ -6,6 +6,7 @@ import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart'; // ✅ iOS 호환성을 위해 추가
 import 'dart:io';
 import '../components/popup/popup_address.dart';
 import 'package:http/http.dart' as http;
@@ -18,7 +19,20 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import 'account_fold_scope.dart';
 
 class AccountCorpProof extends StatefulWidget {
-  const AccountCorpProof({super.key});
+  final bool isEditMode;
+  final String? corpId;
+  final String? businessName;
+  final String? representativeName;
+  final String? businessNumber;
+
+  const AccountCorpProof({
+    super.key,
+    this.isEditMode = false,
+    this.corpId,
+    this.businessName,
+    this.representativeName,
+    this.businessNumber,
+  });
 
   @override
   State<AccountCorpProof> createState() => _AccountCorpProofState();
@@ -49,6 +63,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   String _attachBtnText = '파일 찾기'; // ✅ 상태별 라벨
   bool _addressAutoLaunched = false; // 클래스 필드에 추가
   int _proofOk = 0; // ✅ 사업자등록증 인증 상태: 0(미등록/0-1개 일치), 2(2개 일치), 3(3개 일치)
+  bool _editModeVerified = false; // ✅ 수정 모드에서 인증 완료 여부
 
   late final OcrService _ocrService;
 
@@ -73,6 +88,36 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   String _pretty(String? s) => _stripLeadingLabel(s);
   String _onlyDigits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
   final ValueNotifier<String> focusLabel = ValueNotifier('업체정보를 입력해주세요.');
+
+  /// stepIndex 변경 헬퍼 (focusLabel 자동 업데이트)
+  void _setStepIndex(int newIndex) {
+    stepIndex = newIndex;
+    _updateFocusLabel();
+  }
+
+  /// stepIndex에 따른 focusLabel 업데이트
+  void _updateFocusLabel() {
+    switch (stepIndex) {
+      case 0:
+        focusLabel.value = '업체명을\n알려주세요! 🤗';
+        break;
+      case 1:
+        focusLabel.value = '대표자 성함을\n알려주세요! 😝';
+        break;
+      case 2:
+        focusLabel.value = '매칭에 활용되는\n주소를 입력해주세요!';
+        break;
+      case 3:
+        focusLabel.value = '상세 주소를\n입력해주세요!';
+        break;
+      case 4:
+        focusLabel.value = '사업자 등록번호를\n입력해주세요!';
+        break;
+      default:
+        focusLabel.value = '업체정보를 입력해주세요.';
+    }
+  }
+
   bool _bizNoDuplicate = false; // ✅ 중복 여부
   Timer? _bizNoDebounce; // ✅ 입력 디바운스
   bool _bizChecking = false; // ✅ 중복 조회 진행 상태
@@ -88,7 +133,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         _bizGovApiChecking = true;
       });
 
-      final uri = Uri.parse('${AppConfig.apiBaseUrl}/api/check-business-number');
+      final uri =
+          Uri.parse('${AppConfig.apiBaseUrl}/api/check-business-number');
       final response = await http.post(
         uri,
         headers: {'Content-Type': 'application/json'},
@@ -98,7 +144,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body) as Map<String, dynamic>;
         final status = result['status'] as String?;
-        
+
         setState(() {
           _bizGovApiChecking = false;
           _bizGovApiChecked = (status == 'registered');
@@ -125,11 +171,31 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   void initState() {
     super.initState();
     _ocrService = OcrService(serverBase: AppConfig.apiBaseUrl);
-    corpnameFocusNode.requestFocus();
+
+    // ✅ 수정 모드: 기존 데이터로 컨트롤러 초기화 및 파일 업로드 스텝으로 이동
+    if (widget.isEditMode) {
+      corpnameController.text = widget.businessName ?? '';
+      ownerNameController.text = widget.representativeName ?? '';
+      corpCodeController.text = _formatBizNo(widget.businessNumber ?? '');
+      stepIndex = 5; // 파일 업로드 스텝 (새로 추가)
+      focusLabel.value = '사업자등록증을\n업로드해주세요! 📄';
+    } else {
+      _updateFocusLabel(); // 초기 라벨 설정
+      corpnameFocusNode.requestFocus();
+    }
 
     corpCodeController.addListener(() {
       setState(() {}); // 조건 없이 무조건 갱신
     });
+  }
+
+  // 사업자번호 포맷팅 헬퍼
+  String _formatBizNo(String bizNo) {
+    final digits = bizNo.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 10) {
+      return '${digits.substring(0, 3)}-${digits.substring(3, 5)}-${digits.substring(5)}';
+    }
+    return bizNo;
   }
 
   @override
@@ -238,7 +304,10 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           ),
         ],
       );
-    } else if (_bizChecked && !_bizGovApiChecked && !_bizGovApiChecking && _bizGovApiAttempted) {
+    } else if (_bizChecked &&
+        !_bizGovApiChecked &&
+        !_bizGovApiChecking &&
+        _bizGovApiAttempted) {
       // 정부 API 조회 후 조건 미달성 시: 빨간색, (- 모양)
       // 이 조건은 정부 API 조회를 시도한 후에만 표시
       messageKey = 'api_checked_fail';
@@ -300,6 +369,77 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
   @override
   Widget build(BuildContext context) {
+    // ✅ 수정 모드: 이미지 스타일 헤더 사용
+    if (widget.isEditMode) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ✅ 상단 헤더
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 뒤로가기 + 타이틀
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: Icon(Icons.arrow_back_ios,
+                              size: 20.sp, color: const Color(0xFFEAB349)),
+                        ),
+                        SizedBox(width: 8.w),
+                        Text(
+                          '사업자등록증 등록',
+                          style: TextStyle(
+                            color: const Color(0xFFEAB349),
+                            fontSize: 22.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12.h),
+                    // 노란색 언더라인
+                    Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAB349),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    // 서브타이틀
+                    Text(
+                      '사업자등록증 업로드',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 24.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // ✅ 본문
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  child: _buildStepContent(),
+                ),
+              ),
+              _buildBottomButtons(),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // 기존 회원가입 모드
     return AccountFoldScope(
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -318,7 +458,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                 ),
                 SizedBox(height: 20.h),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
                   child: ValueListenableBuilder<String>(
                     valueListenable: focusLabel,
                     builder: (context, value, _) => AnimatedTextLines(
@@ -331,29 +472,32 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                     ),
                   ),
                 ),
-              SizedBox(height: 20.h),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: _buildStepContent(),
+                SizedBox(height: 20.h),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24.w),
+                    child: _buildStepContent(),
+                  ),
                 ),
-              ),
-              _buildBottomButtons(),
-            ],
-          ),
-        ],
+                _buildBottomButtons(),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
+        // ✅ 현재 화면이 활성 상태일 때만 포커스 요청 (다른 페이지로 이동 시 충돌 방지)
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(corpnameFocusNode);
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            FocusScope.of(context).requestFocus(corpnameFocusNode);
+          }
         });
-        focusLabel.value = '업체명을\n알려주세요! 🤗';
+        // focusLabel은 _updateFocusLabel()에서 설정
         return TextField(
           controller: corpnameController,
           focusNode: corpnameFocusNode,
@@ -365,16 +509,18 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           onSubmitted: (_) async {
             if (corpnameController.text.trim().isNotEmpty) {
               await saveCertificationCache(); // ✅ 입력 즉시 캐시
-              setState(() => stepIndex++);
+              setState(() => _setStepIndex(stepIndex + 1));
             }
           },
         );
 
       case 1:
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(ownerNameFocusNode);
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            FocusScope.of(context).requestFocus(ownerNameFocusNode);
+          }
         });
-        focusLabel.value = '대표자 성함을\n알려주세요! 😝';
+        // focusLabel은 _updateFocusLabel()에서 설정
         return TextField(
           controller: ownerNameController,
           focusNode: ownerNameFocusNode,
@@ -386,16 +532,18 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           onSubmitted: (_) async {
             if (ownerNameController.text.trim().isNotEmpty) {
               await saveCertificationCache(); // ✅
-              setState(() => stepIndex++);
+              setState(() => _setStepIndex(stepIndex + 1));
             }
           },
         );
 
       case 2:
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(addressFocusNode);
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            FocusScope.of(context).requestFocus(addressFocusNode);
+          }
         });
-        focusLabel.value = '매칭에 활용되는\n주소를 입력해주세요!';
+        // focusLabel은 _updateFocusLabel()에서 설정
         final widget = TextFormField(
           controller: addressController,
           focusNode: addressFocusNode,
@@ -410,7 +558,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               });
               await saveCertificationCache();
               setState(() {
-                stepIndex++;
+                _setStepIndex(stepIndex + 1);
               });
             }
           },
@@ -428,7 +576,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               });
               await saveCertificationCache();
               setState(() {
-                stepIndex++;
+                _setStepIndex(stepIndex + 1);
               });
             }
           }
@@ -438,10 +586,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
       case 3:
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted)
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
             FocusScope.of(context).requestFocus(detailaddressFocusNode);
+          }
         });
-        focusLabel.value = '상세 주소를\n입력해주세요!';
+        // focusLabel은 _updateFocusLabel()에서 설정
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -456,7 +605,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               onSubmitted: (_) async {
                 if (detailaddressController.text.trim().isNotEmpty) {
                   await saveCertificationCache(); // ✅
-                  setState(() => stepIndex++);
+                  setState(() => _setStepIndex(stepIndex + 1));
                 }
               },
             ),
@@ -475,9 +624,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
       case 4:
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(corpCodeFocusNode);
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            FocusScope.of(context).requestFocus(corpCodeFocusNode);
+          }
         });
-        focusLabel.value = '사업자 등록번호를\n입력해주세요!';
+        // focusLabel은 _updateFocusLabel()에서 설정
 
         final _bizDigits =
             corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
@@ -508,11 +659,13 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                   });
 
                   // 디바운스 타이머로 중복 체크만 수행 (체크섬 검증 제거)
-                  _bizNoDebounce = Timer(const Duration(milliseconds: 300), () async {
+                  _bizNoDebounce =
+                      Timer(const Duration(milliseconds: 300), () async {
                     if (!mounted) return;
 
                     // 타이머 실행 시점에 다시 값을 가져와서 확인
-                    final currentD = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                    final currentD =
+                        corpCodeController.text.replaceAll(RegExp(r'\D'), '');
                     if (currentD.length != 10) {
                       // 타이머 도중에 입력이 변경되었으면 상태 초기화
                       if (!mounted) return;
@@ -524,38 +677,40 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                       return;
                     }
 
-                  // 중복 체크만 수행
-                  try {
-                    final notDup = await _checkBizNoDuplicate(currentD);
-                    if (!mounted) return;
+                    // 중복 체크만 수행
+                    try {
+                      final notDup = await _checkBizNoDuplicate(currentD);
+                      if (!mounted) return;
 
-                    // 입력이 변경되었으면(레이스) 이 응답은 무시
-                    final finalDigits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
-                    if (finalDigits != currentD) {
-                      return;
+                      // 입력이 변경되었으면(레이스) 이 응답은 무시
+                      final finalDigits =
+                          corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                      if (finalDigits != currentD) {
+                        return;
+                      }
+
+                      // 중복 체크 완료 → 결과 확정
+                      setState(() {
+                        _bizChecking = false;
+                        _bizChecked = true;
+                        _bizNoDuplicate = !notDup;
+                      });
+                    } catch (e) {
+                      // 중복 체크 API 오류 시 진행 허용
+                      if (!mounted) return;
+                      final finalDigits =
+                          corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                      if (finalDigits != currentD) {
+                        return;
+                      }
+
+                      setState(() {
+                        _bizChecking = false;
+                        _bizChecked = true;
+                        _bizNoDuplicate = false; // 오류 시 중복 아님으로 간주
+                      });
                     }
-
-                    // 중복 체크 완료 → 결과 확정
-                    setState(() {
-                      _bizChecking = false;
-                      _bizChecked = true;
-                      _bizNoDuplicate = !notDup;
-                    });
-                  } catch (e) {
-                    // 중복 체크 API 오류 시 진행 허용
-                    if (!mounted) return;
-                    final finalDigits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
-                    if (finalDigits != currentD) {
-                      return;
-                    }
-
-                    setState(() {
-                      _bizChecking = false;
-                      _bizChecked = true;
-                      _bizNoDuplicate = false; // 오류 시 중복 아님으로 간주
-                    });
-                  }
-                });
+                  });
                 } else {
                   // 10자리 미만
                   setState(() {
@@ -572,7 +727,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                 final ok = await _validateBizNo();
                 if (ok) {
                   await saveCertificationCache();
-                  setState(() => stepIndex++);
+                  setState(() => _setStepIndex(stepIndex + 1));
                 }
               },
             ),
@@ -593,7 +748,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                     widthFactor: value,
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline, color: Colors.red, size: 16.sp),
+                        Icon(Icons.info_outline,
+                            color: Colors.red, size: 16.sp),
                         SizedBox(width: 4.w),
                         Expanded(
                           child: Text(
@@ -615,9 +771,353 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           ],
         );
 
+      case 5:
+        // ✅ 수정 모드 전용: 사업자등록증 파일 업로드 스텝
+        return _buildEditModeUploadStep();
 
       default:
         return const SizedBox.shrink();
+    }
+  }
+
+  // ✅ 수정 모드: 파일 업로드 UI
+  Widget _buildEditModeUploadStep() {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 8.h),
+          // ✅ 사업자등록증 업로드 섹션 (상단)
+          Text(
+            '갤러리에서 사업자등록증 이미지를 선택해주세요.',
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: Colors.grey[600],
+            ),
+          ),
+          SizedBox(height: 12.h),
+          InkWell(
+            onTap: _pickFileForEdit,
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: pickedFile != null
+                      ? const Color(0xFFEAB349)
+                      : Colors.grey[300]!,
+                  width: 2,
+                ),
+              ),
+              child: pickedFile != null && pickedFile!.path != null
+                  // ✅ 이미지가 선택된 경우: 이미지 표시
+                  ? Column(
+                      children: [
+                        ClipRRect(
+                          borderRadius:
+                              BorderRadius.vertical(top: Radius.circular(10)),
+                          child: Image.file(
+                            File(pickedFile!.path!),
+                            width: double.infinity,
+                            height: 200.h,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.all(12.w),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                color: const Color(0xFFEAB349),
+                                size: 20.sp,
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: Text(
+                                  pickedFile!.name,
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    color: Colors.black87,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                '변경',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  color: const Color(0xFFEAB349),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  // ✅ 이미지가 선택되지 않은 경우: 기본 UI
+                  : Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24.h),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.photo_library,
+                            size: 48.sp,
+                            color: Colors.grey[400],
+                          ),
+                          SizedBox(height: 8.h),
+                          Text(
+                            '갤러리에서 선택',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ),
+          SizedBox(height: 32.h),
+
+          // ✅ 현재 인증 상태 (하단에 표시)
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(20.w),
+            decoration: BoxDecoration(
+              color: _getProofStatusColor().withOpacity(0.1),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: _getProofStatusColor(),
+                width: 2,
+              ),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  _proofOk >= 3
+                      ? Icons.verified
+                      : (_proofOk >= 2
+                          ? Icons.verified_outlined
+                          : Icons.warning_amber_rounded),
+                  color: _getProofStatusColor(),
+                  size: 48.sp,
+                ),
+                SizedBox(height: 12.h),
+                Text(
+                  '현재 인증 상태',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  _getProofStatusText(),
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    color: _getProofStatusColor(),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                // 등록된 기업 정보 (인증 상태 박스 안에 포함)
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    children: [
+                      _buildCompactInfoRow('업체명', corpnameController.text),
+                      Divider(height: 16.h, color: Colors.grey[200]),
+                      _buildCompactInfoRow('대표자명', ownerNameController.text),
+                      Divider(height: 16.h, color: Colors.grey[200]),
+                      _buildCompactInfoRow('사업자번호', corpCodeController.text),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 16.h),
+        ],
+      ),
+    );
+  }
+
+  // 수정 모드용 파일 선택 (갤러리에서 이미지 선택)
+  Future<void> _pickFileForEdit() async {
+    try {
+      // ✅ iOS 호환성을 위해 image_picker 사용 (file_picker 대신)
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85, // 이미지 품질 (파일 크기 최적화)
+      );
+
+      if (image != null) {
+        // XFile을 PlatformFile로 변환
+        final file = File(image.path);
+        final bytes = await file.readAsBytes();
+
+        setState(() {
+          pickedFile = PlatformFile(
+            name: image.name,
+            path: image.path,
+            size: bytes.length,
+          );
+          _ocrPassed = false;
+          _ocrResult = null;
+          _editModeVerified = false;
+        });
+
+        // ✅ 이미지 선택 후 자동으로 인증 진행
+        await _handleEditModeVerify();
+      }
+    } on PlatformException catch (e) {
+      if (mounted) {
+        await _showError('이미지를 선택할 수 없습니다.\n권한을 확인해주세요.');
+      }
+    } catch (e) {
+      if (mounted) {
+        await _showError('이미지 선택 중 오류가 발생했습니다.');
+      }
+    }
+  }
+
+  // 인증 상태 색상
+  Color _getProofStatusColor() {
+    if (_proofOk >= 3) {
+      return Colors.green;
+    } else if (_proofOk >= 2) {
+      return Colors.orange;
+    } else {
+      return Colors.red;
+    }
+  }
+
+  // 인증 상태 텍스트
+  String _getProofStatusText() {
+    if (_proofOk >= 3) {
+      return '완전 인증 (3/3 일치)';
+    } else if (_proofOk >= 2) {
+      return '부분 인증 (2/3 일치)';
+    } else {
+      return '미인증';
+    }
+  }
+
+  // 정보 행 위젯
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 6.h),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 90.w,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: Colors.grey[600],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value.isNotEmpty ? value : '-',
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w500,
+                color: Colors.black,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 컴팩트 정보 행 위젯 (인증 상태 박스 내부용)
+  Widget _buildCompactInfoRow(String label, String value) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 80.w,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: Colors.grey[600],
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value.isNotEmpty ? value : '-',
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w500,
+              color: Colors.black87,
+            ),
+            textAlign: TextAlign.right,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ✅ 수정 모드: 서버에 인증 결과 저장 (페이지 이동 없이 저장만)
+  Future<bool> _saveProofResultToServer(int proofOk, String fileUrl) async {
+    try {
+      // ✅ corpId null 체크
+      if (widget.corpId == null || widget.corpId!.isEmpty) {
+        await _showError('기업 정보를 찾을 수 없습니다. 다시 로그인해주세요.');
+        return false;
+      }
+
+      // ✅ corpId를 정수로 변환 (서버에서 int 기대)
+      final corpIdInt = int.tryParse(widget.corpId!);
+      if (corpIdInt == null) {
+        await _showError('잘못된 기업 정보입니다.');
+        return false;
+      }
+
+      final requestBody = {
+        'corpId': corpIdInt, // ✅ 정수로 전송
+        'proofOk': proofOk,
+        'proofFileUrl': fileUrl,
+        'ocrName': _ocrResult?.name,
+        'ocrOwner': _ocrResult?.owner,
+        'ocrBizNo': _ocrResult?.bizNo,
+      };
+
+      final response = await http.post(
+        Uri.parse('${AppConfig.apiBaseUrl}/corp_proof_verify/verify'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(requestBody),
+      );
+
+      if (response.statusCode == 200) {
+        final jsonRes = jsonDecode(response.body);
+        if (jsonRes['success'] == true) {
+          return true; // ✅ 저장 성공
+        } else {
+          await _showError(jsonRes['message'] ?? '저장 실패');
+          return false;
+        }
+      } else {
+        await _showError('서버 오류: ${response.statusCode}');
+        return false;
+      }
+    } catch (e) {
+      await _showError('저장 오류: $e');
+      return false;
     }
   }
 
@@ -772,7 +1272,6 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         nameOk: nameOk,
         ownerOk: ownerOk,
       );
-
 
       // ✅ 다이얼로그를 결과 상태로 전환 (로딩 문구/스피너 → 라벨/결과 + 확인 버튼)
       dialogState.value =
@@ -942,6 +1441,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   }
 
   Widget _buildBottomButtons() {
+    // ✅ 수정 모드 (step 5): 파일 업로드 후 인증 버튼
+    if (widget.isEditMode && stepIndex == 5) {
+      return _buildEditModeBottomButton();
+    }
+
     final isLastStep = stepIndex == 4; // OCR 스텝 제거로 마지막 스텝 변경
     final _bizDigits =
         corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
@@ -949,9 +1453,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     // 버튼 활성화 조건: 10자리 입력, 중복 체크 완료, 중복 아님
     final lengthOk = _bizDigits.length == 10;
 
-    final isAuthCodeValid = lengthOk &&
-                            _bizChecked &&
-                            !_bizNoDuplicate;
+    final isAuthCodeValid = lengthOk && _bizChecked && !_bizNoDuplicate;
 
     final isSubmitEnabled = () {
       switch (stepIndex) {
@@ -977,14 +1479,12 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     }();
 
     // 🔹 버튼 텍스트
-    final buttonText = isLastStep
-        ? (_bizGovApiChecked ? '확인' : '조회하기')
-        : '다음';
+    final buttonText = isLastStep ? (_bizGovApiChecked ? '확인' : '조회하기') : '다음';
 
     // ✅ 키보드 포커싱 시 버튼과 키보드 간 간격 제거
     final mediaQuery = MediaQuery.of(context);
     final bottomPadding = mediaQuery.viewInsets.bottom > 0
-        ? 0.0  // 키보드가 올라왔을 때는 추가 패딩 없음
+        ? 0.0 // 키보드가 올라왔을 때는 추가 패딩 없음
         : mediaQuery.viewPadding.bottom.toDouble(); // 키보드가 없을 때만 시스템 패딩 적용
 
     return Padding(
@@ -994,10 +1494,12 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
           // ⬅ 이전 버튼
           Expanded(
             child: ElevatedButton(
-              onPressed:
-                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              onPressed: stepIndex > 0
+                  ? () => setState(() => _setStepIndex(stepIndex - 1))
+                  : null,
               style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor:
+                    MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade300;
                   }
@@ -1033,14 +1535,16 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                       if (isLastStep) {
                         // 정부 API 조회 전: 조회 실행
                         if (!_bizGovApiChecked) {
-                          final digits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+                          final digits = corpCodeController.text
+                              .replaceAll(RegExp(r'\D'), '');
                           if (digits.length == 10) {
                             setState(() {
                               _bizGovApiAttempted = true; // 정부 API 조회 시도 플래그 설정
                             });
-                            
-                            final govApiResult = await _checkBusinessRegistration(digits);
-                            
+
+                            final govApiResult =
+                                await _checkBusinessRegistration(digits);
+
                             if (!govApiResult) {
                               // 정부 API에서 조회되지 않으면 버튼 비활성화 및 상태 메시지 표시
                               // _bizGovApiChecked는 이미 _checkBusinessRegistration에서 false로 설정됨
@@ -1052,9 +1556,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                           }
                           return;
                         }
-                        
+
                         // 정부 API 조회 완료 후: 다음 단계로 진행
                         await saveCertificationCache(); // ✅ 마지막에도 저장
+                        // ✅ 다음 페이지로 이동 전 포커스 해제 (iOS 키보드 이슈 방지)
+                        FocusScope.of(context).unfocus();
                         Navigator.pushNamed(
                             context, '/account_corp_certification');
                       } else {
@@ -1065,7 +1571,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                         } else {
                           await saveCertificationCache(); // ✅ 일반 스텝 이동 전 저장
                         }
-                        setState(() => stepIndex++);
+                        setState(() => _setStepIndex(stepIndex + 1));
                         debugDumpCache([
                           'corp_name', 'representative_name', 'address',
                           'detailed_address',
@@ -1104,6 +1610,118 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         ],
       ),
     );
+  }
+
+  // ✅ 수정 모드 전용: 하단 인증 버튼
+  Widget _buildEditModeBottomButton() {
+    final mediaQuery = MediaQuery.of(context);
+    final bottomPadding = mediaQuery.viewInsets.bottom > 0
+        ? 0.0
+        : mediaQuery.viewPadding.bottom.toDouble();
+
+    // ✅ 인증 완료 후: 확인 버튼 표시
+    if (_editModeVerified) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () {
+              // MY-내 정보 페이지로 이동 (proofOk 값 반환)
+              Navigator.of(context).pop(_proofOk);
+            },
+            style: ButtonStyle(
+              backgroundColor: MaterialStateProperty.all(
+                _proofOk >= 3
+                    ? Colors.green
+                    : (_proofOk >= 2 ? Colors.orange : const Color(0xFFEAB349)),
+              ),
+              elevation: MaterialStateProperty.all(0),
+              shape: MaterialStateProperty.all(
+                RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+              ),
+              padding: MaterialStateProperty.all(
+                EdgeInsets.symmetric(vertical: 16.h),
+              ),
+            ),
+            child: Text(
+              '확인',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18.sp,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // ✅ 인증 전: 인증하기 버튼 (이미지 선택 시 자동 실행되므로 비활성화 상태)
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomPadding),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: null,
+          style: ButtonStyle(
+            backgroundColor: MaterialStateProperty.all(Colors.grey.shade400),
+            elevation: MaterialStateProperty.all(0),
+            shape: MaterialStateProperty.all(
+              RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+            ),
+            padding: MaterialStateProperty.all(
+              EdgeInsets.symmetric(vertical: 16.h),
+            ),
+          ),
+          child: Text(
+            '이미지를 선택해주세요',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 18.sp,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ✅ 수정 모드: 인증하기 버튼 처리
+  Future<void> _handleEditModeVerify() async {
+    if (pickedFile?.path == null) {
+      await _showError('파일을 선택해주세요.');
+      return;
+    }
+
+    // 다이얼로그 상태 초기화 (로딩 상태로 시작)
+    final dialogState =
+        ValueNotifier<OcrJudgeState>(const OcrJudgeState.loading());
+
+    // 다이얼로그 표시 (비동기로 실행 - await로 팝업이 닫힐 때까지 대기)
+    final dialogFuture =
+        showOcrJudgeDialogProgressAware(context, state: dialogState);
+
+    // 업로드 및 OCR 처리
+    await _uploadAndOcrWithDialog(dialogState);
+
+    // ✅ 팝업이 닫힐 때까지 대기 (사용자가 "확인" 버튼 클릭)
+    await dialogFuture;
+
+    // ✅ OCR 완료 후 결과 저장 (일치 개수와 관계없이 저장, 페이지 이동 없음)
+    bool saved = false;
+    if (_ocrResult?.fileUrl != null) {
+      saved = await _saveProofResultToServer(_proofOk, _ocrResult!.fileUrl!);
+    }
+
+    // ✅ 인증 완료 표시 (결과와 관계없이) - 하단 버튼이 "확인"으로 변경됨
+    if (mounted) {
+      setState(() {
+        _editModeVerified = true;
+      });
+    }
   }
 }
 

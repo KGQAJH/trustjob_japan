@@ -34,7 +34,7 @@ Future<void> showInputDataMissingPopup({
       break;
     case InputDataMissingPopupType.popup3:
       title = '필수 정보 누락!';
-      content = '매칭에 필요한 필수 정보가 입력되지 않았어요! 😥\n매칭 정보를 입력해야 일일 AI 매칭 콘텐츠를 이용가능합니다!';
+      content = '매칭에 필요한 정보가 입력되지 않았어요! 😥\n정보를 입력하면 AI 매칭을 이용할 수 있어요!';
       break;
   }
 

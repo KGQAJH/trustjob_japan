@@ -1149,6 +1149,50 @@ class _UserProfileState extends State<UserProfile>
     );
   }
 
+  /// ✅ 타이틀에서 "(필수)" 부분을 빨간색 작은 글씨로 분리
+  List<TextSpan> _buildTitleSpans(String title) {
+    if (title.contains('(필수)')) {
+      final parts = title.split('(필수)');
+      return [
+        TextSpan(
+          text: parts[0],
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFFEAB349),
+          ),
+        ),
+        const TextSpan(
+          text: '(필수)',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.red,
+          ),
+        ),
+        if (parts.length > 1 && parts[1].isNotEmpty)
+          TextSpan(
+            text: parts[1],
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFEAB349),
+            ),
+          ),
+      ];
+    }
+    return [
+      TextSpan(
+        text: title,
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFFEAB349),
+        ),
+      ),
+    ];
+  }
+
   Widget _buildInfoSection(BuildContext context,
       {required String title,
       required String editRoute,
@@ -1187,12 +1231,12 @@ class _UserProfileState extends State<UserProfile>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFEAB349),
-                    )),
+                // ✅ "(필수)" 부분을 빨간색 작은 글씨로 표시
+                Text.rich(
+                  TextSpan(
+                    children: _buildTitleSpans(title),
+                  ),
+                ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

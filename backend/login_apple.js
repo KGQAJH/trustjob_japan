@@ -11,7 +11,27 @@ router.post("/register_apple_user", async (req, res) => {
   const { email, name, birthdate, phone,
           gender, nationality,
           address, detailedAddress,
-          appleUid } = raw;
+          appleUid, termsAgreed } = raw;        // ✅ 약관 동의 정보 추가
+
+  // ✅ 약관 동의 정보 파싱 (배열 또는 객체 형태 모두 지원)
+  let service_terms = 0, information_terms = 0, gps_terms = 0, marketing_terms = 0;
+  let terms_agree_time = new Date().toISOString();
+
+  if (Array.isArray(termsAgreed)) {
+    // 배열 형태: [서비스이용약관, 개인정보처리방침, GPS약관, 마케팅동의]
+    service_terms = termsAgreed[0]?.checked ? 1 : 0;
+    information_terms = termsAgreed[1]?.checked ? 1 : 0;
+    gps_terms = termsAgreed[2]?.checked ? 1 : 0;
+    marketing_terms = termsAgreed[3]?.checked ? 1 : 0;
+    terms_agree_time = termsAgreed[0]?.agreedAt || new Date().toISOString();
+  } else if (termsAgreed) {
+    // 객체 형태
+    service_terms = termsAgreed.service_terms ? 1 : 0;
+    information_terms = termsAgreed.information_terms ? 1 : 0;
+    gps_terms = termsAgreed.gps_terms ? 1 : 0;
+    marketing_terms = termsAgreed.marketing_terms ? 1 : 0;
+    terms_agree_time = termsAgreed.terms_agree_time || new Date().toISOString();
+  }
 
   if (!appleUid) {                             // ★ 2. uid 필수 체크
     return res.status(400).json({ message: "userIdentifier(appleUid)가 존재하지 않습니다." });
@@ -24,10 +44,10 @@ router.post("/register_apple_user", async (req, res) => {
   const sql = `
     INSERT INTO users
     (username, password, name, gender, nationality, birthdate,
-     phone, address, detailed_address, apple_uid, apple_email)
+     phone, address, detailed_address, apple_uid, apple_email,
+     service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time)
     VALUES
-    (?,        '',      ?,    ?,       ?,           ?,        
-     ?,    ?,      ?,               ?,         ?)
+    (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
   const params = [
     usernameValue,                             // ★ 4. email → usernameValue
@@ -39,7 +59,12 @@ router.post("/register_apple_user", async (req, res) => {
     address || '',
     detailedAddress || '',
     appleUid,                                  // apple_uid
-    email || null                              // apple_email
+    email || null,                             // apple_email
+    service_terms,                             // service_terms
+    information_terms,                         // information_terms
+    gps_terms,                                 // gps_terms
+    marketing_terms,                           // marketing_terms
+    terms_agree_time                           // terms_agree_time
   ];
 
   const [result] = await pool.query(sql, params);      // ✅ pool 사용
@@ -158,21 +183,6 @@ router.post("/check_apple_account", async (req, res) => {
       if (isCorpRegistered) {
         const corp = corpRows[0];
         const corpId = corp.id;
-        const proofOk = corp.proof_ok || 0;
-
-        // 사업자등록증 인증 확인
-        if (proofOk < 2) {
-          console.log("애플 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
-          return res.json({
-            isRegistered: true,
-            accountType: 'corp',
-            needsProof: true,  // ✅ 사업자등록증 인증 필요
-            corp: {
-              corpId: corpId,
-              businessName: corp.business_name,
-            },
-          });
-        }
 
         console.log("애플 가입 이력 있음(기업), corpId:", corpId);
 

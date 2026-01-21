@@ -16,6 +16,7 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import 'package:trustjob/main_container.dart'; // ✅ 데일리 탭 이동을 위해 추가
 import 'account_sns_corp_unified.dart'; // ✅ 업체 회원가입 페이지 import
 import '../account_fold_scope.dart';
+import '../account_user_complete.dart'; // ✅ 회원가입 완료 페이지 import
 
 /// SNS 통합 회원가입 화면 (일반회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -81,22 +82,22 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         focusLabel.value = '';
         break;
       case 0:
-        focusLabel.value = '주소를\n입력해주세요!';
+        focusLabel.value = '이름을\n입력해주세요!';
         break;
       case 1:
-        focusLabel.value = '상세주소를\n입력해주세요!';
+        focusLabel.value = '생년월일을\n선택해주세요!';
         break;
       case 2:
-        focusLabel.value = '이름을\n입력해주세요!';
+        focusLabel.value = '성별을\n선택해주세요!';
         break;
       case 3:
         focusLabel.value = '휴대폰 번호를\n입력해주세요!';
         break;
       case 4:
-        focusLabel.value = '생년월일을\n선택해주세요!';
+        focusLabel.value = '주소를\n입력해주세요!';
         break;
       case 5:
-        focusLabel.value = '성별을\n선택해주세요!';
+        focusLabel.value = '상세주소를\n입력해주세요!';
         break;
       case 6:
         focusLabel.value = '대한민국 국적이\n아니신가요?';
@@ -149,7 +150,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
     });
 
     detailaddressController.addListener(() {
-      if (stepIndex == 6) {
+      if (stepIndex == 5) {
         setState(() {});
       }
     });
@@ -482,58 +483,12 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       case -1: // 회원 유형 선택
         return _buildAccountTypeSelection();
 
-      case 0: // 주소
-        return TextFormField(
-          controller: addressController,
-          focusNode: addressFocusNode,
-          readOnly: true,
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-          decoration: const InputDecoration(labelText: '주소'),
-          onTap: () async {
-            final result = await showPopupAddressSearch(context);
-            if (result != null && result.isNotEmpty) {
-              setState(() {
-                addressController.text = result;
-                stepIndex++;
-              });
-            }
-          },
-        );
-
-      case 1: // 상세주소
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: detailaddressController,
-              focusNode: detailaddressFocusNode,
-              autofocus: true,
-              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-              decoration: const InputDecoration(labelText: '상세주소'),
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) {
-                if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
-                }
-              },
-            ),
-            Padding(
-              padding: EdgeInsets.only(top: 8.h),
-              child: Text(
-                '아파트/빌라 동, 호까지 입력해주세요!',
-                style: TextStyle(color: Colors.grey, fontSize: 16.sp, fontFamily: 'NotoSansKR'),
-              ),
-            ),
-          ],
-        );
-
-      case 2: // 이름
+      case 0: // 이름
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
           autofocus: true,
-          keyboardType: TextInputType.text, // ✅ 텍스트 키보드 명시적 설정
+          keyboardType: TextInputType.text,
           style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '이름'),
           onChanged: (value) {
@@ -551,7 +506,45 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) {
             if (_canProceedToNextStep()) {
-              setState(() => stepIndex++);
+              setState(() => _setStepIndex(stepIndex + 1));
+            }
+          },
+        );
+
+      case 1: // 생년월일
+        return GestureDetector(
+          onTap: () async {
+            final picked = await showKoreanDatePicker(
+              context,
+              initialDate: birthDate ?? DateTime(2000),
+            );
+            if (picked != null) {
+              setState(() => birthDate = picked);
+            }
+          },
+          child: InputDecorator(
+            isEmpty: birthDate == null,
+            decoration: const InputDecoration(labelText: '생년월일'),
+            child: Text(
+              birthDate != null
+                  ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
+                  : '',
+              style: TextStyle(
+                  fontSize: 20.sp,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black),
+            ),
+          ),
+        );
+
+      case 2: // 성별
+        return _buildPopup(
+          label: '성별',
+          value: selectedGender == 'male' ? '남성' : selectedGender == 'female' ? '여성' : null,
+          items: ['남성', '여성'],
+          onSelected: (val) {
+            if (val != null) {
+              setState(() => selectedGender = val == '남성' ? 'male' : 'female');
             }
           },
         );
@@ -578,7 +571,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
               },
               onSubmitted: (_) {
                 if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
+                  setState(() => _setStepIndex(stepIndex + 1));
                 }
               },
             ),
@@ -602,42 +595,50 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           ],
         );
 
-      case 4: // 생년월일
-        return GestureDetector(
+      case 4: // 주소
+        return TextFormField(
+          controller: addressController,
+          focusNode: addressFocusNode,
+          readOnly: true,
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
+          decoration: const InputDecoration(labelText: '주소'),
           onTap: () async {
-            final picked = await showKoreanDatePicker(
-              context,
-              initialDate: birthDate ?? DateTime(2000),
-            );
-            if (picked != null) {
-              setState(() => birthDate = picked);
+            final result = await showPopupAddressSearch(context);
+            if (result != null && result.isNotEmpty) {
+              setState(() {
+                addressController.text = result;
+                _setStepIndex(stepIndex + 1);
+              });
             }
           },
-          child: InputDecorator(
-            isEmpty: birthDate == null,
-            decoration: const InputDecoration(labelText: '생년월일'),
-            child: Text(
-              birthDate != null
-                  ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
-                  : '',
-              style: TextStyle(
-                  fontSize: 20.sp,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.black),
-            ),
-          ),
         );
 
-      case 5: // 성별
-        return _buildPopup(
-          label: '성별',
-          value: selectedGender == 'male' ? '남성' : selectedGender == 'female' ? '여성' : null,
-          items: ['남성', '여성'],
-          onSelected: (val) {
-            if (val != null) {
-              setState(() => selectedGender = val == '남성' ? 'male' : 'female');
-            }
-          },
+      case 5: // 상세주소
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: detailaddressController,
+              focusNode: detailaddressFocusNode,
+              autofocus: true,
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
+              decoration: const InputDecoration(labelText: '상세주소'),
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (_canProceedToNextStep()) {
+                  setState(() => _setStepIndex(stepIndex + 1));
+                }
+              },
+            ),
+            Padding(
+              padding: EdgeInsets.only(top: 8.h),
+              child: Text(
+                '아파트/빌라 동, 호까지 입력해주세요!',
+                style: TextStyle(color: Colors.grey, fontSize: 16.sp, fontFamily: 'NotoSansKR'),
+              ),
+            ),
+          ],
         );
 
       case 6: // 국적
@@ -737,7 +738,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       onTap: () async {
         if (type == 'user') {
           // 일반 회원: 현재 페이지에서 계속 진행
-          setState(() => stepIndex = 0);
+          _setStepIndex(0);
         } else {
           // 업체 회원: account_sns_corp_unified로 이동
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
@@ -815,21 +816,21 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
     switch (stepIndex) {
       case -1: // 회원 유형 선택
         return false; // 선택만 하면 자동으로 진행
-      case 0: // 주소
-        return addressController.text.trim().isNotEmpty;
-      case 1: // 상세주소
-        return detailaddressController.text.trim().isNotEmpty;
-      case 2: // 이름
+      case 0: // 이름
         return nameController.text.trim().isNotEmpty;
+      case 1: // 생년월일
+        return birthDate != null;
+      case 2: // 성별
+        return selectedGender != null;
       case 3: // 휴대폰 번호
         final phone = phoneController.text.replaceAll('-', '').trim();
         // 전화번호가 중복이면 진행 불가
         if (isPhoneDuplicate == true) return false;
         return phone.length == 11; // 전화번호 정확히 11자리
-      case 4: // 생년월일
-        return birthDate != null;
-      case 5: // 성별
-        return selectedGender != null;
+      case 4: // 주소
+        return addressController.text.trim().isNotEmpty;
+      case 5: // 상세주소
+        return detailaddressController.text.trim().isNotEmpty;
       case 6: // 국적
         return selectedNationality != null;
       default:
@@ -902,7 +903,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
                     if (isLastStep) {
                       await _submitSnsRegistration();
                     } else {
-                      setState(() => stepIndex++);
+                      setState(() => _setStepIndex(stepIndex + 1));
                     }
                   }
                 : null,
@@ -1103,14 +1104,12 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           await prefs.setString('currentUserType', 'user');
           await prefs.setBool('isLoggedIn', true); // 로그인 상태 저장
 
-          // ✅ 프로필 입력 페이지 대신 데일리 탭으로 바로 이동
+          // ✅ 회원가입 완료 페이지로 이동
+          if (!mounted) return;
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(
-              builder: (_) => const MainContainer(
-                currentUserType: 'user',
-                initialIndex: 0, // 데일리 탭
-              ),
+              builder: (_) => const AccountUserComplete(),
             ),
             (route) => false,
           );

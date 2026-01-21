@@ -21,8 +21,29 @@ router.post("/register_kakao_user", async (req, res) => {
         phone,
         nationality,
         address,
-        detailedAddress
+        detailedAddress,
+        termsAgreed            // ✅ 약관 동의 정보
       } = req.body;
+
+      // ✅ 약관 동의 정보 파싱 (배열 또는 객체 형태 모두 지원)
+      let service_terms = 0, information_terms = 0, gps_terms = 0, marketing_terms = 0;
+      let terms_agree_time = new Date().toISOString();
+
+      if (Array.isArray(termsAgreed)) {
+        // 배열 형태: [서비스이용약관, 개인정보처리방침, GPS약관, 마케팅동의]
+        service_terms = termsAgreed[0]?.checked ? 1 : 0;
+        information_terms = termsAgreed[1]?.checked ? 1 : 0;
+        gps_terms = termsAgreed[2]?.checked ? 1 : 0;
+        marketing_terms = termsAgreed[3]?.checked ? 1 : 0;
+        terms_agree_time = termsAgreed[0]?.agreedAt || new Date().toISOString();
+      } else if (termsAgreed) {
+        // 객체 형태
+        service_terms = termsAgreed.service_terms ? 1 : 0;
+        information_terms = termsAgreed.information_terms ? 1 : 0;
+        gps_terms = termsAgreed.gps_terms ? 1 : 0;
+        marketing_terms = termsAgreed.marketing_terms ? 1 : 0;
+        terms_agree_time = termsAgreed.terms_agree_time || new Date().toISOString();
+      }
     
       /* 필수값 매핑 */
       const kakaoUid      = (kakaoId || snsId || "").toString();
@@ -56,8 +77,9 @@ router.post("/register_kakao_user", async (req, res) => {
         const insertQuery = `
           INSERT INTO users
           (username, password, name, gender, nationality, birthdate,
-           phone, address, detailed_address, kakao_uid, kakao_nickname)
-          VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           phone, address, detailed_address, kakao_uid, kakao_nickname,
+           service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time)
+          VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const [result] = await pool.query(insertQuery, [
@@ -70,7 +92,12 @@ router.post("/register_kakao_user", async (req, res) => {
       address || '',                         // address
       detailedAddress || '',                 // detailed_address
       kakaoUid,                              // kakao_uid
-      kakaoNickname                          // kakao_nickname
+      kakaoNickname,                         // kakao_nickname
+      service_terms,                         // service_terms
+      information_terms,                     // information_terms
+      gps_terms,                             // gps_terms
+      marketing_terms,                       // marketing_terms
+      terms_agree_time                       // terms_agree_time
     ]);
 
         console.log("✅ 카카오 회원가입 성공, user ID:", result.insertId);
@@ -225,20 +252,6 @@ router.post("/check_kakao_account", async (req, res) => {
     if (isCorpRegistered) {
       const corp = corpRows[0];
       const corpId = corp.id;
-      const proofOk = corp.proof_ok || 0;
-
-      if (proofOk < 2) {
-        console.log("카카오 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
-        return res.json({
-          isRegistered: true,
-          accountType: 'corp',
-          needsProof: true,
-          corp: {
-            corpId: corpId,
-            businessName: corp.business_name,
-          },
-        });
-      }
 
       console.log("카카오 가입 이력 있음(기업), corpId:", corpId);
 

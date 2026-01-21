@@ -258,7 +258,12 @@ router.post('/inferByUrl', async (req, res) => {
     const get = (label) => fields.find(f => (f.name || '').trim() === label)?.inferText || null;
 
     const name  = get('상호') || get('법인명') || get('업체명') || null;
-    const owner = get('대표자') || get('대표자명') || null;
+    // ✅ 대표자 값에서도 레이블 제거 (OCR이 "대표자 홍길동" 형태로 반환하는 경우 대비)
+    const rawOwner = get('대표자') || get('대표자명') || null;
+    const owner = rawOwner ? stripLeadingLabel(rawOwner).replace(/[\(\（][^)\）]*[\)\）]/g, '').replace(/(직인|도장|印|인)$/g, '').trim() : null;
+
+    // ✅ 디버그 로깅
+    console.log('📋 [OCR 추출] rawOwner:', rawOwner, '→ owner:', owner);
 
     // 사업자번호
     let bizNoRawStr = stripLeadingLabel(get('사업자등록번호') || get('사업자 번호') || '');
@@ -269,6 +274,9 @@ router.post('/inferByUrl', async (req, res) => {
     }
     const bizOnlyDigits = (bizNoRawStr || '').replace(/\D/g, '');
     const bizNo = bizOnlyDigits.length === 10 ? bizOnlyDigits : null;
+
+    // ✅ 디버그 로깅
+    console.log('📋 [OCR 추출] bizNoRaw:', bizNoRawStr, '→ bizNo:', bizNo);
 
     // 주소
     const address = get('소재지') || get('사업장 소재지') || get('주소') || null;

@@ -53,8 +53,8 @@ class _AccountCorpNonCompleteState extends State<AccountCorpNonComplete> {
           children: [
             TopNavigationAccount(
               title: "",
-              highlightedStep: 6,   // 현재 6단계
-              totalSteps: 6,        // 전체 6단계
+              highlightedStep: 6, // 현재 6단계
+              totalSteps: 6, // 전체 6단계
               showBackButton: false, // 백 버튼 숨김
               onBack: () {
                 Navigator.pop(context);
@@ -69,90 +69,89 @@ class _AccountCorpNonCompleteState extends State<AccountCorpNonComplete> {
                       children: [
                         SizedBox(height: 100.h),
                         SvgPicture.asset(
-                        'assets/icon_img/account/complete.svg',
-                        width: 180.w,
-                        height: 180.h,
-                      ),
-                      SizedBox(height: 20.h),
-                      // ✅ 메시지 변경: 미인증 상태 알림
-                      AnimatedTextLines(
-                        lines: [
-                          '가입이 완료되었습니다! 🎉',
-                          '사업자등록증 미인증으로',
-                          '서비스 이용에 제한이 있습니다.',
-                          '',
-                          'itlab@itlab.io.kr로',
-                          '사업자등록증을 보내주세요!',
-                        ],
-                        fontSize: 20.sp,
-                        textAlign: TextAlign.center,
-                      ),
-                      SizedBox(height: 100.h),
-                      Stack(
-                        alignment: Alignment.centerRight,
-                        children: [
-                          GestureDetector(
-                            onTap: () {
-                              // ✅ 로그인 페이지로 이동
-                              Navigator.pushNamedAndRemoveUntil(
-                                  context, '/login', (route) => false);
-                            },
-                            child: DashedBorderContainer(
-                              child: Row(
-                                children: [
-                                  SvgPicture.asset(
-                                      'assets/icon_img/account/edit_profile.svg',
-                                      width: 45.w,
-                                      height: 45.h),
-                                  SizedBox(width: 10.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        // ✅ 버튼 텍스트 변경
-                                        Text('로그인 페이지로 이동',
-                                            style: TextStyle(
-                                                fontSize: 15.sp,
-                                                fontWeight: FontWeight.bold)),
-                                        SizedBox(height: 4),
-                                        Text('로그인하여 서비스를 이용해보세요!',
-                                            style: TextStyle(
-                                                fontSize: 13.sp,
-                                                color: Colors.black54)),
-                                      ],
+                          'assets/icon_img/account/complete.svg',
+                          width: 180.w,
+                          height: 180.h,
+                        ),
+                        SizedBox(height: 20.h),
+                        // ✅ 메시지 변경: 미인증 상태 알림
+                        AnimatedTextLines(
+                          lines: [
+                            '가입이 완료되었습니다! 🎉',
+                            '사업자등록증 인증이 필요합니다.',
+                            '',
+                            '내 정보에서',
+                            '사업자등록증을 등록해주세요!',
+                          ],
+                          fontSize: 20.sp,
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: 100.h),
+                        Stack(
+                          alignment: Alignment.centerRight,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                // ✅ 로그인 페이지로 이동
+                                Navigator.pushNamedAndRemoveUntil(
+                                    context, '/login', (route) => false);
+                              },
+                              child: DashedBorderContainer(
+                                child: Row(
+                                  children: [
+                                    SvgPicture.asset(
+                                        'assets/icon_img/account/edit_profile.svg',
+                                        width: 45.w,
+                                        height: 45.h),
+                                    SizedBox(width: 10.w),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          // ✅ 버튼 텍스트 변경
+                                          Text('로그인 페이지로 이동',
+                                              style: TextStyle(
+                                                  fontSize: 15.sp,
+                                                  fontWeight: FontWeight.bold)),
+                                          SizedBox(height: 4),
+                                          Text('로그인하여 서비스를 이용해보세요!',
+                                              style: TextStyle(
+                                                  fontSize: 13.sp,
+                                                  color: Colors.black54)),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: SvgPicture.asset(
-                              showTapAct
-                                  ? 'assets/icon_img/account/tap_act.svg'
-                                  : 'assets/icon_img/account/tap.svg',
-                              width: 45.w,
-                              height: 45.h,
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: SvgPicture.asset(
+                                showTapAct
+                                    ? 'assets/icon_img/account/tap_act.svg'
+                                    : 'assets/icon_img/account/tap.svg',
+                                width: 45.w,
+                                height: 45.h,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
 
-                      // ✅ 회원 탈퇴 박스 제거 (미인증 상태에서는 제공하지 않음)
-                      SizedBox(height: 10.h), // 마지막 여백
-                    ],
+                        // ✅ 회원 탈퇴 박스 제거 (미인증 상태에서는 제공하지 않음)
+                        SizedBox(height: 10.h), // 마지막 여백
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
 

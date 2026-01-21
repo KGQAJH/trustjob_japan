@@ -440,11 +440,11 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
         try {
           final decoded = jsonDecode(raw);
           if (decoded is List) {
-            return decoded.map((e) => e.toString().trim()).toList();
+            return decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
           }
         } catch (_) {
-          // 쉼표로만 나눈 일반 문자열로 처리
-          return raw.split(',').map((e) => e.trim()).toList();
+          // 쉼표로만 나눈 일반 문자열로 처리 (빈 문자열 제거)
+          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
         }
       }
 
@@ -465,6 +465,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
               }
             })
             .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
             .toList();
       }
     } catch (e) {

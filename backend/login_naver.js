@@ -11,7 +11,27 @@ const axios   = require("axios"); // ✅ 네이버 API 호출용 (npm install ax
 router.post("/register_naver_user", async (req, res) => {
     // 프런트가 snsId 또는 naverId 어떤 키로 보내더라도 허용
     const naverId = req.body.naverId || req.body.snsId || "";
-    const { name = "", mobile = "", gender, nationality, birthdate, address, detailedAddress } = req.body;
+    const { name = "", mobile = "", gender, nationality, birthdate, address, detailedAddress, termsAgreed } = req.body;
+
+    // ✅ 약관 동의 정보 파싱 (배열 또는 객체 형태 모두 지원)
+    let service_terms = 0, information_terms = 0, gps_terms = 0, marketing_terms = 0;
+    let terms_agree_time = new Date().toISOString();
+
+    if (Array.isArray(termsAgreed)) {
+      // 배열 형태: [서비스이용약관, 개인정보처리방침, GPS약관, 마케팅동의]
+      service_terms = termsAgreed[0]?.checked ? 1 : 0;
+      information_terms = termsAgreed[1]?.checked ? 1 : 0;
+      gps_terms = termsAgreed[2]?.checked ? 1 : 0;
+      marketing_terms = termsAgreed[3]?.checked ? 1 : 0;
+      terms_agree_time = termsAgreed[0]?.agreedAt || new Date().toISOString();
+    } else if (termsAgreed) {
+      // 객체 형태
+      service_terms = termsAgreed.service_terms ? 1 : 0;
+      information_terms = termsAgreed.information_terms ? 1 : 0;
+      gps_terms = termsAgreed.gps_terms ? 1 : 0;
+      marketing_terms = termsAgreed.marketing_terms ? 1 : 0;
+      terms_agree_time = termsAgreed.terms_agree_time || new Date().toISOString();
+    }
 
     console.log("[NAVER] register →", req.body);   // 확인용 로그
 
@@ -36,9 +56,11 @@ router.post("/register_naver_user", async (req, res) => {
     /* INSERT */
     const [result] = await pool.query(
       `INSERT INTO users
-         (username, password, name, gender, nationality, birthdate, phone, address, detailed_address, naver_uid)
-       VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [username, name, gender || null, nationality || null, safeBirthdate, mobile || '', address || '', detailedAddress || '', naverId]
+         (username, password, name, gender, nationality, birthdate, phone, address, detailed_address, naver_uid,
+          service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time)
+       VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [username, name, gender || null, nationality || null, safeBirthdate, mobile || '', address || '', detailedAddress || '', naverId,
+       service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time]
     );
 
     console.log("✅ 네이버 회원가입 성공, user ID:", result.insertId);
@@ -179,20 +201,6 @@ router.post("/check_naver_account", async (req, res) => {
     if (isCorpRegistered) {
       const corp = corpRows[0];
       const corpId = corp.id;
-      const proofOk = corp.proof_ok || 0;
-
-      if (proofOk < 2) {
-        console.log("네이버 기업 계정 - 사업자등록증 미인증, corpId:", corpId);
-        return res.json({
-          isRegistered: true,
-          accountType: 'corp',
-          needsProof: true,
-          corp: {
-            corpId: corpId,
-            businessName: corp.business_name,
-          },
-        });
-      }
 
       console.log("네이버 가입 이력 있음(기업), corpId:", corpId);
 

@@ -223,11 +223,11 @@ class CorpCareerInputState extends State<CorpCareerInput>
         try {
           final decoded = jsonDecode(raw);
           if (decoded is List) {
-            return decoded.map((e) => e.toString().trim()).toList();
+            return decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
           }
         } catch (_) {
-          // 쉼표로만 나눈 일반 문자열로 처리
-          return raw.split(',').map((e) => e.trim()).toList();
+          // 쉼표로만 나눈 일반 문자열로 처리 (빈 문자열 제거)
+          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
         }
       }
 
@@ -248,6 +248,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
               }
             })
             .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
             .toList();
       }
     } catch (e) {
@@ -410,10 +411,10 @@ class CorpCareerInputState extends State<CorpCareerInput>
             setState(() {
               selectedemployee = data['employee'] ?? "";
               selectedsales = data['sales'] ?? "";
-              // category는 쉼표로 구분된 문자열로 저장되어 있음
+              // category는 쉼표로 구분된 문자열로 저장되어 있음 (빈 문자열 제거)
               String categoryStr = data['category'] ?? "";
               selectedCategories = categoryStr.isNotEmpty
-                  ? categoryStr.split(',').map((e) => e.trim()).toList()
+                  ? categoryStr.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
                   : [];
               selectedWorkBenefits =
                   List<String>.from(data['work_benefits'] ?? []);

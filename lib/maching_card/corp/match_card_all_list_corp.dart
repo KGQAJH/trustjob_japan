@@ -35,6 +35,9 @@ import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 import '../../widgets/profile_required_popup.dart'; // ✅ 프로필 등록 팝업
 import '../../input_data/corp/0_upload_shape.dart'; // ✅ 기업 프로필 등록 페이지
 import '../../services/input_data_popup_helper.dart'; // ✅ 입력 데이터 누락 팝업
+import '../../services/input_data_checker.dart'; // ✅ 입력 데이터 체크
+import '../../components/popup/proof_required_popup.dart'; // ✅ 사업자등록증 인증 팝업
+import '../../account/account_corp_proof.dart'; // ✅ 사업자등록증 등록 페이지
 
 const Duration kCacheDuration = Duration(hours: 12);
 const Duration kCycleResetDuration = Duration(days: 3); // 3일 후 전체 리셋
@@ -114,18 +117,79 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     _fetchJobPosts(); // ✅ 직잡 데이터 로드
     _checkCorpProfile(); // ✅ 프로필 입력 여부 체크
     
-    // ✅ 입력 데이터 누락 팝업 체크 및 표시
+    // ✅ 입력 데이터 누락 팝업 체크 및 표시 (1순위: 필수 정보 누락, 2순위: 사업자등록증)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future.delayed(const Duration(milliseconds: 800));
       if (mounted) {
-        await InputDataPopupHelper.checkAndShowPopup(
-          context,
-          corpId: widget.corpId,
-          userType: 'corp',
-        );
+        // 1순위: 필수 정보 누락 체크
+        final checkResult = await InputDataChecker.checkCorpData(widget.corpId);
+
+        if (checkResult.needsPopup3) {
+          // 필수 매칭 정보 누락 → 해당 팝업 표시
+          await InputDataPopupHelper.checkAndShowPopup(
+            context,
+            corpId: widget.corpId,
+            userType: 'corp',
+          );
+        } else {
+          // 필수 정보가 모두 입력됨 → 2순위: 사업자등록증 인증 체크
+          await _checkAndShowProofPopup();
+
+          // 사업자등록증도 OK면 → 나머지 팝업 체크 (이미지, 소개 등)
+          if (mounted && (checkResult.needsPopup1 || checkResult.needsPopup2)) {
+            await InputDataPopupHelper.checkAndShowPopup(
+              context,
+              corpId: widget.corpId,
+              userType: 'corp',
+            );
+          }
+        }
         _hasShownPopupInInit = true;
       }
     });
+  }
+
+  /// ✅ 사업자등록증 인증 필요 여부 체크 및 팝업 표시
+  Future<void> _checkAndShowProofPopup() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/corp_proof_verify/${widget.corpId}'),
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode != 200) return;
+
+      final data = jsonDecode(response.body);
+      if (data['success'] != true) return;
+
+      final proofOk = data['data']?['proofOk'] ?? 0;
+
+      // proof_ok가 0인 경우에만 팝업 표시
+      if (proofOk != 0) return;
+
+      if (!mounted) return;
+
+      // 팝업 표시
+      await showProofRequiredPopup(
+        context: context,
+        onInputPressed: () {
+          // 사업자등록증 등록 페이지로 이동
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AccountCorpProof(
+                isEditMode: true,
+                corpId: widget.corpId,
+                businessName: data['data']?['businessName']?.toString(),
+                representativeName: data['data']?['representativeName']?.toString(),
+                businessNumber: data['data']?['businessNumber']?.toString(),
+              ),
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      // 오류 발생 시 무시
+    }
   }
 
   @override
@@ -137,11 +201,29 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await Future.delayed(const Duration(milliseconds: 800));
         if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-          await InputDataPopupHelper.checkAndShowPopup(
-            context,
-            corpId: widget.corpId,
-            userType: 'corp',
-          );
+          // 1순위: 필수 정보 누락 체크
+          final checkResult = await InputDataChecker.checkCorpData(widget.corpId);
+
+          if (checkResult.needsPopup3) {
+            // 필수 매칭 정보 누락 → 해당 팝업 표시
+            await InputDataPopupHelper.checkAndShowPopup(
+              context,
+              corpId: widget.corpId,
+              userType: 'corp',
+            );
+          } else {
+            // 필수 정보가 모두 입력됨 → 2순위: 사업자등록증 인증 체크
+            await _checkAndShowProofPopup();
+
+            // 사업자등록증도 OK면 → 나머지 팝업 체크 (이미지, 소개 등)
+            if (mounted && (checkResult.needsPopup1 || checkResult.needsPopup2)) {
+              await InputDataPopupHelper.checkAndShowPopup(
+                context,
+                corpId: widget.corpId,
+                userType: 'corp',
+              );
+            }
+          }
         }
       });
     }

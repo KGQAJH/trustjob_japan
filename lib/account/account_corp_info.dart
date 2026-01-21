@@ -214,6 +214,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
           prefs.getBool("infomation_terms") ??
           false,
       "gps_terms": prefs.getBool("gps_terms") ?? false,
+      "marketing_terms": prefs.getBool("marketing_terms") ?? false,
       "terms_agree_time": prefs.getString("terms_agree_time") ??
           DateTime.now().toIso8601String(),
 

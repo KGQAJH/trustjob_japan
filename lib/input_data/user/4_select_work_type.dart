@@ -91,10 +91,10 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
         try {
           final decoded = jsonDecode(raw);
           if (decoded is List) {
-            return decoded.map((e) => e.toString().trim()).toList();
+            return decoded.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
           }
         } catch (_) {
-          return raw.split(',').map((e) => e.trim()).toList();
+          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
         }
       }
 
@@ -113,6 +113,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
               }
             })
             .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
             .toList();
       }
     } catch (e) {
