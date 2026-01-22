@@ -1,8 +1,38 @@
 // /home/ubuntu/trustjob_server/routes/ai.js
 const express = require("express");
 const rateLimit = require("express-rate-limit");
+const pool = require("./db");
 
 const router = express.Router();
+
+// ID 패턴 감지 (숫자로만 구성된 경우)
+const isIdPattern = (value) => {
+  if (!value) return false;
+  const str = String(value).trim();
+  return /^[0-9]+$/.test(str);
+};
+
+// userId로 user 테이블에서 name 조회
+const getUserNameById = async (userId) => {
+  try {
+    const [rows] = await pool.query("SELECT name FROM user WHERE id = ?", [userId]);
+    return rows[0]?.name || "";
+  } catch (e) {
+    console.error("[getUserNameById] error:", e);
+    return "";
+  }
+};
+
+// corpId로 company 테이블에서 business_name 조회
+const getCorpNameById = async (corpId) => {
+  try {
+    const [rows] = await pool.query("SELECT business_name FROM company WHERE id = ?", [corpId]);
+    return rows[0]?.business_name || "";
+  } catch (e) {
+    console.error("[getCorpNameById] error:", e);
+    return "";
+  }
+};
 
 // 바디 크기 제한 + 레이트 리밋(분당 60건 예시)
 router.use(express.json({ limit: "20kb" }));
@@ -53,6 +83,12 @@ router.post("/summarize", async (req, res) => {
       // === 요약 타입 ===
       summaryType = "corp_view_user",
     } = req.body || {};
+
+    // corpName이 ID 패턴일 경우 DB에서 실제 이름 조회
+    let safeCorpName = corpName || "";
+    if (isIdPattern(corpName)) {
+      safeCorpName = await getCorpNameById(corpName);
+    }
 
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
@@ -125,7 +161,7 @@ ${userIntro ? `▸ 자기소개: "${userIntro}"` : '▸ 자기소개: 미입력'
 ${userIntro2 ? `▸ 경험/역량: "${userIntro2}"` : ''}
 ${userIntro3 ? `▸ 업무스타일: "${userIntro3}"` : ''}
 
-## 채용 포지션 (${corpName || '기업'})
+## 채용 포지션 (${safeCorpName || '기업'})
 
 • 모집직종: ${corpJobs || '미입력'} | 근무형태: ${corpWorkTypes || '미입력'}
 • 근무지역: ${corpLocations || '미입력'} | 급여: ${corpSalary || '미입력'}
@@ -242,6 +278,12 @@ router.post("/summarize_corp", async (req, res) => {
         summaryType = "user_view_corp",
       } = req.body || {};
 
+      // userName이 ID 패턴일 경우 DB에서 실제 이름 조회
+      let safeUserName = userName || "";
+      if (isIdPattern(userName)) {
+        safeUserName = await getUserNameById(userName);
+      }
+
       const apiKey = process.env.OPENAI_API_KEY;
       if (!apiKey) {
         return res.status(500).json({ error: "Server misconfigured: OPENAI_API_KEY missing" });
@@ -292,7 +334,7 @@ router.post("/summarize_corp", async (req, res) => {
         .join(', ');
 
       const userPrompt = `
-당신은 15년 경력의 시니어 커리어 컨설턴트입니다. ${userName || '구직자'}님에게 이 기업의 지원 적합도를 전문가 관점에서 분석해주세요.
+당신은 15년 경력의 시니어 커리어 컨설턴트입니다. ${safeUserName || '구직자'}님에게 이 기업의 지원 적합도를 전문가 관점에서 분석해주세요.
 ※ 중요: 일부 정보가 '미입력'이어도 입력된 정보만으로 최선의 분석을 제공하세요. 정보 부족을 이유로 분석을 거부하지 마세요.
 
 ## 기업 프로필
@@ -313,7 +355,7 @@ ${corpSelfIntro ? `▸ 회사비전: "${corpSelfIntro}"` : '▸ 회사비전: �
 ${corpSelfIntro2 ? `▸ 근무환경: "${corpSelfIntro2}"` : ''}
 ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
 
-## ${userName || '구직자'}님 프로필
+## ${safeUserName || '구직자'}님 프로필
 
 • 희망직종: ${userJobs || '미입력'} | 근무형태: ${userWorkTypes || '미입력'}
 • 희망급여: ${userPay || '미입력'} | 직무경험: ${userExp || '미입력'}
@@ -333,7 +375,7 @@ ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
 ### 1. 기업 자기소개 심층 분석 (입력된 경우)
 - 회사비전: 기업의 성장방향, 안정성, 비전 매력도 평가
 - 근무환경: 워라밸, 복지수준, 근무문화 장단점 파악
-- 인재상: ${userName || '구직자'}님의 특성과 기업이 원하는 인재상 매칭도 판단
+- 인재상: ${safeUserName || '구직자'}님의 특성과 기업이 원하는 인재상 매칭도 판단
 
 ### 2. 매칭점수 해석 기준
 - 85점 이상(S): 적극 지원 추천, 높은 합격 가능성
@@ -342,7 +384,7 @@ ${corpSelfIntro3 ? `▸ 인재상: "${corpSelfIntro3}"` : ''}
 - 55점 미만(C): 재검토 필요, 다른 포지션 고려
 
 ### 3. 핵심 평가 포인트 (입력된 정보 기반)
-- 모집직종/근무지역이 ${userName || '구직자'}님의 커리어 목표와 부합하는가?
+- 모집직종/근무지역이 ${safeUserName || '구직자'}님의 커리어 목표와 부합하는가?
 - 급여/근무형태 등 핵심조건이 맞는가?
 - 기업문화와 업무스타일이 맞는가?
 
