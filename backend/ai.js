@@ -15,7 +15,7 @@ const isIdPattern = (value) => {
 // userId로 user 테이블에서 name 조회
 const getUserNameById = async (userId) => {
   try {
-    const [rows] = await pool.query("SELECT name FROM user WHERE id = ?", [userId]);
+    const [rows] = await pool.query("SELECT name FROM users WHERE id = ?", [userId]);
     return rows[0]?.name || "";
   } catch (e) {
     console.error("[getUserNameById] error:", e);
