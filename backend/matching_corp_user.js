@@ -606,8 +606,14 @@ router.get("/company", async (req, res) => {
           userName1: user.username,
           userImage: userImages[0] || null,
           matchScore,  // { total, detail }
+          // ✅ 기업 정보 추가 (AI 분석용)
           corpIntro: corpData.corpIntro || "",
           corpDifferent: corpData.corpDifferent || "",
+          corpJobs: corpData.corpJobs || "",
+          corpWorkTypes: corpData.corpWorkTypes || "",
+          corpLocations: corpData.corpLocations || "",
+          corpSalary: corpData.workPay || "",
+          corpName: corpData.corpName || "",
           userIntro: userKeywords.self_intro,
           userIntro2: userKeywords.self_intro2,
           userIntro3: userKeywords.self_intro3,

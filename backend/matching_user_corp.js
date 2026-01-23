@@ -472,7 +472,16 @@ router.get("/", async (req, res) => {
             matchScore,
             corpIntro: corp.corpIntro || "",
             corpDifferent: corp.corpDifferent || "",
-            userIntro: userData.userIntro || "",  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
+            // ✅ 유저 정보 추가 (AI 분석용)
+            userIntro: userData.userIntro || "",
+            userJobs: userData.userJobs || "",
+            userWorkTypes: userData.userWorkTypes || "",
+            userPay: userData.userPay || "",
+            userPeriod: userData.userPeriod || "",
+            userExp: userData.userExp || "",
+            userMbti: userData.userMbti || "",
+            userAppeal: userData.userAppeal || "",
+            userLocations: userData.userLocations || "",
             applied: appliedFlag, // 클라이언트에 내려줄 필드
 
           };
