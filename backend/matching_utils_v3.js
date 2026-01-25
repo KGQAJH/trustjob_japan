@@ -16,24 +16,29 @@
 // 가중치 정의 (v2.0과 동일 유지)
 // ============================================
 const WEIGHTS = {
-  // 필수 조건 (60%)
-  location: 0.20,     // 20% - 위치 가장 중요
-  job: 0.20,          // 20% - 직무 가장 중요
-  salary: 0.15,       // 15% - 급여 조건
-  age: 0.10,          // 10% - 나이 적합도
+  // 필수 조건 (50%)
+  location: 0.16,     // 16% - 위치 (18% → 16%)
+  job: 0.16,          // 16% - 직무 (18% → 16%)
+  salary: 0.11,       // 11% - 급여 조건 (12% → 11%)
+  age: 0.07,          // 7% - 나이 적합도
 
-  // 중요 조건 (25%)
-  workType: 0.10,     // 10% - 근무 형태
-  career: 0.08,       // 8% - 경력
-  period: 0.07,       // 7% - 근무 기간
+  // 중요 조건 (18%)
+  workType: 0.07,     // 7% - 근무 형태 (8% → 7%)
+  career: 0.06,       // 6% - 경력 연차 (8% → 6%)
+  period: 0.05,       // 5% - 근무 기간
 
-  // 선호 조건 (15%)
-  mbti: 0.04,         // 4% - MBTI
-  appeal: 0.03,       // 3% - 어필 키워드
-  jobExp: 0.03,       // 3% - 직무 경험
-  gender: 0.02,       // 2% - 성별 선호
-  nationality: 0.02,  // 2% - 국적
-  education: 0.01,    // 1% - 학력
+  // 선호 조건 (7%)
+  mbti: 0.02,         // 2% - MBTI (3% → 2%)
+  appeal: 0.02,       // 2% - 어필 키워드
+  jobExp: 0.02,       // 2% - 직무 경험 (3% → 2%)
+  gender: 0.01,       // 1% - 성별 선호
+
+  // v3.1 키워드 매칭 (15%)
+  careerKeyword: 0.10,    // 10% - 경력 내용-직종 키워드 매칭
+  selfIntroKeyword: 0.05, // 5% - 자기소개 키워드 매칭
+
+  // v3.2 AI 임베딩 유사도 (10%)
+  embeddingSimilarity: 0.10, // 10% - OpenAI 임베딩 기반 의미적 유사도
 
   // 보너스 (점수에 직접 가산)
   badge: 1.0,         // 배지 점수 그대로 추가
@@ -605,6 +610,182 @@ function calculateEducationScore(userEducation, corpEducationReq) {
 }
 
 /**
+ * ✅ v3.1 신규: 경력 내용-직종 키워드 매칭 점수 (0~10점)
+ * 유저의 경력 텍스트(회사명, 업무)에서 키워드를 추출하여
+ * 기업이 요구하는 직종과 매칭
+ */
+function calculateCareerKeywordScore(userCareers, corpJobs) {
+  // userCareers: [{company, task, duration}, ...]
+  // corpJobs: "앱개발,IT기획/PM" 또는 ["앱개발", "IT기획/PM"]
+
+  if (!userCareers || !Array.isArray(userCareers) || userCareers.length === 0) {
+    console.log(`[CAREER_KEYWORD] 유저 경력 없음, 점수=5`);
+    return 5; // 중립 점수
+  }
+
+  const corpJobArr = toStringArray(corpJobs);
+  if (corpJobArr.length === 0) {
+    console.log(`[CAREER_KEYWORD] 기업 직종 없음, 점수=5`);
+    return 5;
+  }
+
+  // 경력에서 키워드 추출
+  const careerKeywords = [];
+  userCareers.forEach(c => {
+    if (c.company) {
+      // 회사명에서 키워드 추출 (예: "다음커뮤니케이션" → ["다음", "커뮤니케이션"])
+      const companyWords = c.company.toLowerCase().replace(/[()]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+      careerKeywords.push(...companyWords);
+    }
+    if (c.task) {
+      // 업무에서 키워드 추출 (예: "QA/테스터" → ["qa", "테스터"])
+      const taskWords = c.task.toLowerCase().replace(/[/,]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+      careerKeywords.push(...taskWords);
+    }
+  });
+
+  const uniqueCareerKeywords = [...new Set(careerKeywords)];
+  if (uniqueCareerKeywords.length === 0) {
+    console.log(`[CAREER_KEYWORD] 경력 키워드 추출 실패, 점수=5`);
+    return 5;
+  }
+
+  // 기업 직종과 매칭
+  // 직종 정규화: "IT/개발 앱개발" → "앱개발"
+  const normalizedCorpJobs = corpJobArr.map(job => {
+    const parts = job.trim().split(' ');
+    return parts.length > 1 ? parts.slice(1).join(' ').toLowerCase() : job.toLowerCase();
+  });
+
+  // 매칭 체크
+  const matchedKeywords = [];
+  for (const keyword of uniqueCareerKeywords) {
+    for (const corpJob of normalizedCorpJobs) {
+      // 부분 일치 또는 포함 관계
+      if (corpJob.includes(keyword) || keyword.includes(corpJob) ||
+          // 유사어 체크 (개발 ↔ 개발자, 기획 ↔ 기획자, pm ↔ 프로젝트매니저)
+          (keyword.includes('개발') && corpJob.includes('개발')) ||
+          (keyword.includes('기획') && corpJob.includes('기획')) ||
+          (keyword.includes('pm') && (corpJob.includes('pm') || corpJob.includes('기획'))) ||
+          (keyword.includes('qa') && (corpJob.includes('qa') || corpJob.includes('테스터'))) ||
+          (keyword.includes('디자인') && corpJob.includes('디자인')) ||
+          (keyword.includes('마케팅') && corpJob.includes('마케팅')) ||
+          (keyword.includes('영업') && corpJob.includes('영업')) ||
+          (keyword.includes('서비스') && corpJob.includes('서비스'))) {
+        if (!matchedKeywords.includes(keyword)) {
+          matchedKeywords.push(keyword);
+        }
+        break;
+      }
+    }
+  }
+
+  // 점수 계산 (매칭된 키워드 수 기반)
+  let score = 0;
+  if (matchedKeywords.length >= 3) score = 10;      // 3개 이상 매칭
+  else if (matchedKeywords.length === 2) score = 8; // 2개 매칭
+  else if (matchedKeywords.length === 1) score = 6; // 1개 매칭
+  else score = 2;                                    // 매칭 없음
+
+  console.log(
+    `[CAREER_KEYWORD] 경력키워드=[${uniqueCareerKeywords.slice(0, 5).join(', ')}${uniqueCareerKeywords.length > 5 ? '...' : ''}], ` +
+    `기업직종=[${normalizedCorpJobs.join(', ')}], ` +
+    `매칭=[${matchedKeywords.join(', ') || '없음'}], 점수=${score}`
+  );
+
+  return score;
+}
+
+/**
+ * ✅ v3.1 신규: 자기소개 키워드 매칭 점수 (0~10점)
+ * 유저 자기소개와 기업 요구사항에서 키워드를 추출하여 매칭
+ */
+function calculateSelfIntroKeywordScore(userSelfIntro, corpSelfIntro) {
+  // 텍스트에서 의미있는 키워드 추출
+  const extractKeywords = (text) => {
+    if (!text) return [];
+    // 불용어 제거
+    const stopWords = ['있는', '하는', '되는', '이', '가', '을', '를', '의', '에', '와', '과', '도', '는', '은', '로', '으로', '에서', '합니다', '입니다', '습니다', '니다'];
+    return text.toLowerCase()
+      .replace(/[.,;:!?()\[\]{}'"]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length >= 2 && !stopWords.includes(w));
+  };
+
+  const userKeywords = extractKeywords(userSelfIntro);
+  const corpKeywords = extractKeywords(corpSelfIntro);
+
+  if (userKeywords.length === 0 || corpKeywords.length === 0) {
+    console.log(`[SELF_INTRO_KEYWORD] 키워드 부족 (유저=${userKeywords.length}, 기업=${corpKeywords.length}), 점수=5`);
+    return 5;
+  }
+
+  // 매칭 키워드 찾기
+  const matchedKeywords = userKeywords.filter(uk =>
+    corpKeywords.some(ck => ck.includes(uk) || uk.includes(ck))
+  );
+
+  const uniqueMatched = [...new Set(matchedKeywords)];
+
+  // 점수 계산
+  let score = 0;
+  if (uniqueMatched.length >= 5) score = 10;      // 5개 이상 매칭
+  else if (uniqueMatched.length >= 3) score = 8;  // 3~4개 매칭
+  else if (uniqueMatched.length >= 1) score = 6;  // 1~2개 매칭
+  else score = 2;                                  // 매칭 없음
+
+  console.log(
+    `[SELF_INTRO_KEYWORD] 유저키워드=${userKeywords.length}개, 기업키워드=${corpKeywords.length}개, ` +
+    `매칭=[${uniqueMatched.slice(0, 5).join(', ') || '없음'}${uniqueMatched.length > 5 ? '...' : ''}], 점수=${score}`
+  );
+
+  return score;
+}
+
+/**
+ * ✅ v3.2 신규: 임베딩 유사도 점수 계산 (0~10점)
+ * 저장된 임베딩 벡터를 사용하여 코사인 유사도 계산
+ * API 호출 없음 - 로컬 계산만
+ */
+function calculateEmbeddingSimilarityScore(userEmbedding, corpEmbedding) {
+  if (!userEmbedding || !corpEmbedding) {
+    console.log(`[EMBEDDING] 임베딩 없음, 점수=5`);
+    return 5; // 중립 점수
+  }
+
+  // 코사인 유사도 계산
+  let dotProduct = 0;
+  let normA = 0;
+  let normB = 0;
+
+  for (let i = 0; i < userEmbedding.length; i++) {
+    dotProduct += userEmbedding[i] * corpEmbedding[i];
+    normA += userEmbedding[i] * userEmbedding[i];
+    normB += corpEmbedding[i] * corpEmbedding[i];
+  }
+
+  if (normA === 0 || normB === 0) {
+    console.log(`[EMBEDDING] 영벡터, 점수=5`);
+    return 5;
+  }
+
+  const similarity = dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+
+  // 유사도를 0~10 점수로 변환
+  // 코사인 유사도는 보통 0.5~0.9 범위에 분포
+  let score = 0;
+  if (similarity >= 0.85) score = 10;      // 매우 유사
+  else if (similarity >= 0.75) score = 8;  // 높은 유사도
+  else if (similarity >= 0.65) score = 6;  // 중간 유사도
+  else if (similarity >= 0.55) score = 4;  // 낮은 유사도
+  else if (similarity >= 0.45) score = 2;  // 약간 유사
+  else score = 0;                           // 거의 무관
+
+  console.log(`[EMBEDDING] 코사인유사도=${(similarity * 100).toFixed(1)}%, 점수=${score}`);
+  return score;
+}
+
+/**
  * 생활습관 보너스 (0~5점) - v2.0과 동일
  */
 function calculateLifestyleBonus(user, corp) {
@@ -650,10 +831,12 @@ function calculateLifestyleBonus(user, corp) {
 // ============================================
 
 /**
- * ✅ v3.0 가중치 기반 최종 점수 계산
+ * ✅ v3.2 가중치 기반 최종 점수 계산
+ * v3.1: 경력 키워드 매칭, 자기소개 키워드 매칭
+ * v3.2: AI 임베딩 유사도 추가
  */
 function computeWeightedMatchScore(user, corp, badgePoints = 0) {
-  console.log('\n========== 매칭 점수 계산 시작 ==========');
+  console.log('\n========== 매칭 점수 계산 시작 (v3.2) ==========');
 
   const detailScores = {
     location: calculateLocationScore(user.userLocations, corp.corpLocations),
@@ -667,8 +850,11 @@ function computeWeightedMatchScore(user, corp, badgePoints = 0) {
     appeal: calculateAppealScore(user.appeal, corp.appeal),
     jobExp: calculateJobExpScore(user.job_experience, corp.job_experience),
     gender: calculateGenderScore(user.gender, corp.target_gender),
-    nationality: calculateNationalityScore(user.nationality, corp.target_nationality),
-    education: calculateEducationScore(user.education_level, corp.education_requirement),
+    // v3.1 키워드 매칭
+    careerKeyword: calculateCareerKeywordScore(user.careers, corp.selectedJobs),
+    selfIntroKeyword: calculateSelfIntroKeywordScore(user.self_intro, corp.self_intro),
+    // v3.2 AI 임베딩 유사도
+    embeddingSimilarity: calculateEmbeddingSimilarityScore(user.embedding, corp.embedding),
   };
 
   // 가중치 적용 점수 계산
@@ -684,8 +870,11 @@ function computeWeightedMatchScore(user, corp, badgePoints = 0) {
   weightedScore += detailScores.appeal * WEIGHTS.appeal;
   weightedScore += detailScores.jobExp * WEIGHTS.jobExp;
   weightedScore += detailScores.gender * WEIGHTS.gender;
-  weightedScore += detailScores.nationality * WEIGHTS.nationality;
-  weightedScore += detailScores.education * WEIGHTS.education;
+  // v3.1 키워드 매칭
+  weightedScore += detailScores.careerKeyword * WEIGHTS.careerKeyword;
+  weightedScore += detailScores.selfIntroKeyword * WEIGHTS.selfIntroKeyword;
+  // v3.2 AI 임베딩
+  weightedScore += detailScores.embeddingSimilarity * WEIGHTS.embeddingSimilarity;
 
   // 100점 만점으로 스케일링
   weightedScore = weightedScore * 10;
@@ -698,7 +887,7 @@ function computeWeightedMatchScore(user, corp, badgePoints = 0) {
   const finalScore = totalWithBadge + lifestyleBonus;
 
   console.log(`[FINAL] 기본점수=${weightedScore.toFixed(1)}, 배지=${badgePoints}, 생활습관=${lifestyleBonus}, 최종=${finalScore.toFixed(1)}`);
-  console.log('========== 매칭 점수 계산 종료 ==========\n');
+  console.log('========== 매칭 점수 계산 종료 (v3.2) ==========\n');
 
   return {
     total: Math.round(finalScore * 10) / 10,
@@ -728,6 +917,11 @@ module.exports = {
   calculateNationalityScore,
   calculateEducationScore,
   calculateLifestyleBonus,
+  // v3.1 키워드 매칭
+  calculateCareerKeywordScore,
+  calculateSelfIntroKeywordScore,
+  // v3.2 AI 임베딩
+  calculateEmbeddingSimilarityScore,
   computeWeightedMatchScore,
   toStringArray,
   parseLocation,
